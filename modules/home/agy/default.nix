@@ -40,6 +40,34 @@ in
 
     auth = agentsLib.profiles.mkOptions { };
 
+    hooks = {
+      notify = {
+        enable = lib.mkOption {
+          type = lib.types.bool;
+          default = true;
+          description = "Enable desktop notifications for Stop hooks";
+        };
+      };
+
+      extraEvents = lib.mkOption {
+        type = lib.types.attrsOf (lib.types.listOf (lib.types.attrsOf lib.types.anything));
+        default = { };
+        description = "Additional hook event handlers merged into the managed Antigravity CLI hook group";
+      };
+
+      extraGroups = lib.mkOption {
+        type = lib.types.attrsOf (lib.types.attrsOf lib.types.anything);
+        default = { };
+        description = "Additional named hook groups merged into ~/.gemini/config/hooks.json";
+      };
+    };
+
+    extraInstructions = lib.mkOption {
+      type = lib.types.lines;
+      default = "";
+      description = "Additional Markdown instructions appended to ~/.gemini/AGENTS.md";
+    };
+
     extraSettings = lib.mkOption {
       type = lib.types.attrsOf lib.types.anything;
       default = { };
@@ -96,6 +124,18 @@ in
         inherit (cfg.agents) enabledAgents;
       };
 
+      hooks = import ./hooks {
+        inherit pkgs lib resolved;
+        hooksCfg = cfg.hooks;
+      };
+
+      combinedInstructions = lib.concatStringsSep "\n\n" (
+        lib.filter (text: text != "") [
+          resolved.instructions
+          cfg.extraInstructions
+        ]
+      );
+
       mcp = import ./mcp.nix {
         inherit lib resolved enabledServers;
       };
@@ -121,10 +161,10 @@ in
             enable = true;
             package = agyPackage;
             mcpServers = mcp.serversConfig;
-            context.AGENTS = lib.mkIf (resolved.instructions != "") resolved.instructions;
+            context.AGENTS = lib.mkIf (combinedInstructions != "") combinedInstructions;
           };
 
-          home.file = agents.homeFiles;
+          home.file = agents.homeFiles // hooks.homeFiles;
         }
       ]
     );

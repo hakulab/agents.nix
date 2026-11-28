@@ -59,6 +59,22 @@ let
   };
 
   # ------------------------------------------------------------------------------------------------
+  # Antigravity CLI hooks
+  # ------------------------------------------------------------------------------------------------
+  mkAgyCommandHook = command: [
+    {
+      type = "command";
+      command = "${command} >/dev/null && printf '{}'";
+    }
+  ];
+
+  workmuxAgyHooks = {
+    SessionStart = mkAgyCommandHook "workmux register-agent";
+    PreInvocation = mkAgyCommandHook "workmux set-window-status working";
+    Stop = mkAgyCommandHook "workmux set-window-status done";
+  };
+
+  # ------------------------------------------------------------------------------------------------
   # Bundled skills
   # ------------------------------------------------------------------------------------------------
   workmuxSkills = [
@@ -130,6 +146,12 @@ in
       description = "Install Workmux status hooks into Codex";
     };
 
+    installAgyHooks = lib.mkOption {
+      type = lib.types.bool;
+      default = config.agents.agy.enable or false;
+      description = "Install Workmux status hooks into Antigravity CLI";
+    };
+
     installOmpExtension = lib.mkOption {
       type = lib.types.bool;
       default = config.agents.omp.enable or false;
@@ -163,6 +185,12 @@ in
 
       (lib.optionalAttrs (lib.hasAttrByPath [ "agents" "codex" "hooks" "extraEvents" ] options) {
         agents.codex.hooks.extraEvents = lib.mkIf cfg.installCodexHooks workmuxCodexHooks;
+      })
+
+      (lib.optionalAttrs (lib.hasAttrByPath [ "agents" "agy" "hooks" "extraGroups" ] options) {
+        agents.agy.hooks.extraGroups = lib.mkIf cfg.installAgyHooks {
+          workmux = workmuxAgyHooks;
+        };
       })
 
       (lib.mkIf cfg.tmuxIntegration {
