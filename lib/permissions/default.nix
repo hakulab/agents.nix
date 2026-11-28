@@ -4,11 +4,12 @@
 
 {
   lib,
+  repoRoot,
   mcp,
 }:
 
 let
-  baseGates = import ./gates.nix;
+  baseGates = import (repoRoot + "/data/permissions/gates.nix");
 
   mergeMcpAttrs = lib.zipAttrsWith (_: lib.concatLists);
 
@@ -35,12 +36,13 @@ let
     let
       serverDisplayNames = mcp.presetDisplayNames // extraServerDisplayNames;
 
-      baseAllows = import ./allows.nix {
+      baseAllows = import (repoRoot + "/data/permissions/allows.nix") {
         inherit lib ownRepositories;
       };
 
       allows = baseAllows // {
         commands = {
+          inherit (baseAllows.commands) byDomain;
           readOnly = baseAllows.commands.readOnly ++ (extraAllowCommands.readOnly or [ ]);
           mutating = baseAllows.commands.mutating ++ (extraAllowCommands.mutating or [ ]);
           sandboxSafe = baseAllows.commands.sandboxSafe ++ (extraAllowCommands.sandboxSafe or [ ]);

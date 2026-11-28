@@ -70,6 +70,7 @@
     let
       agentsLib = import ./lib {
         inherit (nixpkgs) lib;
+        repoRoot = ./.;
       };
 
       # Pull Playwright from nixpkgs-unstable because Chrome DevTools MCP tracks latest npm and

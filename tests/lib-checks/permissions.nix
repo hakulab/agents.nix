@@ -44,6 +44,14 @@ check "lib-permissions" [
       && builtins.length defaultPolicy.mcpGates > 0;
   }
   {
+    name = "default policy exposes commands by domain";
+    ok =
+      builtins.length (builtins.attrNames defaultPolicy.allows.commands.byDomain) > 0
+      && lib.all (
+        cmd: lib.elem cmd defaultPolicy.allows.commands.sandboxSafe
+      ) defaultPolicy.allows.commands.byDomain.forge.sandboxSafe;
+  }
+  {
     name = "custom policy extends commands and MCP servers";
     ok =
       customPolicy.ownRepositories == [ "github.com/example" ]
