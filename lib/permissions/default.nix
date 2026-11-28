@@ -4,11 +4,12 @@
 
 {
   lib,
+  repoRoot,
   mcp,
 }:
 
 let
-  baseGates = import ../../data/permissions/gates.nix;
+  baseGates = import (repoRoot + "/data/permissions/gates.nix");
 
   mergeMcpAttrs = lib.zipAttrsWith (_: lib.concatLists);
 
@@ -35,7 +36,7 @@ let
     let
       serverDisplayNames = mcp.presetDisplayNames // extraServerDisplayNames;
 
-      baseAllows = import ../../data/permissions/allows.nix {
+      baseAllows = import (repoRoot + "/data/permissions/allows.nix") {
         inherit lib ownRepositories;
       };
 
