@@ -39,14 +39,15 @@ in
 {
   inherit byDomain;
 
-  # Reads local or remote state. No flag writes files or changes remote or system state, and cache
-  # writes don't count.
+  # Inspects local or remote state without modifying files, system state, or remotes (caches
+  # excluded).
   readOnly = collect "readOnly";
 
-  # May write files, change system state, or print credentials, container environments and logs,
-  # or the system journal, so only Claude Code renders these.
+  # Modifies local or system state, or may expose secrets and logs; excluded from clients that
+  # auto-allow outside a write-gating layer.
   mutating = collect "mutating";
 
-  # Subset of `readOnly` safe to allow outside a terminal sandbox.
+  # Subset of `readOnly` safe to allow outside a terminal sandbox (such as network-bound forge
+  # inspections).
   sandboxSafe = collect "sandboxSafe";
 }
