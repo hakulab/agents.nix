@@ -15,7 +15,6 @@ let
       "repositories under ${lib.concatStringsSep ", " ownRepositories}";
 in
 {
-  # No argument of an allowed command may choose a program for it to run, since no gate sees it.
   commands = import ./commands { inherit lib; };
 
   mcp = import ./mcp;
