@@ -136,6 +136,7 @@
               enable = true;
               settings.flags = "--offline --exclude '@(docsDir|devkitSource)@'";
             };
+            markdownlint-cli2.settings.configPath = "";
             nu-check = {
               enable = true;
               settings.libDirs = nuLibDirs;
