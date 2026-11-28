@@ -8,18 +8,18 @@
 
 let
   domains = [
+    "containers"
+    "dev"
     "filesystem"
-    "text"
+    "forge"
+    "git"
+    "macos"
+    "network"
+    "nix"
     "shell"
     "system"
     "systemd"
-    "network"
-    "macos"
-    "git"
-    "forge"
-    "dev"
-    "nix"
-    "containers"
+    "text"
   ];
 
   byDomain = lib.genAttrs domains (
