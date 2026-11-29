@@ -32,18 +32,18 @@ in
       caEnvVar ? null,
     }:
     profile:
-    if (profile.oauthTokenFile or null) != null then
+    if profile.oauthTokenFile != null then
       {
         type = "oauth-token";
         tokenFile = profile.oauthTokenFile;
       }
-    else if (profile.provider or null) == null then
+    else if profile.provider == null then
       { type = "subscription"; }
     else
       let
         provider = providers.${profile.provider};
         baseUrl = provider.apiUrls.anthropic-messages or provider.baseUrl;
-        caEnv = lib.optionalAttrs (caEnvVar != null && (provider.caCertFile or null) != null) {
+        caEnv = lib.optionalAttrs (caEnvVar != null && provider.caCertFile != null) {
           ${caEnvVar} = provider.caCertFile;
         };
       in
@@ -51,9 +51,8 @@ in
         type = "api-key";
         inherit baseUrl;
         tokenFile = agentsLib.profiles.apiKeyFileFor provider client;
-        extraHeaders = provider.extraHeaders or { };
-        extraEnv = (provider.extraEnv or { }) // caEnv;
-        extraEnvFiles = provider.extraEnvFiles or { };
+        inherit (provider) extraHeaders extraEnvFiles;
+        extraEnv = provider.extraEnv // caEnv;
       };
 
   # ------------------------------------------------------------------------------------------------

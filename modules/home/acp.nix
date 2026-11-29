@@ -93,10 +93,30 @@ let
 
   needsAgyPackage = cfg.agyAdapter.executable == null && defaultAgyExecutable == null;
 
-  agyAdapter = import ./agy/package.nix {
-    inherit pkgs lib agentsLib;
-    inherit (config.agents) resolved proxy;
-    inherit (cfg.agyAdapter) package;
+  agyDefaultSlug =
+    let
+      inherit
+        (config.agents.resolved.resolveProfiles {
+          profiles = { };
+          nativeFamily = "gemini";
+        })
+        official
+        ;
+    in
+    agentsLib.models.geminiSlugFor official.roles.default;
+
+  agyAdapter = agentsLib.wrapPackage {
+    inherit pkgs;
+    pkg = cfg.agyAdapter.package;
+    bin = "agy";
+    wrapArgs = [
+      "--add-flags"
+      (lib.escapeShellArgs [
+        "--model"
+        agyDefaultSlug
+      ])
+    ]
+    ++ agentsLib.proxy.mkProxyWrapArgs config.agents.proxy;
   };
 
   # ------------------------------------------------------------------------------------------------

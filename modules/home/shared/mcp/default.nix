@@ -291,7 +291,6 @@ in
     agents.resolved.mcp = {
       inherit displayNames computeEnabledServers;
       inherit (cfg) disabledServers timeouts;
-      inherit (agentsLib.mcp) mkMcpOptions;
       serverNames = builtins.attrNames resolvedServers;
       servers = resolvedServers;
     };

@@ -21,12 +21,11 @@ let
 
   mkEnabledServersOption =
     {
-      names ? null,
-      default ? if names != null then names else [ ],
+      default ? [ ],
       description,
     }:
     lib.mkOption {
-      type = lib.types.listOf (if names != null then lib.types.enum names else lib.types.str);
+      type = lib.types.listOf lib.types.str;
       inherit default description;
     };
 
@@ -40,13 +39,12 @@ let
 
   mkMcpOptions =
     {
-      names ? null,
-      default ? if names != null then names else [ ],
+      default ? [ ],
       description ? "MCP servers",
     }:
     {
       enabledServers = mkEnabledServersOption {
-        inherit names default;
+        inherit default;
         description = "${description} to enable";
       };
 

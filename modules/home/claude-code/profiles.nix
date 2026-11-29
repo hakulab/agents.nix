@@ -308,8 +308,9 @@ let
   # ------------------------------------------------------------------------------------------------
   profileEnvVars = resolved.anthropicProfiles.mkProfileEnvVars { } effectiveProfiles;
 
-  profileLoader = pkgs.replaceVars (claudeScriptsDir + "/profile-loader.sh") {
-    inherit stateDir;
+  profileLoader = pkgs.replaceVars (scriptsDir + "/shared/profile-loader.sh") {
+    profilePath = "${stateDir}/active-profile/env.sh";
+    label = "claude";
     profileEnvVars = toString profileEnvVars;
   };
 

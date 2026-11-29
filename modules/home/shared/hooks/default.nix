@@ -132,14 +132,19 @@ let
       timeouts = resolvedTimeouts;
 
       hooks = {
-        autoFormat = import ./auto-format.nix {
-          inherit
-            scriptsDir
-            mkNuHook
-            fileFormatter
-            patchInput
-            ;
-          timeouts = resolvedTimeouts;
+        autoFormat = {
+          event = "PostToolUse";
+          type = "command";
+          tools = [ "fileWrite" ];
+          timeout = resolvedTimeouts.postEdit;
+          statusMessage = "Formatting edited files";
+          command = mkNuHook {
+            slug = "auto-format";
+            script = scriptsDir + "/shared/hooks/auto-format/auto-format.nu";
+            config = {
+              inherit fileFormatter patchInput;
+            };
+          };
         };
 
         commentGate = import ./comment-gate.nix {
@@ -152,11 +157,6 @@ let
           inherit (resolved) modelCatalog;
           inherit modelIdFor promptFragments;
           modelOverride = cfg.hooks.commentGate.model;
-          timeouts = resolvedTimeouts;
-        };
-
-        completeness = import ./completeness.nix {
-          inherit scriptsDir;
           timeouts = resolvedTimeouts;
         };
       };

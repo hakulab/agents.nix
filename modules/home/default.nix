@@ -64,8 +64,8 @@ let
       }
     );
 
-    omp = mkHomeModule "omp" (
-      import ./omp {
+    agy = mkHomeModule "agy" (
+      import ./agy {
         inherit
           llm-agents
           agentsLib
@@ -75,8 +75,8 @@ let
       }
     );
 
-    agy = mkHomeModule "agy" (
-      import ./agy {
+    omp = mkHomeModule "omp" (
+      import ./omp {
         inherit
           llm-agents
           agentsLib

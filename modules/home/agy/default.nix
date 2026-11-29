@@ -18,11 +18,28 @@
 
 let
   cfg = config.agents.agy;
-  inherit (config.agents) resolved;
+  inherit (config.agents) providers resolved;
+
+  isSupportedProfile =
+    name: profile:
+    let
+      provider = providers.${profile.provider} or { };
+    in
+    profile.family == "gemini"
+    && profile.oauthTokenFile == null
+    && (
+      if profile.provider == null then
+        name == "official"
+      else
+        agentsLib.profiles.apiKeyFileFor provider "agy" != null
+        && (
+          provider.apiUrls ? gemini
+          || provider.baseUrl == "https://generativelanguage.googleapis.com"
+          || (provider.baseUrl == null && provider.apiUrls == { })
+        )
+    );
 in
 {
-  key = "agents-nix/home/agy";
-
   imports = [ sharedModule ];
 
   # ------------------------------------------------------------------------------------------------
@@ -80,15 +97,18 @@ in
       };
     };
 
-    mcp = resolved.mcp.mkMcpOptions {
+    mcp = agentsLib.mcp.mkMcpOptions {
       default = resolved.mcp.serverNames;
       description = "Antigravity CLI MCP servers";
     };
   };
 
   options.agents.resolved.clientProfiles.agy = agentsLib.profiles.mkClientProfilesOption (
-    import ./supported-profiles.nix {
-      inherit config lib agentsLib;
+    resolved.resolveProfiles {
+      predicate = isSupportedProfile;
+      client = "agy";
+      nativeFamily = "gemini";
+      inherit (cfg.auth) enabledProfiles;
     }
   );
 
@@ -129,22 +149,20 @@ in
         hooksCfg = cfg.hooks;
       };
 
-      combinedInstructions = lib.concatStringsSep "\n\n" (
-        lib.filter (text: text != "") [
-          resolved.instructions
-          cfg.extraInstructions
-        ]
-      );
+      combinedInstructions = agentsLib.prompts.joinSections [
+        resolved.instructions
+        cfg.extraInstructions
+      ];
 
       mcp = import ./mcp.nix {
         inherit lib resolved enabledServers;
       };
 
-      agyPackage = import ./package.nix {
-        inherit pkgs lib agentsLib;
-        inherit (config.agents) resolved proxy;
-        inherit (cfg) package;
-        profileWrapArgs = profiles.wrapArgs;
+      agyPackage = agentsLib.wrapPackage {
+        inherit pkgs;
+        pkg = cfg.package;
+        bin = "agy";
+        wrapArgs = profiles.wrapArgs ++ agentsLib.proxy.mkProxyWrapArgs config.agents.proxy;
       };
     in
     lib.mkIf cfg.enable (

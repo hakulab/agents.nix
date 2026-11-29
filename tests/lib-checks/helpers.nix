@@ -37,8 +37,8 @@ let
   # ------------------------------------------------------------------------------------------------
   # MCP and prompt fixtures
   # ------------------------------------------------------------------------------------------------
-  mcpEnumEval = evalOptionSet (agentsLib.mcp.mkMcpOptions {
-    names = [
+  mcpDefaultEval = evalOptionSet (agentsLib.mcp.mkMcpOptions {
+    default = [
       "github"
       "gitlab"
     ];
@@ -152,16 +152,11 @@ check "lib-helpers" [
         disabledServers = [ "gitlab" ];
       } == [ "github" ]
       &&
-        mcpEnumEval.enabledServers == [
+        mcpDefaultEval.enabledServers == [
           "github"
           "gitlab"
         ]
-      && mcpEnumEval.disabledServers == [ ]
-      && mcpOpenEval.enabledServers == [ "custom-server" ]
-      &&
-        throws
-          (evalOptionSet (agentsLib.mcp.mkMcpOptions { names = [ "github" ]; }) {
-            enabledServers = [ "unknown" ];
-          }).enabledServers;
+      && mcpDefaultEval.disabledServers == [ ]
+      && mcpOpenEval.enabledServers == [ "custom-server" ];
   }
 ]
