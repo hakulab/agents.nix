@@ -73,38 +73,7 @@ check "home-agy" [
     ok = throws extraHeadersCfg.assertions;
   }
   {
-<<<<<<< HEAD
     name = "workmux installs agy status hooks and extraInstructions appends to AGENTS.md";
-=======
-    name = "agy uses the managed CLI for ACP by default";
-    ok = managedCfg.agents.acp.agyAdapter.executable == "${managedCfg.home.profileDirectory}/bin/agy";
-  }
-  {
-    name = "agy installs one fallback ACP executable alongside the legacy Gemini CLI";
-    ok =
-      fallbackCfg.agents.acp.agyAdapter.executable == null
-      && builtins.length (agyPackages fallbackCfg) == 1;
-  }
-  {
-    name = "agy skips the fallback package when ACP uses an existing executable";
-    ok = agyPackages explicitExecutableCfg == [ ];
-  }
-  {
-    name = "agy keeps the managed CLI installed when ACP registration is disabled";
-    ok = lib.elem optedOutCfg.programs.antigravity-cli.package optedOutCfg.home.packages;
-  }
-  {
-    name = "agy skips the fallback package when programs.antigravity-cli already provides agy";
-    ok =
-      nativeAgyAcpCfg.agents.acp.agyAdapter.executable == null
-      && builtins.length (agyPackages nativeAgyAcpCfg) == 1;
-  }
-
-  # ------------------------------------------------------------------------------------------------
-  # Hooks, Workmux integration, and extraInstructions
-  # ------------------------------------------------------------------------------------------------
-  {
-    name = "agy installs hooks.json, workmux status hooks, and extraInstructions";
     ok =
       let
         workmuxGroup = hooksWorkmuxCfg.agents.agy.hooks.extraGroups.workmux;
