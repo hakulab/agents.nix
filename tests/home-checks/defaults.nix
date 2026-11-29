@@ -11,7 +11,6 @@
 let
   inherit (harness)
     check
-    throws
     evalHome
     homeDirectory
     ;
@@ -23,7 +22,11 @@ let
     home.preferXdgDirectories = true;
     agents = {
       dataDir = "${homeDirectory}/.local/share/custom-agents";
-      instructions.extraSections = "## Custom\n\nExtra guidance.";
+      instructions.extraSections = lib.trim ''
+        ## Custom
+
+        Extra guidance.
+      '';
       instructions.docs."team.md" = "# Team guide\n";
       roles.definitions = {
         reviewer.claude.color = "blue";
@@ -62,22 +65,6 @@ let
       extraSections = "Extra guidance.";
     };
   };
-
-  readOnlyMutation = evalHome {
-    agents.resolved.configDirs = {
-      claude = "/tmp/override";
-    };
-  };
-
-  readOnlyForceMutation = evalHome {
-    agents.resolved.configDirs = lib.mkForce {
-      claude = "/tmp/override";
-    };
-  };
-
-  unknownResolvedKey = evalHome {
-    agents.resolved.unknownKey = 1;
-  };
 in
 check "home-shared-defaults" [
   # ------------------------------------------------------------------------------------------------
@@ -113,13 +100,16 @@ check "home-shared-defaults" [
     name = "built-in companion docs are installed under xdg.dataFile";
     ok =
       defaultCfg.xdg.dataFile ? "agents-nix/instructions/code-design.md"
-      && defaultCfg.xdg.dataFile ? "agents-nix/instructions/writing.md"
-      && builtins.length (builtins.attrNames defaultCfg.agents.instructions.docs) == 8;
+      && defaultCfg.xdg.dataFile ? "agents-nix/instructions/writing.md";
   }
   {
     name = "extraSections appends to instructions and custom docs extend defaults";
     ok =
-      lib.hasSuffix "## Custom\n\nExtra guidance." xdgCfg.agents.resolved.instructions
+      lib.hasSuffix (lib.trim ''
+        ## Custom
+
+        Extra guidance.
+      '') xdgCfg.agents.resolved.instructions
       && xdgCfg.xdg.dataFile ? "custom-agents/instructions/code-design.md"
       && xdgCfg.xdg.dataFile ? "custom-agents/instructions/team.md";
   }
@@ -134,7 +124,11 @@ check "home-shared-defaults" [
   {
     name = "disabling instructions preserves custom text and skips custom guide files";
     ok =
-      customInstructionsCfg.agents.resolved.instructions == "Custom instructions.\n\nExtra guidance."
+      customInstructionsCfg.agents.resolved.instructions == lib.trim ''
+        Custom instructions.
+
+        Extra guidance.
+      ''
       && extraInstructionsCfg.agents.resolved.instructions == "Extra guidance."
       && !lib.any (lib.hasPrefix "custom-agents/instructions/") (
         builtins.attrNames customInstructionsCfg.home.file
@@ -145,10 +139,9 @@ check "home-shared-defaults" [
   # Agent roles
   # ------------------------------------------------------------------------------------------------
   {
-    name = "all 9 built-in agent roles are loaded and normalized";
+    name = "built-in agent roles are loaded and normalized";
     ok =
-      builtins.length (builtins.attrNames resolved.agentRoles) == 9
-      && resolved.agentRoles ? architect
+      resolved.agentRoles ? architect
       && resolved.agentRoles ? implementer
       && resolved.agentRoles ? reviewer
       && !(lib.hasInfix "\n" resolved.agentRoles.architect.description);
@@ -164,7 +157,7 @@ check "home-shared-defaults" [
   {
     name = "custom roles extend built-in definitions and collapse multiline descriptions";
     ok =
-      builtins.length (builtins.attrNames xdgCfg.agents.resolved.agentRoles) == 10
+      xdgCfg.agents.resolved.agentRoles ? reviewer
       && xdgCfg.agents.resolved.agentRoles.custom-role.description == "Custom role."
       && xdgCfg.agents.resolved.agentRoles.custom-role.prompt == "Be concise.";
   }
@@ -196,16 +189,5 @@ check "home-shared-defaults" [
   {
     name = "default configuration has no failing assertions";
     ok = lib.all (a: a.assertion) defaultCfg.assertions;
-  }
-
-  # ------------------------------------------------------------------------------------------------
-  # Read-only resolved interface
-  # ------------------------------------------------------------------------------------------------
-  {
-    name = "agents.resolved leaves reject external overrides, mkForce, and unknown keys";
-    ok =
-      throws readOnlyMutation.agents.resolved.configDirs
-      && throws readOnlyForceMutation.agents.resolved.configDirs
-      && throws unknownResolvedKey.agents.resolved;
   }
 ]

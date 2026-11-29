@@ -3,41 +3,21 @@
 # ==================================================================================================
 
 {
-  pkgs,
+  lib,
   harness,
   homeModules,
 }:
 
 let
-  inherit (harness) evalHomeWith;
+  inherit (harness) evalHomeWith mkStub sampleSkill;
 
-  stubClaude = pkgs.writeShellScriptBin "claude" ''
-    exit 0
-  '';
-
-  stubWorkmux = pkgs.writeShellScriptBin "workmux" ''
-    exit 0
-  '';
-
-  stubStatusline = pkgs.writeShellScriptBin "claude-statusline" ''
-    exit 0
-  '';
-
-  sampleSkill = pkgs.runCommand "sample-claude-skill" { } ''
-    mkdir -p "$out/scripts"
-    echo "# Sample" > "$out/SKILL.md"
-    echo "echo ok" > "$out/scripts/check.sh"
-  '';
+  stubClaude = mkStub "claude";
+  stubWorkmux = mkStub "workmux";
+  stubStatusline = mkStub "claude-statusline";
 
   # ------------------------------------------------------------------------------------------------
-  # Enabled and disabled configurations
+  # Enabled configurations
   # ------------------------------------------------------------------------------------------------
-  disabledCfg = evalHomeWith [ homeModules.claude-code ] { };
-
-  standaloneEnabledCfg = evalHomeWith [ homeModules.claude-code ] {
-    agents.claude-code.enable = true;
-  };
-
   combinedEnabledCfg =
     evalHomeWith
       [
@@ -210,7 +190,11 @@ let
               };
             };
 
-            extraInstructions = "## Local Notes\n\nFollow repository conventions.";
+            extraInstructions = lib.trim ''
+              ## Local Notes
+
+              Follow repository conventions.
+            '';
             extraSettings = {
               theme = "light";
               env.CUSTOM_CLAUDE_ENV = "yes";
@@ -378,8 +362,6 @@ let
 in
 {
   inherit
-    disabledCfg
-    standaloneEnabledCfg
     combinedEnabledCfg
     fullCfg
     minimalHooksAndNoStatuslineCfg

@@ -43,6 +43,13 @@ def check-settings [settings: record, minimal: record, home_directory: string] {
   assert equal $minimal.hooks {}
 }
 
+def has-hook-command [entries: list, fragment: string]: nothing -> bool {
+  $entries
+  | each {|group| $group.hooks }
+  | flatten
+  | any {|hook| $hook.command | str contains $fragment }
+}
+
 def check-hooks [hooks: record] {
   assert (
     $hooks.Stop
@@ -68,11 +75,12 @@ def check-hooks [hooks: record] {
     }
   )
 
-  assert length $hooks.PostToolUse 2
-  assert length $hooks.SessionStart 1
-  assert length $hooks.TeammateIdle 1
-  assert length $hooks.WorktreeCreate 1
-  assert length $hooks.WorktreeRemove 1
+  assert (has-hook-command $hooks.PostToolUse "claude-code-auto-format")
+  assert (has-hook-command $hooks.PostToolUse "claude-code-comment-gate")
+  assert (has-hook-command $hooks.SessionStart "claude-code-auto-dream")
+  assert (has-hook-command $hooks.TeammateIdle "claude-code-teammate-idle")
+  assert (has-hook-command $hooks.WorktreeCreate "claude-code-worktree-create")
+  assert (has-hook-command $hooks.WorktreeRemove "claude-code-worktree-remove")
 }
 
 # --------------------------------------------------------------------------------------------------

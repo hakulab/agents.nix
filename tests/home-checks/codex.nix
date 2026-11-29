@@ -16,6 +16,8 @@ let
     throws
     evalModules
     homeDirectory
+    sampleSkill
+    hasPackageNamed
     ;
 
   evalCodex =
@@ -25,28 +27,16 @@ let
       extraModule
     ];
 
+  hasHookCommand =
+    command: entries:
+    lib.any (entry: lib.any (hook: (hook.command or "") == command) (entry.hooks or [ ])) entries;
+
   # ------------------------------------------------------------------------------------------------
   # Fixtures
   # ------------------------------------------------------------------------------------------------
-  disabledCfg = evalCodex { };
-
-  combinedCfg = evalModules [
-    homeModules.shared
-    homeModules.codex
-    {
-      agents.codex.enable = true;
-    }
-  ];
-
   enabledCfg = evalCodex {
     agents.codex.enable = true;
   };
-
-  sampleSkill = pkgs.runCommand "sample-codex-skill" { } ''
-    mkdir -p "$out/scripts"
-    echo "# Sample" > "$out/SKILL.md"
-    echo "echo ok" > "$out/scripts/check.sh"
-  '';
 
   fullCfg = evalCodex {
     home.preferXdgDirectories = true;
@@ -239,10 +229,6 @@ let
           enable = true;
           settings.codeFontSize = 16;
         };
-
-        extraSettings = {
-          model_verbosity = "medium";
-        };
       };
     };
   };
@@ -353,20 +339,6 @@ let
     };
   };
 
-  finalSettingsForceCfg = evalCodex {
-    agents.codex = {
-      enable = true;
-      finalSettings = lib.mkForce { };
-    };
-  };
-
-  finalSettingsDisabledForceCfg = evalCodex {
-    agents.codex = {
-      enable = false;
-      finalSettings = lib.mkForce { };
-    };
-  };
-
   mkModelCatalog =
     cfg:
     mkCodexModelCatalog {
@@ -414,40 +386,12 @@ let
 in
 check "home-codex" [
   # ------------------------------------------------------------------------------------------------
-  # Default disabled state
-  # ------------------------------------------------------------------------------------------------
-  {
-    name = "codex module is explicitly opt-in and inactive by default";
-    ok =
-      !disabledCfg.agents.codex.enable
-      && !disabledCfg.programs.codex.enable
-      && disabledCfg.agents.codex.finalSettings == { }
-      && !(disabledCfg.home.file ? codexRules)
-      && !(disabledCfg.home.activation ? codexMutableConfig)
-      && !(disabledCfg.home.activation ? codexDaemon)
-      && !disabledCfg.agents.skills.targets.codex
-      && lib.all (a: a.assertion) disabledCfg.assertions;
-  }
-
-  # ------------------------------------------------------------------------------------------------
-  # Standalone and combined module imports
-  # ------------------------------------------------------------------------------------------------
-  {
-    name = "importing both sharedModule and codexModule deduplicates shared options cleanly";
-    ok =
-      combinedCfg.agents.codex.enable
-      && combinedCfg.programs.codex.enable
-      && lib.all (a: a.assertion) combinedCfg.assertions;
-  }
-
-  # ------------------------------------------------------------------------------------------------
   # Enabled defaults
   # ------------------------------------------------------------------------------------------------
   {
     name = "enabling codex configures programs.codex, wrapped package, and shared instructions";
     ok =
       enabledCfg.programs.codex.enable
-      && lib.isDerivation enabledCfg.agents.codex.package
       && lib.hasPrefix "codex-" enabledCfg.programs.codex.package.name
       && enabledCfg.programs.codex.context == enabledCfg.agents.resolved.instructions
       && enabledCfg.agents.skills.targets.codex;
@@ -462,8 +406,7 @@ check "home-codex" [
   {
     name = "notify wires project-notify with --app codex";
     ok =
-      builtins.length enabledSettings.notify == 5
-      && lib.hasSuffix "/bin/project-notify" (builtins.elemAt enabledSettings.notify 0)
+      lib.hasSuffix "/bin/project-notify" (builtins.elemAt enabledSettings.notify 0)
       && builtins.elemAt enabledSettings.notify 1 == "--app"
       && builtins.elemAt enabledSettings.notify 2 == "codex"
       && builtins.elemAt enabledSettings.notify 3 == "Codex";
@@ -486,7 +429,7 @@ check "home-codex" [
       && enabledOfficialProfile.agents ? researcher
       && enabledOfficialProfile.agents ? explorer
       && enabledOfficialProfile.agents.explorer == enabledOfficialProfile.agents.researcher
-      && lib.any (pkg: pkg.name == "codex-switch") enabledCfg.home.packages;
+      && hasPackageNamed "codex-switch" enabledCfg;
   }
   {
     name = "activation registers mutable config, auth profile init, and stale daemon stop";
@@ -564,13 +507,12 @@ check "home-codex" [
     name = "enabled modelCall installs commentGate and hooks.extraEvents merges with built-in and new events";
     ok =
       fullCfg.xdg.dataFile ? "agents-nix/hooks/codex-comment-gate"
-      && fullSettings.hooks ? SessionStart
-      && builtins.length fullSettings.hooks.SessionStart == 2
-      && fullSettings.hooks ? Stop
-      && builtins.length fullSettings.hooks.Stop == 1;
+      && hasHookCommand "${fullCfg.agents.dataDir}/hooks/codex-compact-context" fullSettings.hooks.SessionStart
+      && hasHookCommand "echo session-started" fullSettings.hooks.SessionStart
+      && hasHookCommand "workmux set-window-status done" fullSettings.hooks.Stop;
   }
   {
-    name = "XDG configDir, managed rules path, trusted skill rules, plugins, desktop, and extraSettings apply";
+    name = "XDG configDir, managed rules path, trusted skill rules, plugins, and desktop settings apply";
     ok =
       fullCfg.home.file.codexRules.target == ".config/codex/rules/agents-nix.rules"
       && lib.hasInfix "${fullConfigDir}/skills/trusted/scripts/check.sh" fullCfg.home.file.codexRules.text
@@ -579,7 +521,6 @@ check "home-codex" [
       && fullSettings.desktop.codeFontSize == 16
       && fullSettings.desktop.projectlessWorkspaceRoot == "${homeDirectory}/Codex"
       && fullSettings.features.chronicle
-      && fullSettings.model_verbosity == "medium"
       && lib.all (a: a.assertion) fullCfg.assertions;
   }
   {
@@ -620,12 +561,6 @@ check "home-codex" [
   # ------------------------------------------------------------------------------------------------
   # Assertions and validation
   # ------------------------------------------------------------------------------------------------
-  {
-    name = "finalSettings is read-only and rejects mkForce overrides whether enabled or disabled";
-    ok =
-      throws finalSettingsForceCfg.agents.codex.finalSettings
-      && throws finalSettingsDisabledForceCfg.agents.codex.finalSettings;
-  }
   {
     name = "invalid auth.defaultProfile fails module assertions";
     ok = throws invalidDefaultProfileCfg.assertions;

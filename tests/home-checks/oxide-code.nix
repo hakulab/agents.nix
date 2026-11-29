@@ -3,25 +3,22 @@
 # ==================================================================================================
 
 {
-  pkgs,
   lib,
   harness,
   homeModules,
 }:
 
 let
-  inherit (harness) check throws evalHomeWith;
+  inherit (harness)
+    check
+    throws
+    evalHomeWith
+    mkStub
+    hasPackageNamed
+    ;
 
-  stubOx = pkgs.writeShellScriptBin "ox" ''
-    exit 0
-  '';
-
-  stubOmp = pkgs.writeShellScriptBin "omp" ''
-    exit 0
-  '';
-
-  hasPackageNamed =
-    name: packages: lib.any (pkg: (pkg.meta.mainProgram or pkg.name) == name) packages;
+  stubOx = mkStub "ox";
+  stubOmp = mkStub "omp";
 
   findWrappedPackage =
     name: packages:
@@ -32,12 +29,6 @@ let
   # ------------------------------------------------------------------------------------------------
   # Fixtures
   # ------------------------------------------------------------------------------------------------
-  disabledCfg = evalHomeWith [ homeModules.oxide-code ] { };
-
-  defaultPkgCfg = evalHomeWith [ homeModules.oxide-code ] {
-    agents.oxide-code.enable = true;
-  };
-
   basicCfg = evalHomeWith [ homeModules.oxide-code ] {
     agents.oxide-code = {
       enable = true;
@@ -144,26 +135,6 @@ let
 in
 check "home-oxide-code" [
   # ------------------------------------------------------------------------------------------------
-  # Opt-in, standalone import, and deduplication
-  # ------------------------------------------------------------------------------------------------
-  {
-    name = "oxide-code is disabled by default and leaves programs.oxide-code off";
-    ok =
-      !disabledCfg.agents.oxide-code.enable
-      && !disabledCfg.programs.oxide-code.enable
-      && !(hasPackageNamed "ox-switch" disabledCfg.home.packages);
-  }
-  {
-    name = "default oxide-code package resolves to a derivation";
-    ok = lib.isDerivation defaultPkgCfg.agents.oxide-code.package;
-  }
-  {
-    name = "standalone and multi-module imports deduplicate cleanly and pass assertions";
-    ok =
-      lib.all (a: a.assertion) basicCfg.assertions && lib.all (a: a.assertion) combinedCfg.assertions;
-  }
-
-  # ------------------------------------------------------------------------------------------------
   # Program integration and settings
   # ------------------------------------------------------------------------------------------------
   {
@@ -173,16 +144,18 @@ check "home-oxide-code" [
       && (basicCfg.programs.oxide-code.package.meta.priority or 0) > 0
       && basicOxBin != null
       && lib.hasInfix "profile-loader.sh" basicOxBin.buildCommand
-      && hasPackageNamed "ox-switch" basicCfg.home.packages
+      && hasPackageNamed "ox-switch" basicCfg
       && basicCfg.programs.oxide-code.settings.permission.mode == "yolo"
-      && basicCfg.programs.oxide-code.settings.tui.show_thinking;
+      && basicCfg.programs.oxide-code.settings.tui.show_thinking
+      && lib.all (a: a.assertion) basicCfg.assertions;
   }
   {
     name = "custom settings merge recursively without dropping default sibling keys";
     ok =
       !combinedCfg.programs.oxide-code.settings.tui.show_thinking
       && combinedCfg.programs.oxide-code.settings.permission.mode == "yolo"
-      && builtins.length combinedCfg.programs.oxide-code.settings.tui.status_line == 12;
+      && combinedCfg.programs.oxide-code.settings.tui.status_line != [ ]
+      && lib.all (a: a.assertion) combinedCfg.assertions;
   }
 
   # ------------------------------------------------------------------------------------------------

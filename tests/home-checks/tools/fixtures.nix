@@ -3,7 +3,6 @@
 # ==================================================================================================
 
 {
-  pkgs,
   lib,
   harness,
   homeModules,
@@ -11,7 +10,7 @@
 }:
 
 let
-  inherit (harness) evalModulesWith homeDirectory;
+  inherit (harness) evalModulesWith homeDirectory mkStub;
 
   allToolModules = [
     homeModules.acp
@@ -27,25 +26,9 @@ let
     options.agents.omp.enable = lib.mkEnableOption "Oh My Pi stub";
   };
 
-  stubBinPkg =
-    name:
-    pkgs.runCommand name { meta.mainProgram = name; } ''
-      mkdir -p "$out/bin"
-      printf '#!/bin/sh\nexit 0\n' > "$out/bin/${name}"
-      chmod +x "$out/bin/${name}"
-    '';
-
   # ------------------------------------------------------------------------------------------------
   # Evaluated profiles
   # ------------------------------------------------------------------------------------------------
-  sharedOnlyCfg = evalModulesWith {
-    modules = [ homeModules.shared ];
-  };
-
-  defaultCfg = evalModulesWith {
-    modules = allToolModules;
-  };
-
   desktopCfg = evalModulesWith {
     modules = allToolModules ++ [
       ompStubModule
@@ -53,12 +36,12 @@ let
         programs = {
           claude-code = {
             enable = true;
-            package = stubBinPkg "claude";
+            package = mkStub "claude";
           };
 
           codex = {
             enable = true;
-            package = stubBinPkg "codex";
+            package = mkStub "codex";
           };
         };
 
@@ -195,8 +178,6 @@ let
 in
 {
   inherit
-    sharedOnlyCfg
-    defaultCfg
     desktopCfg
     headlessCfg
     headlessServeCfg

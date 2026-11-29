@@ -5,7 +5,6 @@
 {
   pkgs,
   lib,
-  nushell,
   harness,
   homeModules,
 }:
@@ -22,5 +21,5 @@ let
 in
 {
   home-agy = import ./eval.nix { inherit lib harness fixtures; };
-  home-agy-artifacts = import ./artifacts.nix { inherit pkgs nushell fixtures; };
+  home-agy-artifacts = import ./artifacts.nix { inherit harness fixtures; };
 }
