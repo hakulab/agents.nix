@@ -5,6 +5,7 @@
 # ==================================================================================================
 # Reads a JSON list of normalized edit records `[{ path, text, before? }]` from stdin and writes a
 # structured JSON verdict `{ status: "pass" | "reject" | "error", problem?, message? }` to stdout.
+# ==================================================================================================
 
 use std-rfc/str
 
