@@ -73,13 +73,13 @@ check "home-agy" [
     ok =
       let
         workmuxGroup = hooksWorkmuxCfg.agents.agy.hooks.extraGroups.workmux;
+        firstCmd = entries: (builtins.head entries).command;
         agentsMd = hooksWorkmuxCfg.home.file.".gemini/AGENTS.md".text;
       in
-      lib.hasInfix "workmux register-agent" (builtins.head workmuxGroup.SessionStart).command
-      && lib.hasInfix "printf '{}'" (builtins.head workmuxGroup.SessionStart).command
-      && lib.hasInfix "workmux set-window-status working" (builtins.head workmuxGroup.PreInvocation)
-      .command
-      && lib.hasInfix "workmux set-window-status done" (builtins.head workmuxGroup.Stop).command
+      lib.hasInfix "workmux register-agent" (firstCmd workmuxGroup.SessionStart)
+      && lib.hasInfix "printf '{}'" (firstCmd workmuxGroup.SessionStart)
+      && lib.hasInfix "workmux set-window-status working" (firstCmd workmuxGroup.PreInvocation)
+      && lib.hasInfix "workmux set-window-status done" (firstCmd workmuxGroup.Stop)
       && lib.hasInfix "Project guidance." agentsMd
       && lib.hasInfix "Antigravity-specific guidance." agentsMd;
   }
