@@ -41,19 +41,7 @@ in
     inherit lib harness homeModules;
   };
 
-  home-shared-defaults = import ./defaults.nix {
-    inherit pkgs lib harness;
-  };
-
-  home-shared-providers-profiles = import ./providers-profiles.nix {
-    inherit lib harness;
-  };
-
-  home-shared-mcp = import ./mcp.nix {
-    inherit lib harness;
-  };
-
-  home-shared-hooks-skills = import ./hooks-skills.nix {
+  home-shared = import ./shared.nix {
     inherit lib harness;
   };
 
@@ -71,7 +59,6 @@ in
 
   home-omp = import ./omp.nix {
     inherit
-      pkgs
       lib
       harness
       homeModules
@@ -84,7 +71,7 @@ in
     inherit lib harness homeModules;
   };
 
-  home-peripheral-tools = import ./tools {
+  home-peripheral-tools = import ./tools.nix {
     inherit
       pkgs
       lib

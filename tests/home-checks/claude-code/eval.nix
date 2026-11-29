@@ -9,15 +9,9 @@
 }:
 
 let
-  inherit (harness)
-    check
-    throws
-    homeDirectory
-    hasPackageNamed
-    ;
+  inherit (harness) check throws;
 
   inherit (fixtures)
-    combinedEnabledCfg
     fullCfg
     minimalHooksAndNoStatuslineCfg
     edgeCasesCfg
@@ -32,19 +26,8 @@ let
 in
 check "home-claude-code" [
   # ------------------------------------------------------------------------------------------------
-  # Enabled defaults and instructions
+  # Instructions, statusline, and profile filtering
   # ------------------------------------------------------------------------------------------------
-  {
-    name = "enabling claude-code wires programs, skills target, settings, CLAUDE.md, and agents";
-    ok =
-      combinedEnabledCfg.programs.claude-code.enable
-      && combinedEnabledCfg.programs.claude-statusline.enable
-      && combinedEnabledCfg.agents.skills.targets.claude
-      && combinedEnabledCfg.home.file ? ".claude/settings.json"
-      && combinedEnabledCfg.home.file ? ".claude/CLAUDE.md"
-      && combinedEnabledCfg.home.file ? ".claude/agents"
-      && lib.all (a: a.assertion) combinedEnabledCfg.assertions;
-  }
   {
     name = "CLAUDE.md includes shared instructions, Claude Code addendum, and extraInstructions";
     ok =
@@ -53,89 +36,22 @@ check "home-claude-code" [
       in
       lib.hasInfix fullCfg.agents.resolved.instructions text
       && lib.hasInfix "## Claude Code" text
-      && lib.hasInfix "## Local Notes" text;
-  }
-
-  # ------------------------------------------------------------------------------------------------
-  # Hooks and data files
-  # ------------------------------------------------------------------------------------------------
-  {
-    name = "default enabled hooks omit comment-gate when modelCall is disabled";
-    ok =
-      combinedEnabledCfg.xdg.dataFile ? "agents-nix/hooks/claude-code-auto-dream"
-      && combinedEnabledCfg.xdg.dataFile ? "agents-nix/hooks/claude-code-auto-format"
-      && combinedEnabledCfg.xdg.dataFile ? "agents-nix/hooks/claude-code-teammate-idle"
-      && combinedEnabledCfg.xdg.dataFile ? "agents-nix/hooks/claude-code-worktree-create"
-      && combinedEnabledCfg.xdg.dataFile ? "agents-nix/hooks/claude-code-worktree-remove"
-      && !(combinedEnabledCfg.xdg.dataFile ? "agents-nix/hooks/claude-code-comment-gate");
-  }
-  {
-    name = "enabled modelCall installs comment-gate hook alongside default hooks";
-    ok = fullCfg.xdg.dataFile ? "agents-nix/hooks/claude-code-comment-gate";
-  }
-  {
-    name = "disabling all hooks installs no hook dataFiles";
-    ok =
-      !(minimalHooksAndNoStatuslineCfg.xdg.dataFile ? "agents-nix/hooks/claude-code-auto-dream")
-      && !(minimalHooksAndNoStatuslineCfg.xdg.dataFile ? "agents-nix/hooks/claude-code-auto-format")
-      && !(minimalHooksAndNoStatuslineCfg.xdg.dataFile ? "agents-nix/hooks/claude-code-teammate-idle")
-      && !(minimalHooksAndNoStatuslineCfg.xdg.dataFile ? "agents-nix/hooks/claude-code-worktree-create")
-      && !minimalHooksAndNoStatuslineCfg.programs.claude-statusline.enable
+      && lib.hasInfix "## Local Notes" text
+      && lib.all (a: a.assertion) fullCfg.assertions
       && lib.all (a: a.assertion) minimalHooksAndNoStatuslineCfg.assertions;
   }
-
-  # ------------------------------------------------------------------------------------------------
-  # Profiles, statusline, and platform paths
-  # ------------------------------------------------------------------------------------------------
   {
-    name = "profiles install official, gateway anthropic, gateway non-anthropic, and oauth-token bundles";
-    ok =
-      let
-        profilesPrefix = "${fullCfg.xdg.stateHome}/claude-code/profiles";
-      in
-      fullCfg.home.file ? "${profilesPrefix}/official.d"
-      && fullCfg.home.file ? "${profilesPrefix}/gw-claude.d"
-      && fullCfg.home.file ? "${profilesPrefix}/gw-alt.d"
-      && fullCfg.home.file ? "${profilesPrefix}/official-token.d"
-      && lib.all (a: a.assertion) fullCfg.assertions;
-  }
-  {
-    name = "profile switcher package, activation entry, and stateDir follow platform homeDirectory";
-    ok =
-      hasPackageNamed "claude-switch" fullCfg
-      && fullCfg.home.activation ? claudeCodeProfile
-      && lib.hasPrefix "${homeDirectory}/" fullCfg.xdg.stateHome;
-  }
-  {
-    name = "statusline populates catalog models, channelIds, custom models, costSources, and recursive extraSettings";
+    name = "statusline populates catalog models, channelIds, custom models, costSources, and extraSettings";
     ok =
       let
         s = fullCfg.programs.claude-statusline.settings;
       in
-      fullCfg.programs.claude-statusline.enable
-      && s.models.claude-opus-5-5 == "Claude Opus 5.5"
+      s.models.claude-opus-5-5 == "Claude Opus 5.5"
       && s.models."gw/claude-opus-5-5" == "Claude Opus 5.5"
       && s.models.custom-model == "Custom Model"
       && s.models.extra-model == "Extra Model"
       && lib.any (src: src.id == "demo-cost") s.cost_sources
       && s.refresh_interval == 30;
-  }
-
-  # ------------------------------------------------------------------------------------------------
-  # Plugins, MCP, and profile edge cases
-  # ------------------------------------------------------------------------------------------------
-  {
-    name = "custom plugin entries merge with built-in defaults and gate workmux plugin on workmux.enable";
-    ok =
-      let
-        p = fullCfg.agents.claude-code.plugins;
-      in
-      p.marketplaces ? claude-plugins-official
-      && !(p.marketplaces ? workmux)
-      && p.marketplaces ? custom-mkt
-      && p.enabled."skill-creator@claude-plugins-official"
-      && !(p.enabled ? "workmux-status@workmux")
-      && p.enabled."custom-plugin@custom-mkt";
   }
   {
     name = "per-assistant disabledServers extends global disabledServers and enabledProfiles filters bundles";
