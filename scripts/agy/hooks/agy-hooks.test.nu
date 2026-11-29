@@ -5,6 +5,7 @@
 # ==================================================================================================
 
 use std/assert
+use std-rfc/str
 use test-runner.testlib.nu [run-script]
 
 const SCRIPT_DIR = path self "."
@@ -18,24 +19,31 @@ def "test agy auto-format forwards Path and skips failed tool calls" [] {
   let stub = ($dir | path join "file-formatter")
   let config_file = ($dir | path join "config.json")
 
-  $"#!/bin/sh\nprintf '%s\\n' \"$@\" >> '($log)'\n" | save $stub
+  (
+    r#'
+    #!/bin/sh
+    printf '%s\n' "$@" >> "$STUB_LOG"
+    '#
+    | str dedent
+  )
+  | save $stub
   ^chmod +x $stub
   {fileFormatter: $stub} | to json | save $config_file
 
-  let ok_run = (
+  let ok_run = with-env {STUB_LOG: $log} {
     {
       cwd: $cwd
       toolCall: {name: "write_file", args: {Path: "notes.md"}}
     }
     | to json
     | run-script $AUTO_FORMAT --config $config_file
-  )
+  }
   assert equal $ok_run.exit_code 0 $ok_run.stderr
   assert equal ($ok_run.stdout | from json) {}
   assert equal (open $log | str trim) ($cwd | path join "notes.md")
 
   rm $log
-  let err_run = (
+  let err_run = with-env {STUB_LOG: $log} {
     {
       cwd: $cwd
       error: "permission denied"
@@ -43,7 +51,7 @@ def "test agy auto-format forwards Path and skips failed tool calls" [] {
     }
     | to json
     | run-script $AUTO_FORMAT --config $config_file
-  )
+  }
   assert equal $err_run.exit_code 0 $err_run.stderr
   assert equal ($err_run.stdout | from json) {}
   assert (not ($log | path exists))
@@ -54,7 +62,14 @@ def "test agy comment-gate maps pass, reject, and error to PreToolUse decisions"
   let checker = ($dir | path join "comment-gate-check")
   let config_file = ($dir | path join "config.json")
 
-  "#!/bin/sh\nprintf '%s\\n' \"$STUB_RESULT\"\n" | save $checker
+  (
+    r#'
+    #!/bin/sh
+    printf '%s\n' "$STUB_RESULT"
+    '#
+    | str dedent
+  )
+  | save $checker
   ^chmod +x $checker
   {commentGateCheck: $checker} | to json | save $config_file
 
@@ -64,7 +79,14 @@ def "test agy comment-gate maps pass, reject, and error to PreToolUse decisions"
       name: "write_file"
       args: {
         Path: "/repo/load.py"
-        Content: "def load():\n    # comment\n    return 1\n"
+        Content: (
+          "
+          def load():
+              # comment
+              return 1
+          "
+          | str dedent
+        )
       }
     }
   }

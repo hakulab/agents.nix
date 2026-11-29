@@ -28,7 +28,13 @@ def gate [env_vars: record]: nothing -> any {
   | to json
   | save $check_config
 
-  $"#!/bin/sh\nexec '($nu.current-exe)' --no-config-file '($CHECK_SCRIPT)' --config '($check_config)'\n"
+  (
+    $"
+    #!/bin/sh
+    exec '($nu.current-exe)' --no-config-file '($CHECK_SCRIPT)' --config '($check_config)'
+    "
+    | str dedent
+  )
   | save $checker
   ^chmod +x $checker
 
