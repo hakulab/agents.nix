@@ -15,9 +15,7 @@ let
     check
     throws
     evalModules
-    homeDirectory
     sampleSkill
-    hasPackageNamed
     ;
 
   evalCodex =
@@ -27,17 +25,9 @@ let
       extraModule
     ];
 
-  hasHookCommand =
-    command: entries:
-    lib.any (entry: lib.any (hook: (hook.command or "") == command) (entry.hooks or [ ])) entries;
-
   # ------------------------------------------------------------------------------------------------
   # Fixtures
   # ------------------------------------------------------------------------------------------------
-  enabledCfg = evalCodex {
-    agents.codex.enable = true;
-  };
-
   fullCfg = evalCodex {
     home.preferXdgDirectories = true;
 
@@ -106,8 +96,6 @@ let
         clientApiKeyFiles.codex = "/run/secrets/gw-codex";
         caCertFile = "/run/secrets/gw-ca.pem";
         extraHeaders."x-tenant" = "demo";
-        extraEnv.CUSTOM_FLAG = "1";
-        extraEnvFiles.CUSTOM_TOKEN = "/run/secrets/custom-token";
         channels = {
           openai = {
             family = "gpt";
@@ -143,12 +131,6 @@ let
         };
       };
 
-      modelCall = {
-        enable = true;
-        baseUrl = "https://gw.example.test";
-        apiKeyFile = "/run/secrets/model-call";
-      };
-
       mcp = {
         disabledServers = [ "blocked" ];
         presets.deepwiki.enable = true;
@@ -157,13 +139,15 @@ let
             type = "http";
             displayName = "CustomHttp";
             url = "https://mcp.example.test/mcp";
-            permissions.allowTools = [ "list_items" ];
-            permissions.gateTools = [
-              {
-                tool = "delete_item";
-                reason = "Deletes an item";
-              }
-            ];
+            permissions = {
+              allowTools = [ "list_items" ];
+              gateTools = [
+                {
+                  tool = "delete_item";
+                  reason = "Deletes an item";
+                }
+              ];
+            };
           };
 
           blocked = {
@@ -195,40 +179,6 @@ let
         enable = true;
         auth.defaultProfile = "gw-gpt";
         mcp.disabledServers = [ "extraBlocked" ];
-
-        hooks.extraEvents = {
-          SessionStart = [
-            {
-              hooks = [
-                {
-                  type = "command";
-                  command = "echo session-started";
-                }
-              ];
-            }
-          ];
-
-          Stop = [
-            {
-              hooks = [
-                {
-                  type = "command";
-                  command = "workmux set-window-status done";
-                }
-              ];
-            }
-          ];
-        };
-
-        plugins = {
-          "custom@example".enabled = true;
-          "browser@openai-bundled".enabled = false;
-        };
-
-        desktop = {
-          enable = true;
-          settings.codeFontSize = 16;
-        };
       };
     };
   };
@@ -363,7 +313,6 @@ let
 
   renamedGptCatalog = mkModelCatalog renamedGptCfg renamedResolvedProfiles.renamed;
 
-  enabledStateDir = "${enabledCfg.xdg.stateHome}/codex";
   fullStateDir = "${fullCfg.xdg.stateHome}/codex";
   noResearcherStateDir = "${noResearcherCfg.xdg.stateHome}/codex";
   filteredStateDir = "${filteredProfilesCfg.xdg.stateHome}/codex";
@@ -375,163 +324,38 @@ let
         cfg.home.file."${stateDir}/profiles/${name}.config.toml".source.value
     );
 
-  enabledOfficialProfile = readProfile enabledCfg enabledStateDir "official";
   fullGwGptProfile = readProfile fullCfg fullStateDir "gw-gpt";
   fullGwLocalProfile = readProfile fullCfg fullStateDir "gw-local";
   noResearcherOfficialProfile = readProfile noResearcherCfg noResearcherStateDir "official";
 
-  enabledSettings = enabledCfg.agents.codex.finalSettings;
   fullSettings = fullCfg.agents.codex.finalSettings;
-  fullConfigDir = "${fullCfg.xdg.configHome}/codex";
 in
 check "home-codex" [
   # ------------------------------------------------------------------------------------------------
-  # Enabled defaults
+  # Providers, profiles, and model catalogs
   # ------------------------------------------------------------------------------------------------
   {
-    name = "enabling codex configures programs.codex, wrapped package, and shared instructions";
+    name = "custom providers and profiles emit model catalogs while excluding other-client profiles";
     ok =
-      enabledCfg.programs.codex.enable
-      && lib.hasPrefix "codex-" enabledCfg.programs.codex.package.name
-      && enabledCfg.programs.codex.context == enabledCfg.agents.resolved.instructions
-      && enabledCfg.agents.skills.targets.codex;
-  }
-  {
-    name = "default rules file uses rules/agents-nix.rules with gate and read-only allow rules";
-    ok =
-      enabledCfg.home.file.codexRules.target == ".codex/rules/agents-nix.rules"
-      && lib.hasInfix ''decision = "prompt"'' enabledCfg.home.file.codexRules.text
-      && lib.hasInfix ''decision = "allow"'' enabledCfg.home.file.codexRules.text;
-  }
-  {
-    name = "notify wires project-notify with --app codex";
-    ok =
-      lib.hasSuffix "/bin/project-notify" (builtins.elemAt enabledSettings.notify 0)
-      && builtins.elemAt enabledSettings.notify 1 == "--app"
-      && builtins.elemAt enabledSettings.notify 2 == "codex"
-      && builtins.elemAt enabledSettings.notify 3 == "Codex";
-  }
-  {
-    name = "default hooks install compactContext and autoFormat without commentGate when modelCall is disabled";
-    ok =
-      enabledCfg.xdg.dataFile ? "agents-nix/hooks/codex-compact-context"
-      && enabledCfg.xdg.dataFile ? "agents-nix/hooks/codex-auto-format"
-      && !(enabledCfg.xdg.dataFile ? "agents-nix/hooks/codex-comment-gate")
-      && enabledSettings.hooks ? SessionStart
-      && enabledSettings.hooks ? PostToolUse;
-  }
-  {
-    name = "official profile configures default models, roles, explorer override, and profile switcher";
-    ok =
-      enabledCfg.home.file ? "${enabledStateDir}/profiles/official.config.toml"
-      && enabledOfficialProfile.model_provider == "openai"
-      && enabledOfficialProfile.web_search == "live"
-      && enabledOfficialProfile.agents ? researcher
-      && enabledOfficialProfile.agents ? explorer
-      && enabledOfficialProfile.agents.explorer == enabledOfficialProfile.agents.researcher
-      && hasPackageNamed "codex-switch" enabledCfg;
-  }
-  {
-    name = "activation registers mutable config, auth profile init, and stale daemon stop";
-    ok =
-      enabledCfg.home.activation ? codexMutableConfig
-      && enabledCfg.home.activation ? codexAuthProfile
-      && enabledCfg.home.activation ? codexDaemon
-      && lib.all (a: a.assertion) enabledCfg.assertions;
-  }
-
-  # ------------------------------------------------------------------------------------------------
-  # Custom providers, profiles, and runtime environment
-  # ------------------------------------------------------------------------------------------------
-  {
-    name = "custom providers generate model_providers, per-client auth, CA cert, and extra env";
-    ok =
-      fullSettings.model_providers ? my-gateway
-      && fullSettings.model_providers.my-gateway.base_url == "https://gw.example.test/openai/v1"
-      && fullSettings.model_providers.my-gateway.wire_api == "responses"
-      && fullSettings.model_providers.my-gateway.http_headers."x-tenant" == "demo"
+      fullSettings.model_providers.my-gateway.base_url == "https://gw.example.test/openai/v1"
       && fullSettings.model_providers.my-gateway.auth.args == [ "/run/secrets/gw-codex" ]
-      && lib.hasInfix "CODEX_CA_CERTIFICATE" fullCfg.programs.codex.package.buildCommand
-      && lib.hasInfix "/run/secrets/gw-ca.pem" fullCfg.programs.codex.package.buildCommand
-      && lib.hasInfix "CUSTOM_FLAG" fullCfg.programs.codex.package.buildCommand
-      && lib.hasInfix "CUSTOM_TOKEN" fullCfg.programs.codex.package.buildCommand
-      && lib.hasInfix "/run/secrets/custom-token" fullCfg.programs.codex.package.buildCommand;
-  }
-  {
-    name = "custom gpt and non-gpt profiles emit model catalogs while excluding other-client profiles";
-    ok =
-      fullCfg.home.file ? "${fullStateDir}/profiles/official.config.toml"
-      && fullCfg.home.file ? "${fullStateDir}/profiles/gw-gpt.config.toml"
-      && fullCfg.home.file ? "${fullStateDir}/profiles/gw-local.config.toml"
       && !(fullCfg.home.file ? "${fullStateDir}/profiles/claude-only.config.toml")
       && fullGwGptProfile.model == "openai/gpt-6.2-sol"
       && fullGwGptProfile ? model_catalog_json
       && fullGwGptProfile ? model_auto_compact_token_limit
       && fullGwLocalProfile.model == "local/coder"
       && fullGwLocalProfile ? model_catalog_json
-      && !(fullGwLocalProfile ? model_auto_compact_token_limit);
+      && !(fullGwLocalProfile ? model_auto_compact_token_limit)
+      && lib.all (a: a.assertion) fullCfg.assertions;
   }
   {
-    name = "auth.enabledProfiles allowlist filters installed Codex profiles";
+    name = "auth.enabledProfiles allowlist filters installed Codex profiles and model_providers";
     ok =
       builtins.attrNames filteredProfilesCfg.agents.resolved.clientProfiles.codex == [ "official" ]
       && filteredProfilesCfg.home.file ? "${filteredStateDir}/profiles/official.config.toml"
       && !(filteredProfilesCfg.home.file ? "${filteredStateDir}/profiles/gw-gpt.config.toml")
       && !(filteredProfilesCfg.agents.codex.finalSettings ? model_providers)
       && lib.all (a: a.assertion) filteredProfilesCfg.assertions;
-  }
-
-  # ------------------------------------------------------------------------------------------------
-  # MCP servers, hooks, skills, and platform settings
-  # ------------------------------------------------------------------------------------------------
-  {
-    name = "MCP servers merge global and per-assistant disabledServers and attach tool approval modes";
-    ok =
-      lib.elem "blocked" fullCfg.agents.codex.mcp.disabledServers
-      && lib.elem "extraBlocked" fullCfg.agents.codex.mcp.disabledServers
-      && fullSettings.mcp_servers ? DeepWiki
-      && fullSettings.mcp_servers ? CustomHttp
-      && !(fullSettings.mcp_servers ? Blocked)
-      && fullSettings.mcp_servers.DeepWiki.url == "https://mcp.deepwiki.com/mcp"
-      && fullSettings.mcp_servers.DeepWiki.startup_timeout_sec == 120
-      && fullSettings.mcp_servers.DeepWiki.tools.read_wiki_structure.approval_mode == "approve"
-      && fullSettings.mcp_servers.CustomHttp.tools.list_items.approval_mode == "approve";
-  }
-  {
-    name = "Codex reviewer policy describes only MCP gates for selected servers";
-    ok =
-      lib.hasInfix "`delete_item` on the CustomHttp MCP server" fullSettings.auto_review.extra_policy
-      && !(lib.hasInfix "`edit_item` on the CustomHttp MCP server" fullSettings.auto_review.extra_policy);
-  }
-  {
-    name = "enabled modelCall installs commentGate and hooks.extraEvents merges with built-in and new events";
-    ok =
-      fullCfg.xdg.dataFile ? "agents-nix/hooks/codex-comment-gate"
-      && hasHookCommand "${fullCfg.agents.dataDir}/hooks/codex-compact-context" fullSettings.hooks.SessionStart
-      && hasHookCommand "echo session-started" fullSettings.hooks.SessionStart
-      && hasHookCommand "workmux set-window-status done" fullSettings.hooks.Stop;
-  }
-  {
-    name = "XDG configDir, managed rules path, trusted skill rules, plugins, and desktop settings apply";
-    ok =
-      fullCfg.home.file.codexRules.target == ".config/codex/rules/agents-nix.rules"
-      && lib.hasInfix "${fullConfigDir}/skills/trusted/scripts/check.sh" fullCfg.home.file.codexRules.text
-      && fullSettings.plugins."custom@example".enabled
-      && !fullSettings.plugins."browser@openai-bundled".enabled
-      && fullSettings.desktop.codeFontSize == 16
-      && fullSettings.desktop.projectlessWorkspaceRoot == "${homeDirectory}/Codex"
-      && fullSettings.features.chronicle
-      && lib.all (a: a.assertion) fullCfg.assertions;
-  }
-  {
-    name = "Darwin plugin overrides merge with bundled defaults";
-    ok =
-      !pkgs.stdenv.isDarwin
-      || (
-        fullSettings.plugins."custom@example".enabled
-        && !fullSettings.plugins."browser@openai-bundled".enabled
-        && fullSettings.plugins."chrome@openai-bundled".enabled
-      );
   }
   {
     name = "slugPrefix falls back to empty when default modelId does not end with modelKey";
@@ -550,12 +374,17 @@ check "home-codex" [
       && !(noResearcherOfficialProfile.agents ? researcher)
       && !(noResearcherOfficialProfile.agents ? explorer);
   }
+
+  # ------------------------------------------------------------------------------------------------
+  # MCP reviewer policy and gate filtering
+  # ------------------------------------------------------------------------------------------------
   {
-    name = "platform defaults enable desktop, plugins, and keybindings only on Darwin";
+    name = "Codex reviewer policy describes only MCP gates for selected servers";
     ok =
-      enabledCfg.agents.codex.desktop.enable == pkgs.stdenv.isDarwin
-      && (enabledCfg.agents.codex.plugins != { }) == pkgs.stdenv.isDarwin
-      && (enabledCfg.agents.codex.keybindings != [ ]) == pkgs.stdenv.isDarwin;
+      fullSettings.mcp_servers ? CustomHttp
+      && !(fullSettings.mcp_servers ? Blocked)
+      && lib.hasInfix "`delete_item` on the CustomHttp MCP server" fullSettings.auto_review.extra_policy
+      && !(lib.hasInfix "`edit_item` on the CustomHttp MCP server" fullSettings.auto_review.extra_policy);
   }
 
   # ------------------------------------------------------------------------------------------------

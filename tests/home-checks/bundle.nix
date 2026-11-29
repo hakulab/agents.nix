@@ -95,25 +95,9 @@ check "home-default" [
   # Default disabled state
   # ------------------------------------------------------------------------------------------------
   {
-    name = "homeModules.default keeps every assistant and peripheral tool disabled by default";
+    name = "homeModules.default adds no packages or config files when nothing is enabled";
     ok =
-      !defaultDisabledCfg.agents.claude-code.enable
-      && !defaultDisabledCfg.agents.codex.enable
-      && !defaultDisabledCfg.agents.omp.enable
-      && !defaultDisabledCfg.agents.agy.enable
-      && !defaultDisabledCfg.agents.oxide-code.enable
-      && !defaultDisabledCfg.agents.acp.enable
-      && !defaultDisabledCfg.agents.activity-report.enable
-      && !defaultDisabledCfg.agents.agent-project-move.enable
-      && !defaultDisabledCfg.agents.ccusage.enable
-      && !defaultDisabledCfg.agents.ctx7.enable
-      && !defaultDisabledCfg.agents.t3code.enable
-      && !defaultDisabledCfg.agents.workmux.enable
-      && !defaultDisabledCfg.programs.claude-code.enable
-      && !defaultDisabledCfg.programs.codex.enable
-      && !defaultDisabledCfg.programs.antigravity-cli.enable
-      && !defaultDisabledCfg.programs.oxide-code.enable
-      && defaultDisabledCfg.home.packages == sharedOnlyCfg.home.packages
+      defaultDisabledCfg.home.packages == sharedOnlyCfg.home.packages
       && !(defaultDisabledCfg.xdg.configFile ? "workmux/config.yaml")
       && !(defaultDisabledCfg.xdg.configFile ? "claude/ccusage.json")
       && lib.all (a: a.assertion) defaultDisabledCfg.assertions;

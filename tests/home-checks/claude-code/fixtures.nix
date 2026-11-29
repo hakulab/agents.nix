@@ -18,21 +18,6 @@ let
   # ------------------------------------------------------------------------------------------------
   # Enabled configurations
   # ------------------------------------------------------------------------------------------------
-  combinedEnabledCfg =
-    evalHomeWith
-      [
-        homeModules.shared
-        homeModules.claude-code
-      ]
-      {
-        agents.claude-code = {
-          enable = true;
-          package = stubClaude;
-          hooks.worktree.workmuxPackage = stubWorkmux;
-          statusline.package = stubStatusline;
-        };
-      };
-
   fullCfg =
     evalHomeWith
       [
@@ -362,7 +347,6 @@ let
 in
 {
   inherit
-    combinedEnabledCfg
     fullCfg
     minimalHooksAndNoStatuslineCfg
     edgeCasesCfg

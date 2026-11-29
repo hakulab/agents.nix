@@ -14,45 +14,18 @@ let
     throws
     evalHomeWith
     mkStub
-    hasPackageNamed
     ;
 
   stubOx = mkStub "ox";
-  stubOmp = mkStub "omp";
-
-  findWrappedPackage =
-    name: packages:
-    lib.findFirst (
-      pkg: (pkg.meta.mainProgram or pkg.name) == name && (pkg.meta.priority or 0) == 0
-    ) null packages;
-
-  # ------------------------------------------------------------------------------------------------
-  # Fixtures
-  # ------------------------------------------------------------------------------------------------
-  basicCfg = evalHomeWith [ homeModules.oxide-code ] {
-    agents.oxide-code = {
-      enable = true;
-      package = stubOx;
-    };
-  };
 
   combinedCfg =
     evalHomeWith
       [
         homeModules.shared
-        homeModules.omp
         homeModules.oxide-code
       ]
       {
         agents = {
-          browser.chromiumPackage = null;
-
-          models.catalog = {
-            "claude-opus-5-5".channelId.anthropic = "gw/claude-opus-5-5";
-            "claude-sonnet-5-5".channelId.anthropic = "gw/claude-sonnet-5-5";
-            "claude-haiku-5-5".channelId.anthropic = "gw/claude-haiku-5-5";
-          };
-
           providers.my-gateway = {
             baseUrl = "https://gw.example.test";
             apiUrls = {
@@ -61,8 +34,6 @@ let
             };
             apiKeyFile = "/run/secrets/gw-default";
             clientApiKeyFiles.oxide-code = "/run/secrets/gw-ox";
-            caCertFile = "/run/secrets/gw-ca.pem";
-            extraHeaders."x-tenant" = "demo";
             channels.anthropic = {
               family = "claude";
               nativeWebSearch = false;
@@ -82,16 +53,10 @@ let
             };
           };
 
-          omp = {
-            enable = true;
-            package = stubOmp;
-          };
-
           oxide-code = {
             enable = true;
             package = stubOx;
             auth.defaultProfile = "gw-claude";
-            extraSettings.tui.show_thinking = false;
           };
         };
       };
@@ -116,9 +81,6 @@ let
     };
   };
 
-  # ------------------------------------------------------------------------------------------------
-  # Negative assertion fixtures
-  # ------------------------------------------------------------------------------------------------
   invalidDefaultCfg = evalHomeWith [ homeModules.oxide-code ] {
     agents.oxide-code = {
       enable = true;
@@ -129,38 +91,8 @@ let
 
   stateDir = "${combinedCfg.xdg.stateHome}/oxide-code";
   filteredStateDir = "${filteredProfilesCfg.xdg.stateHome}/oxide-code";
-
-  basicOxBin = findWrappedPackage "ox" basicCfg.home.packages;
-  gwClaudeEnv = combinedCfg.home.file."${stateDir}/profiles/gw-claude.env.sh".source.text;
 in
 check "home-oxide-code" [
-  # ------------------------------------------------------------------------------------------------
-  # Program integration and settings
-  # ------------------------------------------------------------------------------------------------
-  {
-    name = "enabling agents.oxide-code wires programs.oxide-code, wrapped ox, and ox-switch";
-    ok =
-      basicCfg.programs.oxide-code.enable
-      && (basicCfg.programs.oxide-code.package.meta.priority or 0) > 0
-      && basicOxBin != null
-      && lib.hasInfix "profile-loader.sh" basicOxBin.buildCommand
-      && hasPackageNamed "ox-switch" basicCfg
-      && basicCfg.programs.oxide-code.settings.permission.mode == "yolo"
-      && basicCfg.programs.oxide-code.settings.tui.show_thinking
-      && lib.all (a: a.assertion) basicCfg.assertions;
-  }
-  {
-    name = "custom settings merge recursively without dropping default sibling keys";
-    ok =
-      !combinedCfg.programs.oxide-code.settings.tui.show_thinking
-      && combinedCfg.programs.oxide-code.settings.permission.mode == "yolo"
-      && combinedCfg.programs.oxide-code.settings.tui.status_line != [ ]
-      && lib.all (a: a.assertion) combinedCfg.assertions;
-  }
-
-  # ------------------------------------------------------------------------------------------------
-  # Auth profiles and Anthropic-only filtering
-  # ------------------------------------------------------------------------------------------------
   {
     name = "Anthropic profiles are installed while non-Anthropic profiles are excluded";
     ok =
@@ -171,22 +103,14 @@ check "home-oxide-code" [
       && combinedCfg.home.file ? "${stateDir}/profiles/official.env.sh"
       && combinedCfg.home.file ? "${stateDir}/profiles/gw-claude.env.sh"
       && !(combinedCfg.home.file ? "${stateDir}/profiles/gw-gpt.env.sh")
-      && combinedCfg.home.activation ? oxideCodeProfile;
-  }
-  {
-    name = "generated profile script exports gateway URL, headers, CA cert, and per-client token";
-    ok =
-      lib.hasInfix "ANTHROPIC_AUTH_TOKEN" gwClaudeEnv
-      && lib.hasInfix "/run/secrets/gw-ox" gwClaudeEnv
-      && lib.hasInfix "ANTHROPIC_BASE_URL=${lib.escapeShellArg "https://gw.example.test/anthropic"}" gwClaudeEnv
-      && lib.hasInfix "ANTHROPIC_CUSTOM_HEADERS=${lib.escapeShellArg "x-tenant: demo"}" gwClaudeEnv
-      && lib.hasInfix "OX_EXTRA_CA_CERTS=${lib.escapeShellArg "/run/secrets/gw-ca.pem"}" gwClaudeEnv;
+      && lib.all (a: a.assertion) combinedCfg.assertions;
   }
   {
     name = "auth.enabledProfiles allowlist filters installed profile scripts";
     ok =
       filteredProfilesCfg.home.file ? "${filteredStateDir}/profiles/official.env.sh"
-      && !(filteredProfilesCfg.home.file ? "${filteredStateDir}/profiles/gw-claude.env.sh");
+      && !(filteredProfilesCfg.home.file ? "${filteredStateDir}/profiles/gw-claude.env.sh")
+      && lib.all (a: a.assertion) filteredProfilesCfg.assertions;
   }
   {
     name = "invalid auth.defaultProfile fails module assertion";

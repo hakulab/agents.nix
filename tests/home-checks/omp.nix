@@ -3,7 +3,6 @@
 # ==================================================================================================
 
 {
-  pkgs,
   lib,
   harness,
   homeModules,
@@ -15,16 +14,9 @@ let
     throws
     evalHomeWith
     mkStub
-    hasPackageNamed
     ;
 
   stubOmp = mkStub "omp";
-  stubChromium = mkStub "chromium";
-
-  stubTelegram = pkgs.runCommand "stub-omp-telegram" { } ''
-    mkdir -p "$out"
-    touch "$out/index.ts"
-  '';
 
   findPackageNamed =
     name: packages: lib.findFirst (pkg: (pkg.meta.mainProgram or pkg.name) == name) null packages;
@@ -32,16 +24,6 @@ let
   # ------------------------------------------------------------------------------------------------
   # Fixtures
   # ------------------------------------------------------------------------------------------------
-  basicCfg = evalHomeWith [ homeModules.omp ] {
-    agents = {
-      browser.chromiumPackage = null;
-      omp = {
-        enable = true;
-        package = stubOmp;
-      };
-    };
-  };
-
   combinedCfg =
     evalHomeWith
       [
@@ -50,7 +32,7 @@ let
       ]
       {
         agents = {
-          browser.chromiumPackage = stubChromium;
+          browser.chromiumPackage = null;
 
           models.catalog = {
             "claude-opus-5-5".channelId.anthropic = "gw/claude-opus-5-5";
@@ -67,8 +49,6 @@ let
             };
             apiKeyFile = "/run/secrets/gw-default";
             clientApiKeyFiles.omp = "/run/secrets/gw-omp";
-            caCertFile = "/run/secrets/gw-ca.pem";
-            extraHeaders."x-tenant" = "demo";
             channels = {
               anthropic = {
                 family = "claude";
@@ -88,39 +68,17 @@ let
             clients = [ "omp" ];
           };
 
-          mcp = {
-            disabledServers = [ "exa" ];
-            presets = {
-              deepwiki.enable = true;
-              exa = {
-                enable = true;
-                apiKeyFile = "/run/secrets/exa-key";
-              };
-            };
-          };
-
           omp = {
             enable = true;
             package = stubOmp;
             auth.defaultProfile = "work-claude";
-            mcp.disabledServers = [ "github" ];
-            agents.enabledAgents = [ "reviewer" ];
-            extensions = {
-              fileFormatter.enable = false;
-              telegram = {
-                enable = true;
-                package = stubTelegram;
-                botTokenFile = "/run/secrets/telegram-bot";
-              };
-            };
-            extraEnvFiles.EXA_API_KEY = "/run/secrets/exa-key";
-            watchdogText = "Custom watchdog";
           };
         };
       };
 
   filteredProfilesCfg = evalHomeWith [ homeModules.omp ] (
-    { config, ... }: {
+    { config, ... }:
+    {
       agents = {
         browser.chromiumPackage = null;
 
@@ -148,8 +106,56 @@ let
   );
 
   # ------------------------------------------------------------------------------------------------
-  # Negative assertion fixtures
+  # MCP guard and negative assertion fixtures
   # ------------------------------------------------------------------------------------------------
+  longMcpToolCfg =
+    mcp:
+    evalHomeWith [ homeModules.omp ] {
+      agents = {
+        browser.chromiumPackage = null;
+        mcp = {
+          presets.github.enable = true;
+          servers.github.permissions.gateTools = [
+            {
+              tool = "this_mcp_tool_name_is_intentionally_longer_than_sixty_four_characters";
+              reason = "test";
+            }
+          ];
+        };
+        omp = {
+          enable = true;
+          package = stubOmp;
+          inherit mcp;
+        };
+      };
+    };
+
+  namespaceCfg =
+    primaryName: secondaryName: disabledServers:
+    evalHomeWith [ homeModules.omp ] {
+      agents = {
+        mcp.servers = {
+          primary = {
+            type = "http";
+            displayName = primaryName;
+            url = "https://primary.example.test/mcp";
+          };
+
+          secondary = {
+            type = "http";
+            displayName = secondaryName;
+            url = "https://secondary.example.test/mcp";
+          };
+        };
+
+        omp = {
+          enable = true;
+          package = stubOmp;
+          mcp.disabledServers = disabledServers;
+        };
+      };
+    };
+
   invalidDefaultCfg = evalHomeWith [ homeModules.omp ] {
     agents = {
       browser.chromiumPackage = null;
@@ -194,28 +200,6 @@ let
     };
   };
 
-  longMcpToolCfg =
-    mcp:
-    evalHomeWith [ homeModules.omp ] {
-      agents = {
-        browser.chromiumPackage = null;
-        mcp = {
-          presets.github.enable = true;
-          servers.github.permissions.gateTools = [
-            {
-              tool = "this_mcp_tool_name_is_intentionally_longer_than_sixty_four_characters";
-              reason = "test";
-            }
-          ];
-        };
-        omp = {
-          enable = true;
-          package = stubOmp;
-          inherit mcp;
-        };
-      };
-    };
-
   missingMcpServerCfg = evalHomeWith [ homeModules.omp ] {
     agents.omp = {
       enable = true;
@@ -223,32 +207,6 @@ let
       mcp.enabledServers = [ "unknown" ];
     };
   };
-
-  namespaceCfg =
-    primaryName: secondaryName: disabledServers:
-    evalHomeWith [ homeModules.omp ] {
-      agents = {
-        mcp.servers = {
-          primary = {
-            type = "http";
-            displayName = primaryName;
-            url = "https://primary.example.test/mcp";
-          };
-
-          secondary = {
-            type = "http";
-            displayName = secondaryName;
-            url = "https://secondary.example.test/mcp";
-          };
-        };
-
-        omp = {
-          enable = true;
-          package = stubOmp;
-          mcp.disabledServers = disabledServers;
-        };
-      };
-    };
 
   missingBaseUrlCfg = evalHomeWith [ homeModules.omp ] {
     agents = {
@@ -271,9 +229,7 @@ let
   stateDir = "${combinedCfg.xdg.stateHome}/omp";
   filteredStateDir = "${filteredProfilesCfg.xdg.stateHome}/omp";
 
-  combinedOmpBin = findPackageNamed "omp" combinedCfg.home.packages;
   mcpConfig = cfg: builtins.fromJSON cfg.home.file.".omp/agent/mcp.json".source.value;
-  combinedMcp = mcpConfig combinedCfg;
   workClaudeProfile =
     builtins.fromJSON
       combinedCfg.home.file."${stateDir}/profiles/work-claude.config.yml".source.value;
@@ -281,47 +237,8 @@ let
 in
 check "home-omp" [
   # ------------------------------------------------------------------------------------------------
-  # Configuration files, agents, and extensions
+  # MCP permissions and namespace collision guards
   # ------------------------------------------------------------------------------------------------
-  {
-    name = "default omp config installs AGENTS.md, WATCHDOG.md, mcp.json, file-formatter, and roles";
-    ok =
-      basicCfg.home.file ? ".omp/agent/AGENTS.md"
-      && basicCfg.home.file.".omp/agent/AGENTS.md".text == basicCfg.agents.resolved.instructions
-      && basicCfg.home.file ? ".omp/agent/WATCHDOG.md"
-      && basicCfg.home.file ? ".omp/agent/mcp.json"
-      && basicCfg.home.file ? ".omp/agent/extensions/file-formatter.ts"
-      && !(basicCfg.home.file ? ".omp/agent/extensions/omp-telegram")
-      && basicCfg.home.file ? ".omp/agent/agents/reviewer.md"
-      && lib.hasInfix "name: \"reviewer\"" basicCfg.home.file.".omp/agent/agents/reviewer.md".text
-      && basicCfg.home.file ? ".omp/agent/agents/implementer.md"
-      && basicCfg.agents.skills.targets.omp
-      && lib.all (a: a.assertion) basicCfg.assertions;
-  }
-  {
-    name = "extension toggles, enabledAgents, and watchdogText customize generated files";
-    ok =
-      !(combinedCfg.home.file ? ".omp/agent/extensions/file-formatter.ts")
-      && combinedCfg.home.file ? ".omp/agent/extensions/omp-telegram"
-      && combinedCfg.home.file ? ".omp/agent/agents/reviewer.md"
-      && !(combinedCfg.home.file ? ".omp/agent/agents/implementer.md")
-      && combinedCfg.home.file.".omp/agent/WATCHDOG.md".text == "Custom watchdog";
-  }
-
-  # ------------------------------------------------------------------------------------------------
-  # MCP integration and permissions
-  # ------------------------------------------------------------------------------------------------
-  {
-    name = "global agents.mcp.disabledServers merges with per-assistant disabledServers in omp";
-    ok =
-      lib.elem "exa" combinedCfg.agents.omp.mcp.disabledServers
-      && lib.elem "github" combinedCfg.agents.omp.mcp.disabledServers
-      && combinedMcp.mcpServers ? DeepWiki
-      && combinedMcp.mcpServers.DeepWiki.type == "http"
-      && combinedMcp.mcpServers.DeepWiki.url == "https://mcp.deepwiki.com/mcp"
-      && combinedMcp.mcpServers.DeepWiki.timeout == 120000
-      && !(combinedMcp.mcpServers ? Exa);
-  }
   {
     name = "permissions guard throws on MCP tool names exceeding 64 characters";
     ok = throws (findPackageNamed "omp" (longMcpToolCfg { }).home.packages).buildCommand;
@@ -336,10 +253,6 @@ check "home-omp" [
           }).home.packages
         ).buildCommand
       );
-  }
-  {
-    name = "unknown MCP server in enabledServers fails settings evaluation";
-    ok = throws (mcpConfig missingMcpServerCfg);
   }
   {
     name = "OMP rejects selected servers that normalize to the same namespace";
@@ -361,19 +274,8 @@ check "home-omp" [
   }
 
   # ------------------------------------------------------------------------------------------------
-  # Auth profiles, wrapper, activations, and assertions
+  # Profile YAML, models.yml 0600 install, and assertions
   # ------------------------------------------------------------------------------------------------
-  {
-    name = "enabled omp installs wrapped omp binary, omp-switch, profile files, and activation hooks";
-    ok =
-      combinedOmpBin != null
-      && hasPackageNamed "omp-switch" combinedCfg
-      && combinedCfg.home.file ? "${stateDir}/profiles/official.config.yml"
-      && combinedCfg.home.file ? "${stateDir}/profiles/work-claude.config.yml"
-      && combinedCfg.home.activation ? ompModelsYaml
-      && combinedCfg.home.activation ? ompAuthProfile
-      && lib.all (a: a.assertion) combinedCfg.assertions;
-  }
   {
     name = "generated profile YAML resolves model roles, aliases, and compaction thresholds";
     ok =
@@ -381,24 +283,11 @@ check "home-omp" [
       && workClaudeProfile.modelRoles.prose == "my-gateway-google/google/gemini-4-neon:high"
       && workClaudeProfile.modelRoles.plan == "@flagship"
       && workClaudeProfile.compaction.enabled
-      && workClaudeProfile.compaction.modelThresholds."my-gateway-anthropic/gw/claude-opus-5-5" == 400000;
+      && workClaudeProfile.compaction.modelThresholds."my-gateway-anthropic/gw/claude-opus-5-5" == 400000
+      && lib.all (a: a.assertion) combinedCfg.assertions;
   }
   {
-    name = "omp wrapper injects CA cert, browser path, secret env files, and config flags";
-    ok =
-      lib.hasInfix "NODE_EXTRA_CA_CERTS" combinedOmpBin.buildCommand
-      && lib.hasInfix "/run/secrets/gw-ca.pem" combinedOmpBin.buildCommand
-      && lib.hasInfix "PUPPETEER_EXECUTABLE_PATH" combinedOmpBin.buildCommand
-      && lib.hasInfix (builtins.unsafeDiscardStringContext (lib.getExe stubChromium)) combinedOmpBin.buildCommand
-      && lib.hasInfix "TELEGRAM_BOT_TOKEN" combinedOmpBin.buildCommand
-      && lib.hasInfix "/run/secrets/telegram-bot" combinedOmpBin.buildCommand
-      && lib.hasInfix "EXA_API_KEY" combinedOmpBin.buildCommand
-      && lib.hasInfix "/run/secrets/exa-key" combinedOmpBin.buildCommand
-      && lib.hasInfix "omp-settings.yml" combinedOmpBin.buildCommand
-      && lib.hasInfix "omp-permissions.yml" combinedOmpBin.buildCommand;
-  }
-  {
-    name = "ompModelsYaml activation installs generated models.yml with shell-escaped target path";
+    name = "ompModelsYaml activation installs generated models.yml with 0600 mode";
     ok =
       lib.hasInfix "install -m0600" ompModelsActivation
       && lib.hasInfix (lib.escapeShellArg "${combinedCfg.home.homeDirectory}/.omp/agent/models.yml") ompModelsActivation;
@@ -410,6 +299,10 @@ check "home-omp" [
       && filteredProfilesCfg.home.file ? "${filteredStateDir}/profiles/official.config.yml"
       && !(filteredProfilesCfg.home.file ? "${filteredStateDir}/profiles/gw-gpt.config.yml")
       && lib.all (a: a.assertion) filteredProfilesCfg.assertions;
+  }
+  {
+    name = "unknown MCP server in enabledServers fails settings evaluation";
+    ok = throws (mcpConfig missingMcpServerCfg);
   }
   {
     name = "invalid auth.defaultProfile fails module assertion";

@@ -300,21 +300,6 @@ let
     }
   ];
 
-  nativeAgyAcpCfg = evalAcpWith [
-    {
-      agents.acp.agyAdapter = {
-        enable = true;
-        package = stubAgy;
-        executable = null;
-      };
-
-      programs.antigravity-cli = {
-        enable = true;
-        package = stubAgy;
-      };
-    }
-  ];
-
   # ------------------------------------------------------------------------------------------------
   # Hooks, Workmux integration, and extraInstructions
   # ------------------------------------------------------------------------------------------------
@@ -341,14 +326,6 @@ let
       instructions.extraSections = "Project guidance.";
     };
   };
-
-  noHooksCfg = evalHomeWith [ homeModules.agy ] {
-    agents.agy = {
-      enable = true;
-      package = stubAgy;
-      hooks.notify.enable = false;
-    };
-  };
 in
 {
   inherit
@@ -366,8 +343,6 @@ in
     optedOutCfg
     fallbackCfg
     explicitExecutableCfg
-    nativeAgyAcpCfg
     hooksWorkmuxCfg
-    noHooksCfg
     ;
 }
