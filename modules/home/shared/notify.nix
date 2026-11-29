@@ -1,5 +1,5 @@
 # ==================================================================================================
-# Cross-Platform Notification Module (agents.notify)
+# Cross-Platform Notification Module (agents.resolved.notify)
 # ==================================================================================================
 # - macOS: osascript
 # - Linux: notify-send
@@ -12,20 +12,18 @@
 }:
 
 {
-  config,
   pkgs,
   lib,
   ...
 }:
 
 let
-  cfg = config.agents.notify;
   dk = devkitLib.mkLib pkgs;
 
   # ------------------------------------------------------------------------------------------------
   # Notification packages
   # ------------------------------------------------------------------------------------------------
-  defaultToasty =
+  toasty =
     if pkgs.stdenv.hostPlatform.system == "x86_64-linux" then
       pkgs.runCommand "toasty" { } ''
         install -Dm0755 ${
@@ -39,15 +37,15 @@ let
       null;
 
   notifyWrapperArgs =
-    lib.optionals (cfg.toastyPackage != null) [
+    lib.optionals (toasty != null) [
       "--set-default"
       "TOASTY_BIN"
-      (lib.getExe' cfg.toastyPackage "toasty.exe")
+      (lib.getExe' toasty "toasty.exe")
     ]
-    ++ lib.optionals (cfg.libnotifyPackage != null) [
+    ++ lib.optionals pkgs.stdenv.isLinux [
       "--set-default"
       "NOTIFY_SEND_BIN"
-      (lib.getExe cfg.libnotifyPackage)
+      (lib.getExe pkgs.libnotify)
     ];
 
   notifyPackage = dk.writeNuApplication {
@@ -71,26 +69,10 @@ in
   # ------------------------------------------------------------------------------------------------
   # Options
   # ------------------------------------------------------------------------------------------------
-  options.agents = {
-    notify = {
-      libnotifyPackage = lib.mkOption {
-        type = lib.types.nullOr lib.types.package;
-        default = if pkgs.stdenv.isLinux then pkgs.libnotify else null;
-        description = "Package providing notify-send for Linux desktop notifications";
-      };
-
-      toastyPackage = lib.mkOption {
-        type = lib.types.nullOr lib.types.package;
-        default = defaultToasty;
-        description = "Package providing toasty.exe for WSL toast notifications";
-      };
-    };
-
-    resolved.notify = lib.mkOption {
-      type = lib.types.attrsOf lib.types.anything;
-      readOnly = true;
-      description = "Resolved notification packages and helper script paths";
-    };
+  options.agents.resolved.notify = lib.mkOption {
+    type = lib.types.attrsOf lib.types.anything;
+    readOnly = true;
+    description = "Resolved notification helper script paths";
   };
 
   # ------------------------------------------------------------------------------------------------
@@ -98,9 +80,7 @@ in
   # ------------------------------------------------------------------------------------------------
   config.agents.resolved.notify = {
     inherit
-      notifyPackage
       notifyScript
-      projectNotifyPackage
       mkProjectNotifyScript
       ;
   };
