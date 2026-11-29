@@ -35,21 +35,14 @@ let
     inherit (sharedHooks) mkNuHook timeouts;
   };
 
-  completeness = {
-    event = "Stop";
-    type = "prompt";
-    timeout = sharedHooks.timeouts.modelCall;
-    statusMessage = "Checking completeness";
-    prompt = builtins.readFile (scriptsDir + "/claude-code/hooks/completeness/prompt.md");
+  completeness = import ./completeness.nix {
+    inherit scriptsDir;
+    inherit (sharedHooks) timeouts;
   };
 
-  teammateIdle = {
-    event = "TeammateIdle";
-    type = "command";
-    command = sharedHooks.mkNuHook {
-      slug = "teammate-idle";
-      script = scriptsDir + "/claude-code/hooks/teammate-idle/teammate-idle.nu";
-    };
+  teammateIdle = import ./teammate-idle.nix {
+    inherit scriptsDir;
+    inherit (sharedHooks) mkNuHook;
   };
 
   worktree = import ./worktree.nix {

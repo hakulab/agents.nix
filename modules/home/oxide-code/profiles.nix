@@ -52,9 +52,9 @@ let
   } profiles;
 
   profileLoader = pkgs.replaceVars (repoRoot + "/scripts/shared/profile-loader.sh") {
-    profilePath = "${stateDir}/active-profile";
     label = "ox";
     profileEnvVars = toString profileEnvVars;
+    profilePath = "${stateDir}/active-profile";
   };
 
   # ------------------------------------------------------------------------------------------------

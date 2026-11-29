@@ -132,19 +132,14 @@ let
       timeouts = resolvedTimeouts;
 
       hooks = {
-        autoFormat = {
-          event = "PostToolUse";
-          type = "command";
-          tools = [ "fileWrite" ];
-          timeout = resolvedTimeouts.postEdit;
-          statusMessage = "Formatting edited files";
-          command = mkNuHook {
-            slug = "auto-format";
-            script = scriptsDir + "/shared/hooks/auto-format/auto-format.nu";
-            config = {
-              inherit fileFormatter patchInput;
-            };
-          };
+        autoFormat = import ./auto-format.nix {
+          inherit
+            scriptsDir
+            mkNuHook
+            fileFormatter
+            patchInput
+            ;
+          timeouts = resolvedTimeouts;
         };
 
         commentGate = import ./comment-gate.nix {

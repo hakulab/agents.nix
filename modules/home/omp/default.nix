@@ -21,11 +21,8 @@ let
   resolved = config.agents.resolved;
   inherit (resolved) agentRoleOptions instructions;
 
-  telegramExtension = pkgs.fetchFromGitHub {
-    owner = "TerrifiedBug";
-    repo = "omp-telegram";
-    rev = "4f9f288f44dfa5dc8afed4f245edceb926d4a54a"; # v0.14.2
-    hash = "sha256-YD6RODgaSCFjD6J0d3KJgbIY/Ekqs4GfZScI+mxhZrM=";
+  extensions = import ./extensions {
+    inherit pkgs;
   };
 
   profiles = import ./profiles.nix {
@@ -82,7 +79,7 @@ in
 
         package = lib.mkOption {
           type = lib.types.package;
-          default = telegramExtension;
+          default = extensions.telegram;
           defaultText = lib.literalExpression "pkgs.fetchFromGitHub { ... }";
           description = "Source package for the omp-telegram extension";
         };
