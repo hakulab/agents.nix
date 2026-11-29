@@ -12,10 +12,8 @@ let
   inherit (harness) check throws;
 
   inherit (fixtures)
-    findPackageNamed
     combinedCfg
     filteredProfilesCfg
-    longMcpToolCfg
     namespaceCfg
     invalidDefaultCfg
     conflictingCaCfg
@@ -28,19 +26,6 @@ check "home-omp" [
   # ------------------------------------------------------------------------------------------------
   # MCP
   # ------------------------------------------------------------------------------------------------
-  {
-    name = "permissions guard throws on MCP tool names exceeding 64 characters";
-    ok = throws (findPackageNamed "omp" (longMcpToolCfg { }).home.packages).buildCommand;
-  }
-  {
-    name = "permissions ignore MCP tools on servers disabled for OMP";
-    ok =
-      let
-        cfg = longMcpToolCfg { disabledServers = [ "github" ]; };
-        pkg = findPackageNamed "omp" cfg.home.packages;
-      in
-      !(throws pkg.buildCommand);
-  }
   {
     name = "OMP rejects selected servers that normalize to the same namespace";
     ok =

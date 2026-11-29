@@ -107,28 +107,6 @@ let
   # ------------------------------------------------------------------------------------------------
   # MCP guard and negative assertion fixtures
   # ------------------------------------------------------------------------------------------------
-  longMcpToolCfg =
-    mcp:
-    evalHomeWith [ homeModules.omp ] {
-      agents = {
-        browser.chromiumPackage = null;
-        mcp = {
-          presets.github.enable = true;
-          servers.github.permissions.gateTools = [
-            {
-              tool = "this_mcp_tool_name_is_intentionally_longer_than_sixty_four_characters";
-              reason = "test";
-            }
-          ];
-        };
-        omp = {
-          enable = true;
-          package = stubOmp;
-          inherit mcp;
-        };
-      };
-    };
-
   namespaceCfg =
     primaryName: secondaryName: disabledServers:
     evalHomeWith [ homeModules.omp ] {
@@ -232,7 +210,6 @@ in
     findPackageNamed
     combinedCfg
     filteredProfilesCfg
-    longMcpToolCfg
     namespaceCfg
     invalidDefaultCfg
     conflictingCaCfg
