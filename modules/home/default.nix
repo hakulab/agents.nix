@@ -98,7 +98,7 @@ let
     );
 
     acp = mkHomeModule "acp" (
-      import ./acp.nix {
+      import ./acp {
         inherit
           self
           llm-agents
