@@ -10,17 +10,30 @@ use test-runner.testlib.nu [run-script]
 
 const SCRIPT_DIR = path self "."
 const SCRIPT = ($SCRIPT_DIR | path join "comment-gate.nu")
+const CHECK_SCRIPT = ($SCRIPT_DIR | path join "check.nu")
 
 # The context the hook hands the agent, or null when it stays silent.
 def gate [env_vars: record]: nothing -> any {
   let dir = (mktemp --directory)
+  let check_config = ($dir | path join "check-config.json")
   let config_file = ($dir | path join "config.json")
+  let checker = ($dir | path join "comment-gate-check")
 
   let model_call = ($env.NU_TEST_STUBS | path join "model-call")
   {
     modelCall: $model_call
     model: "stub"
     prompt: ""
+  }
+  | to json
+  | save $check_config
+
+  $"#!/bin/sh\nexec '($nu.current-exe)' --no-config-file '($CHECK_SCRIPT)' --config '($check_config)'\n"
+  | save $checker
+  ^chmod +x $checker
+
+  {
+    commentGateCheck: $checker
     patchInput: ""
   }
   | to json

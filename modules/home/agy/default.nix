@@ -142,6 +142,7 @@ in
 
       hooks = import ./hooks {
         inherit pkgs lib resolved;
+        scriptsDir = repoRoot + "/scripts";
         hooksCfg = cfg.hooks;
       };
 

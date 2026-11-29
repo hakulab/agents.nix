@@ -6,6 +6,7 @@
   pkgs,
   lib,
   resolved,
+  scriptsDir,
   hooksCfg,
 }:
 
@@ -28,14 +29,41 @@ let
     ];
   };
 
+  inherit (sharedHooks) mkNuHook timeouts tools;
+
+  autoFormat = {
+    event = "PostToolUse";
+    type = "command";
+    tools = [ "fileWrite" ];
+    timeout = timeouts.postEdit;
+    command = mkNuHook {
+      slug = "auto-format";
+      script = scriptsDir + "/agy/hooks/auto-format.nu";
+      config = {
+        inherit (tools) fileFormatter;
+      };
+    };
+  };
+
   # Antigravity CLI's PostToolUse expects `{}` and ignores additionalContext, so commentGate runs
   # on PreToolUse where it can reject flagged comments with a reason.
-  commentGate = sharedHooks.hooks.commentGate // {
+  commentGate = {
     event = "PreToolUse";
+    type = "command";
+    tools = [ "fileWrite" ];
+    usesModelCall = true;
+    timeout = timeouts.modelCall + timeouts.modelMargin;
+    command = mkNuHook {
+      slug = "comment-gate";
+      script = scriptsDir + "/agy/hooks/comment-gate.nu";
+      config = {
+        inherit (tools) commentGateCheck;
+      };
+    };
   };
 
   installed = sharedHooks.install (
-    lib.optional hooksCfg.autoFormat.enable sharedHooks.hooks.autoFormat
+    lib.optional hooksCfg.autoFormat.enable autoFormat
     ++ lib.optional hooksCfg.commentGate.enable commentGate
   );
 
