@@ -6,12 +6,45 @@
   pkgs,
   lib,
   resolved,
+  scriptsDir,
   hooksCfg,
 }:
 
 let
   json = pkgs.formats.json { };
   projectNotify = resolved.notify.mkProjectNotifyScript;
+
+  sharedHooks = resolved.mkHooks {
+    assistant = "agy";
+    toolClasses = {
+      fileWrite = [
+        "write_file"
+        "edit_file"
+      ];
+    };
+    allowedHandlerFields = [
+      "type"
+      "command"
+      "timeout"
+    ];
+  };
+
+  autoFormat = import ./auto-format.nix {
+    inherit scriptsDir;
+    inherit (sharedHooks) mkNuHook timeouts;
+    inherit (sharedHooks.tools) fileFormatter;
+  };
+
+  commentGate = import ./comment-gate.nix {
+    inherit scriptsDir;
+    inherit (sharedHooks) mkNuHook timeouts;
+    inherit (sharedHooks.tools) commentGateCheck;
+  };
+
+  installed = sharedHooks.install (
+    lib.optional hooksCfg.autoFormat.enable autoFormat
+    ++ lib.optional hooksCfg.commentGate.enable commentGate
+  );
 
   notifyEvents = lib.optionalAttrs hooksCfg.notify.enable {
     Stop = [
@@ -23,6 +56,7 @@ let
   };
 
   managedEvents = lib.zipAttrsWith (_: lib.concatLists) [
+    installed.events
     notifyEvents
     hooksCfg.extraEvents
   ];
@@ -37,6 +71,7 @@ let
 in
 {
   inherit groups;
+  inherit (installed) dataFiles;
 
   homeFiles = lib.optionalAttrs (groups != { }) {
     ".gemini/config/hooks.json".source = hooksFile;

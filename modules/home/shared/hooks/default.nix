@@ -60,6 +60,7 @@ let
       assistant,
       toolClasses,
       enableModelCall ? cfg.modelCall.enable,
+      allowedHandlerFields ? handlerFields,
     }:
     let
       mkNuHook =
@@ -88,6 +89,22 @@ let
         inherit assistant;
       };
 
+      commentGateModel =
+        if cfg.hooks.commentGate.model != null then
+          cfg.hooks.commentGate.model
+        else
+          modelIdFor resolved.modelCatalog resolved.modelCatalog.defaults.gemini.mini;
+
+      commentGateCheck = mkNuHook {
+        slug = "comment-gate-check";
+        script = scriptsDir + "/shared/hooks/comment-gate/check.nu";
+        config = {
+          inherit modelCall;
+          model = commentGateModel;
+          prompt = promptFragments.readPrompt (scriptsDir + "/shared/hooks/comment-gate/prompt.md");
+        };
+      };
+
       mkMatcher =
         tools: lib.concatStringsSep "|" (lib.unique (lib.concatMap (tool: toolClasses.${tool}) tools));
 
@@ -96,7 +113,7 @@ let
         lib.optionalAttrs (hook ? matcher) { inherit (hook) matcher; }
         // lib.optionalAttrs (hook ? tools) { matcher = mkMatcher hook.tools; }
         // {
-          hooks = [ (lib.filterAttrs (name: _: lib.elem name handlerFields) hook) ];
+          hooks = [ (lib.filterAttrs (name: _: lib.elem name allowedHandlerFields) hook) ];
         };
 
       install =
@@ -131,6 +148,14 @@ let
         ;
       timeouts = resolvedTimeouts;
 
+      tools = {
+        inherit
+          fileFormatter
+          commentGateCheck
+          patchInput
+          ;
+      };
+
       hooks = {
         autoFormat = import ./auto-format.nix {
           inherit
@@ -146,12 +171,9 @@ let
           inherit
             scriptsDir
             mkNuHook
-            modelCall
+            commentGateCheck
             patchInput
             ;
-          inherit (resolved) modelCatalog;
-          inherit modelIdFor promptFragments;
-          modelOverride = cfg.hooks.commentGate.model;
           timeouts = resolvedTimeouts;
         };
       };

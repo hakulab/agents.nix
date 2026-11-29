@@ -58,6 +58,22 @@ in
     auth = agentsLib.profiles.mkOptions { };
 
     hooks = {
+      autoFormat = {
+        enable = lib.mkOption {
+          type = lib.types.bool;
+          default = true;
+          description = "Enable the PostToolUse auto-format hook";
+        };
+      };
+
+      commentGate = {
+        enable = lib.mkOption {
+          type = lib.types.bool;
+          default = true;
+          description = "Enable the PreToolUse comment-gate hook when modelCall is enabled";
+        };
+      };
+
       notify = {
         enable = lib.mkOption {
           type = lib.types.bool;
@@ -146,6 +162,7 @@ in
 
       hooks = import ./hooks {
         inherit pkgs lib resolved;
+        scriptsDir = repoRoot + "/scripts";
         hooksCfg = cfg.hooks;
       };
 
@@ -183,6 +200,7 @@ in
           };
 
           home.file = agents.homeFiles // hooks.homeFiles;
+          xdg.dataFile = hooks.dataFiles;
         }
       ]
     );

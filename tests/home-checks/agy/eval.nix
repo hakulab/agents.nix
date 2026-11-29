@@ -80,7 +80,10 @@ check "home-agy" [
         firstCmd = entries: (builtins.head entries).command;
         agentsMd = hooksWorkmuxCfg.home.file.".gemini/AGENTS.md".text;
       in
-      lib.hasInfix "workmux register-agent" (firstCmd workmuxGroup.SessionStart)
+      managedCfg.home.file ? ".gemini/config/hooks.json"
+      && managedCfg.xdg.dataFile ? "agents-nix/hooks/agy-auto-format"
+      && hooksWorkmuxCfg.home.file ? ".gemini/config/hooks.json"
+      && lib.hasInfix "workmux register-agent" (firstCmd workmuxGroup.SessionStart)
       && lib.hasInfix "printf '{}'" (firstCmd workmuxGroup.SessionStart)
       && lib.hasInfix "workmux set-window-status working" (firstCmd workmuxGroup.PreInvocation)
       && lib.hasInfix "workmux set-window-status done" (firstCmd workmuxGroup.Stop)
