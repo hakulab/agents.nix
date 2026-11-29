@@ -19,6 +19,8 @@ let
     fallbackCfg
     explicitExecutableCfg
     nativeAgyAcpCfg
+    hooksWorkmuxCfg
+    noHooksCfg
     ;
 
   agyConfigDir = "${homeDirectory}/.gemini/config";
@@ -117,5 +119,37 @@ check "home-agy" [
     ok =
       nativeAgyAcpCfg.agents.acp.agyAdapter.executable == null
       && builtins.length (agyPackages nativeAgyAcpCfg) == 1;
+  }
+
+  # ------------------------------------------------------------------------------------------------
+  # Hooks, Workmux integration, and extraInstructions
+  # ------------------------------------------------------------------------------------------------
+  {
+    name = "agy writes hooks.json when hooks are enabled and omits it when all hooks are disabled";
+    ok =
+      managedCfg.home.file ? ".gemini/config/hooks.json"
+      && hooksWorkmuxCfg.home.file ? ".gemini/config/hooks.json"
+      && !(noHooksCfg.home.file ? ".gemini/config/hooks.json");
+  }
+  {
+    name = "workmux installs agy SessionStart, PreInvocation, and Stop status hooks";
+    ok =
+      let
+        workmuxGroup = hooksWorkmuxCfg.agents.agy.hooks.extraGroups.workmux;
+      in
+      hooksWorkmuxCfg.agents.workmux.installAgyHooks
+      && lib.hasInfix "workmux register-agent" (builtins.head workmuxGroup.SessionStart).command
+      && lib.hasInfix "printf '{}'" (builtins.head workmuxGroup.SessionStart).command
+      && lib.hasInfix "workmux set-window-status working" (builtins.head workmuxGroup.PreInvocation)
+      .command
+      && lib.hasInfix "workmux set-window-status done" (builtins.head workmuxGroup.Stop).command;
+  }
+  {
+    name = "agy appends extraInstructions to AGENTS.md";
+    ok =
+      let
+        agentsMd = hooksWorkmuxCfg.home.file.".gemini/AGENTS.md".text;
+      in
+      lib.hasInfix "Project guidance." agentsMd && lib.hasInfix "Antigravity-specific guidance." agentsMd;
   }
 ]

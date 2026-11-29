@@ -33,6 +33,7 @@ let
   '';
 
   stubGemini = pkgs.writeShellScriptBin "gemini-cli" "exit 0";
+  stubWorkmux = pkgs.writeShellScriptBin "workmux" "exit 0";
 
   agyPackages = cfg: lib.filter (pkg: lib.getName pkg == "agy") cfg.home.packages;
   evalAcpWith = modules: evalHomeWith ([ homeModules.acp ] ++ modules) { agents.acp.enable = true; };
@@ -313,6 +314,41 @@ let
       };
     }
   ];
+
+  # ------------------------------------------------------------------------------------------------
+  # Hooks, Workmux integration, and extraInstructions
+  # ------------------------------------------------------------------------------------------------
+  hooksWorkmuxCfg = evalHomeWith [ homeModules.agy homeModules.workmux ] {
+    agents = {
+      agy = {
+        enable = true;
+        package = stubAgy;
+        extraInstructions = "Antigravity-specific guidance.";
+        hooks.extraEvents.PreInvocation = [
+          {
+            type = "command";
+            command = "printf '{}'";
+          }
+        ];
+      };
+
+      workmux = {
+        enable = true;
+        package = stubWorkmux;
+        installSkills = false;
+      };
+
+      instructions.extraSections = "Project guidance.";
+    };
+  };
+
+  noHooksCfg = evalHomeWith [ homeModules.agy ] {
+    agents.agy = {
+      enable = true;
+      package = stubAgy;
+      hooks.notify.enable = false;
+    };
+  };
 in
 {
   inherit
@@ -331,5 +367,7 @@ in
     fallbackCfg
     explicitExecutableCfg
     nativeAgyAcpCfg
+    hooksWorkmuxCfg
+    noHooksCfg
     ;
 }

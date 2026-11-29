@@ -24,6 +24,13 @@ let
   toMcp = entry: "mcp(${resolved.mcp.displayNames.${entry.server}}/${entry.tool})";
   forEnabledServers = lib.filter (entry: lib.elem entry.server enabledServers);
 
+  skillRules = map toCommand (resolved.mkSkillScriptPaths "${resolved.configDirs.agy}/skills");
+
+  pathRules = lib.concatMap (path: [
+    "read_file(${path})"
+    "write_file(${path})"
+  ]) policy.allows.paths;
+
   profileKeyFile =
     profile:
     if profile.provider == null then
@@ -45,7 +52,9 @@ in
   permissions = {
     allow =
       map toCommand policy.allows.commands.sandboxSafe
+      ++ skillRules
       ++ map toMcp (forEnabledServers policy.mcpAllows)
+      ++ pathRules
       ++ lib.optional instructions.enable "read_file(${instructionsDir})";
 
     ask = map toCommand policy.gateCommands ++ map toMcp (forEnabledServers policy.mcpGates);
