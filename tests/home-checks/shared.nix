@@ -26,7 +26,11 @@ let
     agents = {
       dataDir = "${homeDirectory}/.local/share/custom-agents";
       instructions = {
-        extraSections = "## Custom\n\nExtra guidance.";
+        extraSections = lib.trim ''
+          ## Custom
+
+          Extra guidance.
+        '';
         docs."team.md" = "# Team guide\n";
       };
       roles.definitions = {
