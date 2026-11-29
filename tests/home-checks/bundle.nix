@@ -125,7 +125,6 @@ check "home-default" [
       && combinedCfg.programs.agent-project-move.enable
       && combinedCfg.xdg.configFile ? "claude/ccusage.json"
       && combinedCfg.xdg.configFile ? "workmux/config.yaml"
-      && combinedCfg.home.file ? ".omp/agent/extensions/workmux-status.ts"
       && combinedCfg.agents.acp.claudeAdapter.executable != null
       && combinedCfg.agents.acp.codexAdapter.executable != null
       && combinedCfg.agents.acp.agyAdapter.enable
@@ -135,14 +134,16 @@ check "home-default" [
   }
 
   # ------------------------------------------------------------------------------------------------
-  # Workmux + Claude Code / Codex integration
+  # Workmux integration
   # ------------------------------------------------------------------------------------------------
   {
-    name = "workmux enables Claude Code workmux-status plugin and shares workmuxPackage";
+    name = "workmux integrates with Claude Code, OMP, and Antigravity CLI when enabled together";
     ok =
       combinedCfg.agents.claude-code.plugins.marketplaces ? workmux
       && combinedCfg.agents.claude-code.plugins.enabled."workmux-status@workmux"
-      && combinedCfg.agents.claude-code.hooks.worktree.workmuxPackage == stubWorkmux;
+      && combinedCfg.agents.claude-code.hooks.worktree.workmuxPackage == stubWorkmux
+      && combinedCfg.home.file ? ".omp/agent/extensions/workmux-status.ts"
+      && combinedCfg.agents.agy.hooks.extraGroups ? workmux;
   }
   {
     name = "workmux installs Codex status hooks by default when both modules are enabled";
