@@ -57,7 +57,7 @@ in
       ++ pathRules
       ++ lib.optional instructions.enable "read_file(${instructionsDir})";
 
-    ask = map toCommand policy.gateCommands ++ map toMcp (forEnabledServers policy.mcpGates);
+    ask = [ ];
 
     deny =
       map (path: "read_file(${path})") keyFiles

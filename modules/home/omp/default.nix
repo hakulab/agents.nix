@@ -148,11 +148,7 @@ in
         lib.recursiveUpdate baseSettings cfg.extraSettings
       );
 
-      permissionConfigFile = yaml.generate "omp-permissions.yml" (
-        import ./permissions.nix {
-          inherit lib resolved mcp;
-        }
-      );
+      permissionConfigFile = yaml.generate "omp-permissions.yml" (import ./permissions.nix);
 
       # --------------------------------------------------------------------------------------------
       # Package wrapper

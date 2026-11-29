@@ -23,14 +23,6 @@ let
     )
   '';
 
-  gateRules = map (gate: ''
-    prefix_rule(
-        pattern = [${toPattern gate.command}],
-        decision = "prompt",
-        justification = ${builtins.toJSON gate.reason},
-    )
-  '') policy.gates.commands;
-
   # Codex applies the strictest matching decision, and `allow` runs a command outside the sandbox
   # without review, so only read-only commands and trusted skill scripts render as allows.
   allowRules = map (command: toAllowRule (toPattern command)) policy.allows.commands.readOnly;
@@ -38,12 +30,6 @@ let
   skillRules = map (path: toAllowRule (builtins.toJSON path)) (
     resolved.mkSkillScriptPaths "${resolved.configDirs.codex}/skills"
   );
-
-  toMcpApprovals =
-    mode: entries:
-    lib.foldl' lib.recursiveUpdate { } (
-      map (entry: { ${entry.server}.tools.${entry.tool}.approval_mode = mode; }) entries
-    );
 
   mcpGateItems = map (gate: {
     name = "`${gate.tool}` on the ${gate.displayName} MCP server";
@@ -64,10 +50,10 @@ let
   );
 in
 {
-  rules = lib.concatStringsSep "\n" (gateRules ++ allowRules ++ skillRules);
+  rules = lib.concatStringsSep "\n" (allowRules ++ skillRules);
 
-  mcpApprovals = lib.recursiveUpdate (toMcpApprovals "approve" mcpAllows) (
-    toMcpApprovals "prompt" mcpGates
+  mcpApprovals = lib.foldl' lib.recursiveUpdate { } (
+    map (entry: { ${entry.server}.tools.${entry.tool}.approval_mode = "approve"; }) mcpAllows
   );
 
   extraPolicy = ''
