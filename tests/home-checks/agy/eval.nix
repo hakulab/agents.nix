@@ -17,31 +17,32 @@ let
     optedOutCfg
     hooksWorkmuxCfg
     ;
-
-  agyConfigDir = "${homeDirectory}/.gemini/config";
-  researcher = managedCfg.home.file."${agyConfigDir}/agents/researcher.md".text;
-  reviewer = managedCfg.home.file."${agyConfigDir}/agents/reviewer.md".text;
-  defaultResearcher = optedOutCfg.home.file."${agyConfigDir}/agents/researcher.md".text;
-
-  expectedReviewerFrontmatter = lib.trim ''
-    mainAgent: false
-    model: pro
-    excludeDefaultComponents: true
-    inheritMcp: false
-  '';
-
-  expectedResearcherFrontmatter = lib.trim ''
-    mainAgent: true
-    model: inherit
-    excludeDefaultComponents: true
-    inheritCustomizations: false
-    inheritMcp: false
-  '';
 in
 check "home-agy" [
   {
     name = "agy renders selected subagents with native model tiers and read-only tools";
     ok =
+      let
+        agyConfigDir = "${homeDirectory}/.gemini/config";
+        researcher = managedCfg.home.file."${agyConfigDir}/agents/researcher.md".text;
+        reviewer = managedCfg.home.file."${agyConfigDir}/agents/reviewer.md".text;
+        defaultResearcher = optedOutCfg.home.file."${agyConfigDir}/agents/researcher.md".text;
+
+        expectedReviewerFrontmatter = lib.trim ''
+          mainAgent: false
+          model: pro
+          excludeDefaultComponents: true
+          inheritMcp: false
+        '';
+
+        expectedResearcherFrontmatter = lib.trim ''
+          mainAgent: true
+          model: inherit
+          excludeDefaultComponents: true
+          inheritCustomizations: false
+          inheritMcp: false
+        '';
+      in
       lib.hasInfix expectedReviewerFrontmatter reviewer
       && lib.hasInfix ''tools: ["view_file","search_web","read_url_content"]'' reviewer
       && lib.hasInfix expectedResearcherFrontmatter researcher
@@ -53,12 +54,15 @@ check "home-agy" [
   {
     name = "agy uses the runtime MCP wrapper, omits disabled servers, and selects native Gemini profiles";
     ok =
+      let
+        agyProfiles = builtins.attrNames managedCfg.agents.resolved.clientProfiles.agy;
+      in
       managedCfg.programs.antigravity-cli.mcpServers == {
         Local.command = managedCfg.agents.resolved.mcp.servers.local.command;
         Remote.url = "https://example.test/mcp";
       }
       &&
-        builtins.attrNames managedCfg.agents.resolved.clientProfiles.agy == [
+        agyProfiles == [
           "ai-studio"
           "official"
         ]

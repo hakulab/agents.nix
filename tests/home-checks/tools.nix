@@ -65,10 +65,6 @@ let
     ];
   };
 
-  derivedCcusageJson =
-    builtins.fromJSON
-      derivedCcusageCfg.xdg.configFile."claude/ccusage.json".source.value;
-
   # ------------------------------------------------------------------------------------------------
   # Activity Report: Workmux prefix regex escaping
   # ------------------------------------------------------------------------------------------------
@@ -180,17 +176,16 @@ check "home-peripheral-tools" [
   {
     name = "ccusage derives channelBilledCost for active channels, merges overrides, and omits empty config";
     ok =
-      derivedCcusageJson.claude.defaults.pricingOverrides ? "gw/claude-opus-5-5"
-      && derivedCcusageJson.claude.defaults.pricingOverrides ? "claude-opus-5-5"
-      && !(derivedCcusageJson.claude.defaults.pricingOverrides ? "unused/claude-opus-5-5")
-      &&
-        derivedCcusageJson.claude.defaults.pricingOverrides."gw/claude-opus-5-5".inputCostPerToken
-        == 0.00001
-      &&
-        derivedCcusageJson.claude.defaults.pricingOverrides."gw/claude-opus-5-5".outputCostPerToken
-        == 0.0001
-      &&
-        derivedCcusageJson.claude.defaults.pricingOverrides."claude-opus-5-5".outputCostPerToken == 0.00005
+      let
+        ccusageJson = builtins.fromJSON derivedCcusageCfg.xdg.configFile."claude/ccusage.json".source.value;
+        overrides = ccusageJson.claude.defaults.pricingOverrides;
+      in
+      overrides ? "gw/claude-opus-5-5"
+      && overrides ? "claude-opus-5-5"
+      && !(overrides ? "unused/claude-opus-5-5")
+      && overrides."gw/claude-opus-5-5".inputCostPerToken == 0.00001
+      && overrides."gw/claude-opus-5-5".outputCostPerToken == 0.0001
+      && overrides."claude-opus-5-5".outputCostPerToken == 0.00005
       && !(emptyCcusageCfg.xdg.configFile ? "claude/ccusage.json")
       && lib.all (a: a.assertion) derivedCcusageCfg.assertions;
   }

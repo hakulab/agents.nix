@@ -120,31 +120,6 @@ let
     client = "claude-code";
   };
 
-  codexProfiles = profilesResolved.resolveProfiles {
-    nativeFamily = "gpt";
-    client = "codex";
-  };
-
-  gwAuth = profilesResolved.anthropicProfiles.mkProfileAuth {
-    client = "claude-code";
-    caEnvVar = "NODE_EXTRA_CA_CERTS";
-  } claudeProfiles.gw-claude;
-
-  gwEnvLines = profilesResolved.anthropicProfiles.mkEnvLines {
-    label = "claude";
-  } gwAuth;
-
-  envFileOnlyLines =
-    profilesResolved.anthropicProfiles.mkEnvLines
-      {
-        label = "claude";
-      }
-      {
-        type = "api-key";
-        tokenFile = null;
-        extraEnvFiles.CUSTOM_SECRET = "/run/secrets/custom-secret";
-      };
-
   # ------------------------------------------------------------------------------------------------
   # MCP guards and permissions
   # ------------------------------------------------------------------------------------------------
@@ -207,10 +182,6 @@ let
       };
     };
   };
-
-  mcp = mcpCfg.agents.resolved.mcp;
-  mcpPermissions = mcpCfg.agents.resolved.permissions;
-  computeDuplicateSelection = duplicateNameCfg.agents.resolved.mcp.computeEnabledServers;
 
   # ------------------------------------------------------------------------------------------------
   # modelCall, hooks, and trustedScripts
@@ -292,28 +263,10 @@ let
     "Write"
   ];
 
-  disabledHooksFactory = disabledModelCallCfg.agents.resolved.mkHooks {
-    assistant = "claude-code";
-    inherit toolClasses;
-  };
-
-  disabledInstalled = disabledHooksFactory.install [
-    disabledHooksFactory.hooks.autoFormat
-    disabledHooksFactory.hooks.commentGate
-  ];
-
   enabledHooksFactory = enabledModelCallCfg.agents.resolved.mkHooks {
     assistant = "claude-code";
     inherit toolClasses;
   };
-
-  enabledInstalled = enabledHooksFactory.install [
-    enabledHooksFactory.hooks.autoFormat
-    enabledHooksFactory.hooks.commentGate
-  ];
-
-  disabledSkillScripts = disabledModelCallCfg.agents.resolved.mkSkillScriptPaths "${homeDirectory}/.claude/skills";
-  enabledSkillScripts = enabledModelCallCfg.agents.resolved.mkSkillScriptPaths "${homeDirectory}/.claude/skills";
 in
 check "home-shared" [
   # ------------------------------------------------------------------------------------------------
@@ -330,13 +283,14 @@ check "home-shared" [
   {
     name = "disabling instructions omits bundled text and guides while preserving custom text";
     ok =
+      let
+        customText = customDisabledInstructionsCfg.agents.resolved.instructions;
+      in
       disabledInstructionsCfg.agents.resolved.instructions == ""
       && !lib.any (lib.hasPrefix "agents-nix/instructions/") (
         builtins.attrNames disabledInstructionsCfg.xdg.dataFile
       )
-      &&
-        customDisabledInstructionsCfg.agents.resolved.instructions
-        == "Custom instructions.\n\nExtra guidance."
+      && customText == "Custom instructions.\n\nExtra guidance."
       && !lib.any (lib.hasPrefix "custom-agents/instructions/") (
         builtins.attrNames customDisabledInstructionsCfg.home.file
       );
@@ -357,6 +311,12 @@ check "home-shared" [
   {
     name = "resolveProfiles filters by client, merges channelIds, and applies familyApis";
     ok =
+      let
+        codexProfiles = profilesResolved.resolveProfiles {
+          nativeFamily = "gpt";
+          client = "codex";
+        };
+      in
       claudeProfiles ? gw-claude
       && claudeProfiles.gw-claude.workloads.flagship.modelId == "gw/claude-opus-5-5"
       && claudeProfiles.gw-claude.workloads.flagship.effort == "max"
@@ -368,11 +328,24 @@ check "home-shared" [
   {
     name = "mkEnvLines exports auth token, base URL, headers, CA cert, and tokenless extraEnvFiles";
     ok =
+      let
+        esc = lib.escapeShellArg;
+        gwAuth = profilesResolved.anthropicProfiles.mkProfileAuth {
+          client = "claude-code";
+          caEnvVar = "NODE_EXTRA_CA_CERTS";
+        } claudeProfiles.gw-claude;
+        gwEnvLines = profilesResolved.anthropicProfiles.mkEnvLines { label = "claude"; } gwAuth;
+        envFileOnlyLines = profilesResolved.anthropicProfiles.mkEnvLines { label = "claude"; } {
+          type = "api-key";
+          tokenFile = null;
+          extraEnvFiles.CUSTOM_SECRET = "/run/secrets/custom-secret";
+        };
+      in
       gwAuth.tokenFile == "/run/secrets/gw-claude"
       && lib.any (lib.hasInfix "ANTHROPIC_AUTH_TOKEN") gwEnvLines
-      && lib.any (lib.hasInfix "ANTHROPIC_BASE_URL=${lib.escapeShellArg "https://gw.example.test/anthropic"}") gwEnvLines
-      && lib.any (lib.hasInfix "ANTHROPIC_CUSTOM_HEADERS=${lib.escapeShellArg "x-tenant: demo"}") gwEnvLines
-      && lib.any (lib.hasInfix "NODE_EXTRA_CA_CERTS=${lib.escapeShellArg "/run/secrets/gw-ca.pem"}") gwEnvLines
+      && lib.any (lib.hasInfix "ANTHROPIC_BASE_URL=${esc "https://gw.example.test/anthropic"}") gwEnvLines
+      && lib.any (lib.hasInfix "ANTHROPIC_CUSTOM_HEADERS=${esc "x-tenant: demo"}") gwEnvLines
+      && lib.any (lib.hasInfix "NODE_EXTRA_CA_CERTS=${esc "/run/secrets/gw-ca.pem"}") gwEnvLines
       && lib.any (lib.hasInfix "__read_secret()") envFileOnlyLines
       && lib.any (lib.hasInfix "CUSTOM_SECRET=") envFileOnlyLines
       && !(lib.any (lib.hasInfix "ANTHROPIC_AUTH_TOKEN") envFileOnlyLines);
@@ -385,6 +358,8 @@ check "home-shared" [
     name = "computeEnabledServers removes globally disabled servers and folds only enabled permissions";
     ok =
       let
+        mcp = mcpCfg.agents.resolved.mcp;
+        mcpPermissions = mcpCfg.agents.resolved.permissions;
         selected = mcp.computeEnabledServers {
           enabledServers = mcp.serverNames;
           inherit (mcp) disabledServers;
@@ -400,15 +375,9 @@ check "home-shared" [
   {
     name = "computeEnabledServers rejects duplicate displayNames and deduplicates canonical names";
     ok =
-      throws (computeDuplicateSelection {
-        enabledServers = [
-          "primary"
-          "secondary"
-        ];
-        disabledServers = [ ];
-      })
-      &&
-        computeDuplicateSelection {
+      let
+        computeSelection = duplicateNameCfg.agents.resolved.mcp.computeEnabledServers;
+        deduped = computeSelection {
           enabledServers = [
             "secondary"
             "primary"
@@ -419,7 +388,16 @@ check "home-shared" [
             "secondary"
             "unknown"
           ];
-        } == [ "primary" ];
+        };
+      in
+      throws (computeSelection {
+        enabledServers = [
+          "primary"
+          "secondary"
+        ];
+        disabledServers = [ ];
+      })
+      && deduped == [ "primary" ];
   }
   {
     name = "HTTP server without url fails module assertion";
@@ -432,6 +410,22 @@ check "home-shared" [
   {
     name = "modelCall gates commentGate hook and prose-polish skill while trustedScripts restricts allowlist";
     ok =
+      let
+        disabledHooksFactory = disabledModelCallCfg.agents.resolved.mkHooks {
+          assistant = "claude-code";
+          inherit toolClasses;
+        };
+        disabledInstalled = disabledHooksFactory.install [
+          disabledHooksFactory.hooks.autoFormat
+          disabledHooksFactory.hooks.commentGate
+        ];
+        enabledInstalled = enabledHooksFactory.install [
+          enabledHooksFactory.hooks.autoFormat
+          enabledHooksFactory.hooks.commentGate
+        ];
+        disabledSkillScripts = disabledModelCallCfg.agents.resolved.mkSkillScriptPaths "${homeDirectory}/.claude/skills";
+        enabledSkillScripts = enabledModelCallCfg.agents.resolved.mkSkillScriptPaths "${homeDirectory}/.claude/skills";
+      in
       !(disabledInstalled.dataFiles ? "agents-nix/hooks/claude-code-comment-gate")
       && enabledInstalled.dataFiles ? "agents-nix/hooks/claude-code-comment-gate"
       && !(disabledModelCallCfg.agents.skills.sources ? prose-polish)
@@ -442,19 +436,21 @@ check "home-shared" [
   {
     name = "modelCall.provider inherits endpoint, credentials, channels, headers, and allows overrides";
     ok =
-      enabledModelCallCfg.agents.modelCall.baseUrl == "https://gateway.example.test"
+      let
+        enabled = enabledModelCallCfg.agents.modelCall;
+        inherited = inheritedProviderCfg.agents.modelCall;
+      in
+      enabled.baseUrl == "https://gateway.example.test"
+      && enabled.clientApiKeyFiles.claude-code == "/run/secrets/claude-model-call-key"
+      && enabled.extraHeaders."x-provider" == "gw"
+      && enabled.extraHeaders."x-env" == "test"
+      && enabled.channels == [ "beta" ]
       &&
-        enabledModelCallCfg.agents.modelCall.clientApiKeyFiles.claude-code
-        == "/run/secrets/claude-model-call-key"
-      && enabledModelCallCfg.agents.modelCall.extraHeaders."x-provider" == "gw"
-      && enabledModelCallCfg.agents.modelCall.extraHeaders."x-env" == "test"
-      && enabledModelCallCfg.agents.modelCall.channels == [ "beta" ]
-      &&
-        inheritedProviderCfg.agents.modelCall.channels == [
+        inherited.channels == [
           "alpha"
           "beta"
         ]
-      && inheritedProviderCfg.agents.modelCall.baseUrl == "https://override.example.test"
+      && inherited.baseUrl == "https://override.example.test"
       && enabledHooksFactory.hooks.commentGate.timeout == 105
       && lib.all (a: a.assertion) enabledModelCallCfg.assertions
       && lib.all (a: a.assertion) inheritedProviderCfg.assertions;

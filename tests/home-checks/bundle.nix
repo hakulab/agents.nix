@@ -113,6 +113,9 @@ check "home-default" [
   {
     name = "enabling all assistants and tools together evaluates cleanly without conflicts";
     ok =
+      let
+        agyPkg = combinedCfg.programs.antigravity-cli.package;
+      in
       combinedCfg.programs.claude-code.enable
       && combinedCfg.programs.codex.enable
       && lib.any (pkg: (pkg.meta.mainProgram or pkg.name) == "omp") combinedCfg.home.packages
@@ -126,8 +129,7 @@ check "home-default" [
       && combinedCfg.agents.acp.claudeAdapter.executable != null
       && combinedCfg.agents.acp.codexAdapter.executable != null
       && combinedCfg.agents.acp.agyAdapter.enable
-      &&
-        lib.count (pkg: pkg == combinedCfg.programs.antigravity-cli.package) combinedCfg.home.packages == 1
+      && lib.count (pkg: pkg == agyPkg) combinedCfg.home.packages == 1
       && combinedCfg.programs.activity-report.settings.excluded_dirs == [ "/[^/]+__worktrees/workmux-" ]
       && lib.all (a: a.assertion) combinedCfg.assertions;
   }

@@ -88,14 +88,14 @@ let
       auth.defaultProfile = "missing-profile";
     };
   };
-
-  stateDir = "${combinedCfg.xdg.stateHome}/oxide-code";
-  filteredStateDir = "${filteredProfilesCfg.xdg.stateHome}/oxide-code";
 in
 check "home-oxide-code" [
   {
     name = "Anthropic profiles are installed while non-Anthropic profiles are excluded";
     ok =
+      let
+        stateDir = "${combinedCfg.xdg.stateHome}/oxide-code";
+      in
       builtins.attrNames combinedCfg.agents.resolved.clientProfiles.oxide-code == [
         "gw-claude"
         "official"
@@ -108,8 +108,11 @@ check "home-oxide-code" [
   {
     name = "auth.enabledProfiles allowlist filters installed profile scripts";
     ok =
-      filteredProfilesCfg.home.file ? "${filteredStateDir}/profiles/official.env.sh"
-      && !(filteredProfilesCfg.home.file ? "${filteredStateDir}/profiles/gw-claude.env.sh")
+      let
+        stateDir = "${filteredProfilesCfg.xdg.stateHome}/oxide-code";
+      in
+      filteredProfilesCfg.home.file ? "${stateDir}/profiles/official.env.sh"
+      && !(filteredProfilesCfg.home.file ? "${stateDir}/profiles/gw-claude.env.sh")
       && lib.all (a: a.assertion) filteredProfilesCfg.assertions;
   }
   {
