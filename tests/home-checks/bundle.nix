@@ -47,8 +47,8 @@ let
           ];
         };
 
-        omp.enable = true;
         agy.enable = true;
+        omp.enable = true;
         oxide-code.enable = true;
 
         acp.enable = true;
@@ -118,8 +118,8 @@ check "home-default" [
       in
       combinedCfg.programs.claude-code.enable
       && combinedCfg.programs.codex.enable
-      && lib.any (pkg: (pkg.meta.mainProgram or pkg.name) == "omp") combinedCfg.home.packages
       && combinedCfg.programs.antigravity-cli.enable
+      && lib.any (pkg: (pkg.meta.mainProgram or pkg.name) == "omp") combinedCfg.home.packages
       && combinedCfg.programs.oxide-code.enable
       && combinedCfg.programs.activity-report.enable
       && combinedCfg.programs.agent-project-move.enable

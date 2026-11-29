@@ -1,0 +1,80 @@
+# ==================================================================================================
+# CCUsage Home Manager Evaluation Checks
+# ==================================================================================================
+
+{
+  lib,
+  harness,
+  homeModules,
+}:
+
+let
+  inherit (harness) check evalModulesWith;
+
+  derivedCfg = evalModulesWith {
+    modules = [
+      homeModules.ccusage
+      {
+        agents = {
+          models.catalog.claude-opus-5-5 = {
+            channelId = {
+              gateway = "gw/claude-opus-5-5";
+              inactive = "unused/claude-opus-5-5";
+            };
+            channelBilledCost = {
+              gateway = {
+                input = 10;
+                output = 50;
+                cacheRead = 1;
+                cacheWrite = 12;
+              };
+              inactive = {
+                input = 99;
+                output = 99;
+                cacheRead = 99;
+                cacheWrite = 99;
+              };
+            };
+          };
+
+          providers.my-gw = {
+            baseUrl = "https://gw.example.test";
+            channels.gateway.family = "claude";
+          };
+
+          ccusage = {
+            enable = true;
+            pricingOverrides."gw/claude-opus-5-5".outputCostPerToken = 0.0001;
+          };
+        };
+      }
+    ];
+  };
+
+  emptyCfg = evalModulesWith {
+    modules = [
+      homeModules.ccusage
+      {
+        agents.ccusage.enable = true;
+      }
+    ];
+  };
+in
+check "home-ccusage" [
+  {
+    name = "ccusage derives channelBilledCost for active channels, merges overrides, and omits empty config";
+    ok =
+      let
+        ccusageJson = builtins.fromJSON derivedCfg.xdg.configFile."claude/ccusage.json".source.value;
+        overrides = ccusageJson.claude.defaults.pricingOverrides;
+      in
+      overrides ? "gw/claude-opus-5-5"
+      && overrides ? "claude-opus-5-5"
+      && !(overrides ? "unused/claude-opus-5-5")
+      && overrides."gw/claude-opus-5-5".inputCostPerToken == 0.00001
+      && overrides."gw/claude-opus-5-5".outputCostPerToken == 0.0001
+      && overrides."claude-opus-5-5".outputCostPerToken == 0.00005
+      && !(emptyCfg.xdg.configFile ? "claude/ccusage.json")
+      && lib.all (a: a.assertion) derivedCfg.assertions;
+  }
+]
