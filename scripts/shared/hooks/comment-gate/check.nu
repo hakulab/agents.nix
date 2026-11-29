@@ -1,10 +1,9 @@
 #!/usr/bin/env nu
 
 # ==================================================================================================
-# Comment Gate Core (Protocol-Agnostic Domain CLI)
+# Comment Gate Core
 # ==================================================================================================
-# Reads a JSON list of normalized edit records `[{ path, text, before? }]` from stdin and writes a
-# structured JSON verdict `{ status: "pass" | "reject" | "error", problem?, message? }` to stdout.
+# Stdin: `[{ path, text, before? }]` -> Stdout: `{ status: "pass" | "reject" | "error", ... }`
 # ==================================================================================================
 
 use std-rfc/str
@@ -16,8 +15,7 @@ const MAX_TOKENS = 8192
 # Prefilter constants
 # --------------------------------------------------------------------------------------------------
 
-# Line comment openers by file extension. A payload carrying none of its language's openers cannot
-# carry a comment, which is the whole prefilter.
+# Comment openers by extension; payloads without any opener skip the model call.
 const OPENERS = {
   c: ["//" "/*"]
   cc: ["//" "/*"]
@@ -60,8 +58,7 @@ const OPENERS = {
   zsh: ["#"]
 }
 
-# A whole line of nothing but a comment opener and four or more rule characters. That frames a
-# banner, so it never justifies a judge call on its own.
+# Rule-only banner lines never justify a model call on their own.
 const BANNER_RULE = '(?m)^\s*(?://|#|--|;)\s*[=*_-]{4,}\s*$'
 
 # --------------------------------------------------------------------------------------------------
@@ -113,13 +110,10 @@ def unchecked [problem: string]: nothing -> record {
   }
 }
 
-# The verdict sits at the end of the reply, after findings that quote the text under judgment.
-# Reading from the last line backwards is what keeps a brace or an `ok:` inside a quoted span from
-# being mistaken for the verdict.
+# Scan from the end so `ok:` inside quoted findings is ignored.
 def verdict [raw: string]: nothing -> record {
   let lines = ($raw | lines | reverse)
   for line in $lines {
-    # A trailing `ok` verdict, with or without JSON or Markdown decoration
     let hit = ($line | parse --regex '(?i)"?\bok"?\s*[:=]\s*\**\s*(?<value>true|false)')
     if ($hit | is-not-empty) {
       return {ok: (($hit | get -o 0.value | default "true" | str lowercase) == "true")}
