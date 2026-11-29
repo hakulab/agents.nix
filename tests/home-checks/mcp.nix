@@ -3,17 +3,19 @@
 # ==================================================================================================
 
 {
-  pkgs,
   lib,
   harness,
 }:
 
 let
-  inherit (harness) check throws evalHome;
+  inherit (harness)
+    check
+    throws
+    evalHome
+    mkStub
+    ;
 
-  stubChromium = pkgs.writeShellScriptBin "chromium" ''
-    exit 0
-  '';
+  stubChromium = mkStub "chromium";
 
   cfg = evalHome {
     agents = {

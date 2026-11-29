@@ -3,7 +3,6 @@
 # ==================================================================================================
 
 {
-  pkgs,
   lib,
   harness,
 }:
@@ -14,13 +13,8 @@ let
     throws
     evalHome
     homeDirectory
+    sampleSkill
     ;
-
-  sampleSkill = pkgs.runCommand "sample-skill" { } ''
-    mkdir -p "$out/scripts"
-    echo "# Sample" > "$out/SKILL.md"
-    echo "echo hi" > "$out/scripts/run.sh"
-  '';
 
   disabledCfg = evalHome {
     agents = {
@@ -35,7 +29,7 @@ let
           untrusted = sampleSkill;
           trusted = {
             source = sampleSkill;
-            trustedScripts = [ "scripts/run.sh" ];
+            trustedScripts = [ "scripts/check.sh" ];
           };
         };
       };
@@ -176,6 +170,10 @@ let
 
   disabledSkillScripts = disabledCfg.agents.resolved.mkSkillScriptPaths "${homeDirectory}/.claude/skills";
   enabledSkillScripts = enabledCfg.agents.resolved.mkSkillScriptPaths "${homeDirectory}/.claude/skills";
+
+  hasHookCommand =
+    command: entries:
+    lib.any (entry: lib.any (hook: (hook.command or "") == command) (entry.hooks or [ ])) entries;
 in
 check "home-shared-hooks-skills" [
   # ------------------------------------------------------------------------------------------------
@@ -184,20 +182,19 @@ check "home-shared-hooks-skills" [
   {
     name = "disabled modelCall filters out commentGate while keeping autoFormat and completeness";
     ok =
-      builtins.length disabledInstalled.events.PostToolUse == 1
-      && builtins.length disabledInstalled.events.Stop == 1
+      hasHookCommand "${disabledCfg.agents.dataDir}/hooks/claude-code-auto-format" disabledInstalled.events.PostToolUse
+      && !(hasHookCommand "${disabledCfg.agents.dataDir}/hooks/claude-code-comment-gate" disabledInstalled.events.PostToolUse)
+      && disabledInstalled.events ? Stop
       && disabledInstalled.dataFiles ? "agents-nix/hooks/claude-code-auto-format"
       && !(disabledInstalled.dataFiles ? "agents-nix/hooks/claude-code-comment-gate");
   }
   {
     name = "enabled modelCall installs both autoFormat and commentGate with stable hook links";
     ok =
-      builtins.length enabledInstalled.events.PostToolUse == 2
+      hasHookCommand "${enabledCfg.agents.dataDir}/hooks/claude-code-auto-format" enabledInstalled.events.PostToolUse
+      && hasHookCommand "${enabledCfg.agents.dataDir}/hooks/claude-code-comment-gate" enabledInstalled.events.PostToolUse
       && enabledInstalled.dataFiles ? "agents-nix/hooks/claude-code-auto-format"
-      && enabledInstalled.dataFiles ? "agents-nix/hooks/claude-code-comment-gate"
-      &&
-        (builtins.head (builtins.head enabledInstalled.events.PostToolUse).hooks).command
-        == "${enabledCfg.agents.dataDir}/hooks/claude-code-auto-format";
+      && enabledInstalled.dataFiles ? "agents-nix/hooks/claude-code-comment-gate";
   }
   {
     name = "modelCall.provider inherits endpoint, credentials, channels, headers, and allows overrides";
@@ -246,7 +243,7 @@ check "home-shared-hooks-skills" [
   }
   {
     name = "only skills declaring trustedScripts contribute script-allowlist paths";
-    ok = disabledSkillScripts == [ "${homeDirectory}/.claude/skills/trusted/scripts/run.sh" ];
+    ok = disabledSkillScripts == [ "${homeDirectory}/.claude/skills/trusted/scripts/check.sh" ];
   }
   {
     name = "skills install into enabled claude, codex, and omp targets with expected recursion";

@@ -17,26 +17,20 @@ let
     inherit
       pkgs
       lib
+      nushell
       home-manager
       homeModules
       ;
   };
 
   claudeCodeChecks = import ./claude-code {
-    inherit
-      pkgs
-      lib
-      nushell
-      harness
-      homeModules
-      ;
+    inherit lib harness homeModules;
   };
 
   agyChecks = import ./agy {
     inherit
       pkgs
       lib
-      nushell
       harness
       homeModules
       ;
@@ -44,12 +38,7 @@ let
 in
 {
   home-default = import ./bundle.nix {
-    inherit
-      pkgs
-      lib
-      harness
-      homeModules
-      ;
+    inherit lib harness homeModules;
   };
 
   home-shared-defaults = import ./defaults.nix {
@@ -61,16 +50,16 @@ in
   };
 
   home-shared-mcp = import ./mcp.nix {
-    inherit pkgs lib harness;
+    inherit lib harness;
   };
 
   home-shared-hooks-skills = import ./hooks-skills.nix {
-    inherit pkgs lib harness;
+    inherit lib harness;
   };
 
   inherit (claudeCodeChecks) home-claude-code home-claude-code-artifacts;
 
-  home-codex = import ./codex {
+  home-codex = import ./codex.nix {
     inherit
       pkgs
       lib
@@ -80,7 +69,7 @@ in
       ;
   };
 
-  home-omp = import ./omp {
+  home-omp = import ./omp.nix {
     inherit
       pkgs
       lib
@@ -91,13 +80,8 @@ in
 
   inherit (agyChecks) home-agy home-agy-artifacts;
 
-  home-oxide-code = import ./oxide-code {
-    inherit
-      pkgs
-      lib
-      harness
-      homeModules
-      ;
+  home-oxide-code = import ./oxide-code.nix {
+    inherit lib harness homeModules;
   };
 
   home-peripheral-tools = import ./tools {

@@ -3,12 +3,13 @@
 # ==================================================================================================
 
 {
-  pkgs,
-  nushell,
+  harness,
   fixtures,
 }:
 
 let
+  inherit (harness) mkArtifactCheck;
+
   inherit (fixtures)
     agyPackages
     fixtureKey
@@ -28,30 +29,27 @@ let
   acpConfig = cfg: cfg.home.file.".acpx/config.json".source;
   fallbackPackage = builtins.head (agyPackages fallbackCfg);
 in
-pkgs.runCommand "check-home-agy-artifacts"
-  {
-    nativeBuildInputs = [ nushell ];
-    buildInputs = [
-      officialState
-      apiState
-      missingKeyState
-    ];
+mkArtifactCheck {
+  name = "agy";
+  script = ./check-artifacts.nu;
 
-    ARTIFACTS = builtins.toJSON {
-      inherit explicitExecutable fixtureKey;
-      profileAgy = "${managedCfg.home.profileDirectory}/bin/agy";
-      instructionsPath = "${managedCfg.agents.dataDir}/instructions";
-      managedAcp = acpConfig managedCfg;
-      fallbackAcp = acpConfig fallbackCfg;
-      explicitAcp = acpConfig explicitExecutableCfg;
-      optOutAcp = acpConfig optedOutCfg;
-      managedWrapper = "${managedAuthCfg.programs.antigravity-cli.package}/bin/agy";
-      fallbackWrapper = "${fallbackPackage}/bin/agy";
-      apiWrapper = "${apiAuthCfg.programs.antigravity-cli.package}/bin/agy";
-      missingKeyWrapper = "${missingKeyCfg.programs.antigravity-cli.package}/bin/agy";
-    };
-  }
-  ''
-    nu --no-config-file ${./check-artifacts.nu}
-    touch "$out"
-  ''
+  buildInputs = [
+    officialState
+    apiState
+    missingKeyState
+  ];
+
+  artifacts = {
+    inherit explicitExecutable fixtureKey;
+    profileAgy = "${managedCfg.home.profileDirectory}/bin/agy";
+    instructionsPath = "${managedCfg.agents.dataDir}/instructions";
+    managedAcp = acpConfig managedCfg;
+    fallbackAcp = acpConfig fallbackCfg;
+    explicitAcp = acpConfig explicitExecutableCfg;
+    optOutAcp = acpConfig optedOutCfg;
+    managedWrapper = "${managedAuthCfg.programs.antigravity-cli.package}/bin/agy";
+    fallbackWrapper = "${fallbackPackage}/bin/agy";
+    apiWrapper = "${apiAuthCfg.programs.antigravity-cli.package}/bin/agy";
+    missingKeyWrapper = "${missingKeyCfg.programs.antigravity-cli.package}/bin/agy";
+  };
+}

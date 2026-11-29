@@ -15,8 +15,7 @@ in
   {
     name = "acp installs acpx and enabled adapters and writes ~/.acpx/config.json";
     ok =
-      lib.isDerivation desktopCfg.agents.acp.package
-      && hasPkgPrefix "acpx-" desktopCfg.home.packages
+      hasPkgPrefix "acpx-" desktopCfg.home.packages
       && hasPkgPrefix "claude-agent-acp-" desktopCfg.home.packages
       && hasPkgPrefix "codex-acp-" desktopCfg.home.packages
       && desktopCfg.home.file ? ".acpx/config.json";

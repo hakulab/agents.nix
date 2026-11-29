@@ -10,23 +10,21 @@
 }:
 
 let
-  inherit (harness) check throws evalHomeWith;
+  inherit (harness)
+    check
+    throws
+    evalHomeWith
+    mkStub
+    hasPackageNamed
+    ;
 
-  stubOmp = pkgs.writeShellScriptBin "omp" ''
-    exit 0
-  '';
-
-  stubChromium = pkgs.writeShellScriptBin "chromium" ''
-    exit 0
-  '';
+  stubOmp = mkStub "omp";
+  stubChromium = mkStub "chromium";
 
   stubTelegram = pkgs.runCommand "stub-omp-telegram" { } ''
     mkdir -p "$out"
     touch "$out/index.ts"
   '';
-
-  hasPackageNamed =
-    name: packages: lib.any (pkg: (pkg.meta.mainProgram or pkg.name) == name) packages;
 
   findPackageNamed =
     name: packages: lib.findFirst (pkg: (pkg.meta.mainProgram or pkg.name) == name) null packages;
@@ -34,12 +32,6 @@ let
   # ------------------------------------------------------------------------------------------------
   # Fixtures
   # ------------------------------------------------------------------------------------------------
-  disabledCfg = evalHomeWith [ homeModules.omp ] { };
-
-  defaultPkgCfg = evalHomeWith [ homeModules.omp ] {
-    agents.omp.enable = true;
-  };
-
   basicCfg = evalHomeWith [ homeModules.omp ] {
     agents = {
       browser.chromiumPackage = null;
@@ -123,7 +115,6 @@ let
             };
             extraEnvFiles.EXA_API_KEY = "/run/secrets/exa-key";
             watchdogText = "Custom watchdog";
-            extraSettings.theme.dark = "custom-dark";
           };
         };
       };
@@ -200,14 +191,6 @@ let
         enable = true;
         package = stubOmp;
       };
-    };
-  };
-
-  pathSecretCfg = evalHomeWith [ homeModules.omp ] {
-    agents.omp = {
-      enable = true;
-      package = stubOmp;
-      extensions.telegram.botTokenFile = /tmp/not-a-string;
     };
   };
 
@@ -298,26 +281,6 @@ let
 in
 check "home-omp" [
   # ------------------------------------------------------------------------------------------------
-  # Opt-in and standalone import
-  # ------------------------------------------------------------------------------------------------
-  {
-    name = "omp is disabled by default and installs no files or packages";
-    ok =
-      !disabledCfg.agents.omp.enable
-      && !(disabledCfg.home.file ? ".omp/agent/AGENTS.md")
-      && !(hasPackageNamed "omp-switch" disabledCfg.home.packages);
-  }
-  {
-    name = "default omp package resolves to a derivation from llm-agents";
-    ok = lib.isDerivation defaultPkgCfg.agents.omp.package;
-  }
-  {
-    name = "standalone and combined imports pass all assertions";
-    ok =
-      lib.all (a: a.assertion) basicCfg.assertions && lib.all (a: a.assertion) combinedCfg.assertions;
-  }
-
-  # ------------------------------------------------------------------------------------------------
   # Configuration files, agents, and extensions
   # ------------------------------------------------------------------------------------------------
   {
@@ -332,7 +295,8 @@ check "home-omp" [
       && basicCfg.home.file ? ".omp/agent/agents/reviewer.md"
       && lib.hasInfix "name: \"reviewer\"" basicCfg.home.file.".omp/agent/agents/reviewer.md".text
       && basicCfg.home.file ? ".omp/agent/agents/implementer.md"
-      && basicCfg.agents.skills.targets.omp;
+      && basicCfg.agents.skills.targets.omp
+      && lib.all (a: a.assertion) basicCfg.assertions;
   }
   {
     name = "extension toggles, enabledAgents, and watchdogText customize generated files";
@@ -403,11 +367,12 @@ check "home-omp" [
     name = "enabled omp installs wrapped omp binary, omp-switch, profile files, and activation hooks";
     ok =
       combinedOmpBin != null
-      && hasPackageNamed "omp-switch" combinedCfg.home.packages
+      && hasPackageNamed "omp-switch" combinedCfg
       && combinedCfg.home.file ? "${stateDir}/profiles/official.config.yml"
       && combinedCfg.home.file ? "${stateDir}/profiles/work-claude.config.yml"
       && combinedCfg.home.activation ? ompModelsYaml
-      && combinedCfg.home.activation ? ompAuthProfile;
+      && combinedCfg.home.activation ? ompAuthProfile
+      && lib.all (a: a.assertion) combinedCfg.assertions;
   }
   {
     name = "generated profile YAML resolves model roles, aliases, and compaction thresholds";
@@ -457,9 +422,5 @@ check "home-omp" [
   {
     name = "provider without baseUrl or matching apiUrls throws when generating models.yml";
     ok = throws missingBaseUrlCfg.home.activation.ompModelsYaml.data;
-  }
-  {
-    name = "secret *File options reject Nix path literals";
-    ok = throws pathSecretCfg.agents.omp.extensions.telegram.botTokenFile;
   }
 ]

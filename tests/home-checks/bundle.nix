@@ -3,22 +3,16 @@
 # ==================================================================================================
 
 {
-  pkgs,
   lib,
   harness,
   homeModules,
 }:
 
 let
-  inherit (harness) check evalModules;
+  inherit (harness) check evalModules mkStub;
 
-  stubClaude = pkgs.writeShellScriptBin "claude" ''
-    exit 0
-  '';
-
-  stubWorkmux = pkgs.writeShellScriptBin "workmux" ''
-    exit 0
-  '';
+  stubClaude = mkStub "claude";
+  stubWorkmux = mkStub "workmux";
 
   sharedOnlyCfg = evalModules [ homeModules.shared ];
   defaultDisabledCfg = evalModules [ homeModules.default ];

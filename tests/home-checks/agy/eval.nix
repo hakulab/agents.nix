@@ -9,7 +9,12 @@
 }:
 
 let
-  inherit (harness) check throws homeDirectory;
+  inherit (harness)
+    check
+    throws
+    homeDirectory
+    hasPackageNamed
+    ;
 
   inherit (fixtures)
     agyPackages
@@ -86,7 +91,7 @@ check "home-agy" [
         "official"
       ]
       && managedCfg.home.activation ? agyAuthProfile
-      && lib.any (pkg: lib.getName pkg == "agy-switch") managedCfg.home.packages;
+      && hasPackageNamed "agy-switch" managedCfg;
   }
   {
     name = "agy rejects provider extraHeaders with an eval-time assertion";

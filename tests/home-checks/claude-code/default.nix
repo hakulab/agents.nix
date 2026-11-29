@@ -3,25 +3,15 @@
 # ==================================================================================================
 
 {
-  pkgs,
   lib,
-  nushell,
   harness,
   homeModules,
 }:
 
 let
-  fixtures = import ./fixtures.nix { inherit pkgs harness homeModules; };
+  fixtures = import ./fixtures.nix { inherit lib harness homeModules; };
 in
 {
   home-claude-code = import ./eval.nix { inherit lib harness fixtures; };
-
-  home-claude-code-artifacts = import ./artifacts.nix {
-    inherit
-      pkgs
-      nushell
-      harness
-      fixtures
-      ;
-  };
+  home-claude-code-artifacts = import ./artifacts.nix { inherit harness fixtures; };
 }

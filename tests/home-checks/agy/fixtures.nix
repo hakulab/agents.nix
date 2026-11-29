@@ -10,7 +10,7 @@
 }:
 
 let
-  inherit (harness) evalHomeWith;
+  inherit (harness) evalHomeWith mkStub;
 
   stubAgy = pkgs.writeShellScriptBin "agy" ''
     set -euo pipefail
@@ -32,8 +32,8 @@ let
       "$@"
   '';
 
-  stubGemini = pkgs.writeShellScriptBin "gemini-cli" "exit 0";
-  stubWorkmux = pkgs.writeShellScriptBin "workmux" "exit 0";
+  stubGemini = mkStub "gemini-cli";
+  stubWorkmux = mkStub "workmux";
 
   agyPackages = cfg: lib.filter (pkg: lib.getName pkg == "agy") cfg.home.packages;
   evalAcpWith = modules: evalHomeWith ([ homeModules.acp ] ++ modules) { agents.acp.enable = true; };

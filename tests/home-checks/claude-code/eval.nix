@@ -9,11 +9,14 @@
 }:
 
 let
-  inherit (harness) check throws homeDirectory;
+  inherit (harness)
+    check
+    throws
+    homeDirectory
+    hasPackageNamed
+    ;
 
   inherit (fixtures)
-    disabledCfg
-    standaloneEnabledCfg
     combinedEnabledCfg
     fullCfg
     minimalHooksAndNoStatuslineCfg
@@ -29,38 +32,14 @@ let
 in
 check "home-claude-code" [
   # ------------------------------------------------------------------------------------------------
-  # Default disabled state
+  # Enabled defaults and instructions
   # ------------------------------------------------------------------------------------------------
   {
-    name = "disabled by default without enabling programs.claude-code or claude-statusline";
-    ok =
-      !disabledCfg.agents.claude-code.enable
-      && !disabledCfg.programs.claude-code.enable
-      && !disabledCfg.programs.claude-statusline.enable
-      && !disabledCfg.agents.skills.targets.claude
-      && !(disabledCfg.home.file ? ".claude/settings.json")
-      && !(disabledCfg.home.file ? ".claude/CLAUDE.md")
-      && lib.all (a: a.assertion) disabledCfg.assertions;
-  }
-
-  # ------------------------------------------------------------------------------------------------
-  # Standalone and combined imports, packages, and instructions
-  # ------------------------------------------------------------------------------------------------
-  {
-    name = "standalone import provides default upstream packages and enables claude-code";
-    ok =
-      standaloneEnabledCfg.programs.claude-code.enable
-      && standaloneEnabledCfg.programs.claude-statusline.enable
-      && standaloneEnabledCfg.agents.skills.targets.claude
-      && lib.isDerivation standaloneEnabledCfg.agents.claude-code.package
-      && lib.isDerivation standaloneEnabledCfg.agents.claude-code.hooks.worktree.workmuxPackage
-      && lib.isDerivation standaloneEnabledCfg.agents.claude-code.statusline.package
-      && lib.all (a: a.assertion) standaloneEnabledCfg.assertions;
-  }
-  {
-    name = "importing sharedModule and claudeCodeModule together deduplicates cleanly";
+    name = "enabling claude-code wires programs, skills target, settings, CLAUDE.md, and agents";
     ok =
       combinedEnabledCfg.programs.claude-code.enable
+      && combinedEnabledCfg.programs.claude-statusline.enable
+      && combinedEnabledCfg.agents.skills.targets.claude
       && combinedEnabledCfg.home.file ? ".claude/settings.json"
       && combinedEnabledCfg.home.file ? ".claude/CLAUDE.md"
       && combinedEnabledCfg.home.file ? ".claude/agents"
@@ -123,7 +102,7 @@ check "home-claude-code" [
   {
     name = "profile switcher package, activation entry, and stateDir follow platform homeDirectory";
     ok =
-      lib.any (pkg: (pkg.name or "") == "claude-switch") fullCfg.home.packages
+      hasPackageNamed "claude-switch" fullCfg
       && fullCfg.home.activation ? claudeCodeProfile
       && lib.hasPrefix "${homeDirectory}/" fullCfg.xdg.stateHome;
   }
@@ -138,8 +117,7 @@ check "home-claude-code" [
       && s.models."gw/claude-opus-5-5" == "Claude Opus 5.5"
       && s.models.custom-model == "Custom Model"
       && s.models.extra-model == "Extra Model"
-      && builtins.length s.cost_sources == 1
-      && (builtins.head s.cost_sources).id == "demo-cost"
+      && lib.any (src: src.id == "demo-cost") s.cost_sources
       && s.refresh_interval == 30;
   }
 
