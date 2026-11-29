@@ -33,8 +33,6 @@ let
   };
 in
 {
-  key = "agents-nix/home/codex";
-
   imports = [ sharedModule ];
 
   # ------------------------------------------------------------------------------------------------
@@ -207,17 +205,11 @@ in
       # --------------------------------------------------------------------------------------------
       # Package wrapper
       # --------------------------------------------------------------------------------------------
-      codexVersion =
-        let
-          v = lib.getVersion cfg.package;
-        in
-        if v != "" then v else "0.94.0";
-
       # Home Manager uses the version in the name to select the config layout.
       codexBin = agentsLib.wrapPackage {
         inherit pkgs;
         pkg = cfg.package;
-        name = "codex-${codexVersion}";
+        name = "codex-${lib.getVersion cfg.package}";
         bin = "codex";
         wrapArgs =
           lib.optionals pkgs.stdenv.isLinux [

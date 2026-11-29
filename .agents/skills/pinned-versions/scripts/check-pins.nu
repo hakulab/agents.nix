@@ -35,7 +35,7 @@ def registry []: nothing -> list<record> {
         {
           pin: "omp-telegram"
           local: {||
-            let file = "modules/home/omp/extensions.nix"
+            let file = "modules/home/omp/extensions/telegram.nix"
             pin-check nix-attr $root $file 'rev = "(?<v>[0-9a-f]{40})"'
           }
           # Upstream publishes tags without GitHub release objects.

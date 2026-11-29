@@ -174,7 +174,17 @@ let
     inherit (cfg) providers;
   };
 
-  resolveProfiles = args: profileResolver.resolveProfiles ({ inherit (cfg) profiles; } // args);
+  resolveProfiles =
+    {
+      predicate ? null,
+      ...
+    }@args:
+    profileResolver.resolveProfiles (
+      {
+        profiles = if predicate != null then lib.filterAttrs predicate cfg.profiles else cfg.profiles;
+      }
+      // builtins.removeAttrs args [ "predicate" ]
+    );
 
   anthropicProfiles = import ./anthropic.nix {
     inherit lib agentsLib;

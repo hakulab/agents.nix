@@ -139,7 +139,7 @@ in
       };
     };
 
-    mcp = resolved.mcp.mkMcpOptions {
+    mcp = agentsLib.mcp.mkMcpOptions {
       default = resolved.mcp.serverNames;
       description = "MCP servers for Claude Code";
     };

@@ -154,11 +154,6 @@ let
           modelOverride = cfg.hooks.commentGate.model;
           timeouts = resolvedTimeouts;
         };
-
-        completeness = import ./completeness.nix {
-          inherit scriptsDir;
-          timeouts = resolvedTimeouts;
-        };
       };
     };
 in

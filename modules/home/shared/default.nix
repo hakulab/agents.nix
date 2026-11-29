@@ -59,8 +59,6 @@ let
   };
 in
 {
-  key = "agents-nix/home/shared";
-
   imports = [
     (import ./instructions.nix {
       inherit agentsLib assetsDir;

@@ -265,6 +265,16 @@ let
     else
       key;
 
+  geminiSlugFor =
+    {
+      modelId,
+      effort,
+      model,
+      ...
+    }:
+    lib.last (lib.splitString "/" modelId)
+    + lib.optionalString (effort != null && (model.thinking.mode or null) == "effort") "-${effort}";
+
   extendCatalog =
     {
       base ? defaultCatalog,
@@ -285,6 +295,7 @@ in
     modelAliases
     channelIds
     modelIdFor
+    geminiSlugFor
     extendCatalog
     ;
 }

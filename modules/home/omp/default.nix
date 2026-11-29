@@ -21,7 +21,7 @@ let
   resolved = config.agents.resolved;
   inherit (resolved) agentRoleOptions instructions;
 
-  extensions = import ./extensions.nix {
+  extensions = import ./extensions {
     inherit pkgs;
   };
 
@@ -60,7 +60,7 @@ in
       };
     };
 
-    mcp = resolved.mcp.mkMcpOptions {
+    mcp = agentsLib.mcp.mkMcpOptions {
       default = resolved.mcp.serverNames;
       description = "MCP servers for OMP";
     };

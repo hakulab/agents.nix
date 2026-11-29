@@ -51,9 +51,10 @@ let
     ];
   } profiles;
 
-  profileLoader = pkgs.replaceVars (repoRoot + "/scripts/oxide-code/profile-loader.sh") {
-    inherit stateDir;
+  profileLoader = pkgs.replaceVars (repoRoot + "/scripts/shared/profile-loader.sh") {
+    label = "ox";
     profileEnvVars = toString profileEnvVars;
+    profilePath = "${stateDir}/active-profile";
   };
 
   # ------------------------------------------------------------------------------------------------
