@@ -92,22 +92,22 @@ check "home-agy" [
       && lib.hasInfix "Antigravity-specific guidance." agentsMd;
   }
   {
-    name = "agy enables claude-statusline with catalog models by default and honors opt-out";
+    name = "agy enables statusline with catalog models by default and honors opt-out";
     ok =
       let
-        models = managedCfg.programs.claude-statusline.settings.models;
+        models = managedCfg.programs.statusline.settings.models;
         expectedName = managedCfg.agents.resolved.modelCatalog.models.gemini-4-hydrogen.name;
       in
-      managedCfg.programs.claude-statusline.enable
+      managedCfg.programs.statusline.enable
       && models.gemini-4-hydrogen == expectedName
       && models."gemini/gemini-4-hydrogen" == expectedName
-      && !optedOutCfg.programs.claude-statusline.enable;
+      && !optedOutCfg.programs.statusline.enable;
   }
   {
-    name = "setting custom claude-statusline models alongside agy preserves catalog entries";
+    name = "setting custom statusline models alongside agy preserves catalog entries";
     ok =
       let
-        models = customStatuslineModelCfg.programs.claude-statusline.settings.models;
+        models = customStatuslineModelCfg.programs.statusline.settings.models;
         catalog = customStatuslineModelCfg.agents.resolved.modelCatalog.models;
       in
       models.custom == "Custom" && models.gemini-4-neon == catalog.gemini-4-neon.name;

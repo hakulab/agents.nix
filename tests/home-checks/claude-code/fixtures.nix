@@ -13,7 +13,7 @@ let
 
   stubClaude = mkStub "claude";
   stubWorkmux = mkStub "workmux";
-  stubStatusline = mkStub "claude-statusline";
+  stubStatusline = mkStub "statusline";
 
   # ------------------------------------------------------------------------------------------------
   # Enabled configurations

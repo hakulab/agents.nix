@@ -82,6 +82,7 @@ let
     }
     // lib.optionalAttrs (effectivePricingOverrides != { }) {
       claude.defaults.pricingOverrides = effectivePricingOverrides;
+      antigravity.defaults.pricingOverrides = effectivePricingOverrides;
     };
 in
 {

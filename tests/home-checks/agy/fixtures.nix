@@ -283,7 +283,7 @@ let
       package = stubAgy;
     };
 
-    programs.claude-statusline.settings.models.custom = "Custom";
+    programs.statusline.settings.models.custom = "Custom";
   };
 
   fallbackCfg = evalAcpWith [

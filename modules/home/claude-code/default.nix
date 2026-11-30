@@ -4,7 +4,7 @@
 
 {
   llm-agents,
-  claude-statusline,
+  statusline,
   agentsLib,
   repoRoot,
   sharedModule,
@@ -50,7 +50,7 @@ in
 {
   imports = [
     sharedModule
-    claude-statusline.homeModules.default
+    statusline.homeModules.default
   ];
 
   # ------------------------------------------------------------------------------------------------
@@ -168,14 +168,14 @@ in
       enable = lib.mkOption {
         type = lib.types.bool;
         default = true;
-        description = "Enable claude-statusline integration";
+        description = "Enable statusline integration";
       };
 
       package = lib.mkOption {
         type = lib.types.package;
-        default = claude-statusline.packages.${system}.claude-statusline;
-        defaultText = lib.literalExpression "claude-statusline.packages.\${system}.claude-statusline";
-        description = "Package providing the claude-statusline binary";
+        default = statusline.packages.${system}.statusline;
+        defaultText = lib.literalExpression "statusline.packages.\${system}.statusline";
+        description = "Package providing the statusline binary";
       };
 
       models = lib.mkOption {
@@ -187,13 +187,13 @@ in
       costSources = lib.mkOption {
         type = lib.types.listOf (lib.types.attrsOf lib.types.anything);
         default = [ ];
-        description = "External cost source entries written to claude-statusline settings";
+        description = "External cost source entries written to statusline settings";
       };
 
       extraSettings = lib.mkOption {
         type = lib.types.attrsOf lib.types.anything;
         default = { };
-        description = "Extra settings recursively merged into programs.claude-statusline.settings";
+        description = "Extra settings recursively merged into programs.statusline.settings";
       };
     };
 
@@ -250,7 +250,7 @@ in
         pluginsCfg = cfg.plugins;
       };
 
-      statusline = import ./statusline.nix {
+      statuslineProgram = import ./statusline.nix {
         inherit
           lib
           agentsLib
@@ -361,7 +361,7 @@ in
             package = claudeCodeBin;
           };
 
-          claude-statusline = lib.mkIf cfg.statusline.enable statusline;
+          statusline = lib.mkIf cfg.statusline.enable statuslineProgram;
         };
 
         # ------------------------------------------------------------------------------------------
