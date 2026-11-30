@@ -18,7 +18,7 @@ Consolidate existing windows only when the user explicitly asks, after checking 
 
 ## Workmux and Interactive Panes
 
-- **Worktrees**: Create worktrees with Workmux under the `git-workflow` skill, and never use an assistant's built-in worktree feature (`--worktree`, `/worktree`, `create_worktree`, `/wt`, or `omp worktree add`).
+- **Worktrees**: Create worktrees with Workmux under the `git-workflow` skill, and never use an assistant's built-in worktree feature (`--worktree`, `/worktree`, `create_worktree`, `/wt`, or `omp worktree add`). Pass `--headless` (`workmux add --headless`) when creating an isolated worktree without launching an interactive tmux worker so no extra tmux window is opened.
 - **Worker placement**: When launching a Workmux worker, pass `--agent` for the selected assistant (`codex`, `claude`, or `omp`) to override Workmux's static default. When an existing session is the appropriate hub under [Terminal Sessions](#terminal-sessions), pass `--parent-session <hub>` and `--background` so the worker lands there without stealing focus. Choose a separate session only for a genuinely distinct context.
 - **Interactive panes**: After typing or pasting a prompt into an interactive assistant pane, send Enter as a separate keystroke and confirm the task started, since TUI panes can treat a trailing newline in pasted input as literal text and miss the submit.
 
