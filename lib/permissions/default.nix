@@ -45,7 +45,6 @@ let
           inherit (baseAllows.commands) byDomain;
           readOnly = baseAllows.commands.readOnly ++ (extraAllowCommands.readOnly or [ ]);
           mutating = baseAllows.commands.mutating ++ (extraAllowCommands.mutating or [ ]);
-          sandboxSafe = baseAllows.commands.sandboxSafe ++ (extraAllowCommands.sandboxSafe or [ ]);
         };
         mcp = mergeMcpAttrs [
           baseAllows.mcp

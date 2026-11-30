@@ -51,7 +51,7 @@ in
 
   permissions = {
     allow =
-      map toCommand policy.allows.commands.sandboxSafe
+      map toCommand policy.allowCommands
       ++ skillRules
       ++ map toMcp (forEnabledServers policy.mcpAllows)
       ++ pathRules

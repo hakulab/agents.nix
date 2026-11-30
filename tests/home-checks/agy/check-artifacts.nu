@@ -80,8 +80,11 @@ def main [] {
     enabled: true
   }
   assert ("command(gh pr view)" in $settings.permissions.allow)
+  assert ("command(git status)" in $settings.permissions.allow)
+  assert ("command(git add)" in $settings.permissions.allow)
+  assert ("command(cat)" in $settings.permissions.allow)
   assert ("command(gh)" not-in $settings.permissions.allow)
-  assert ("command(cat)" not-in $settings.permissions.allow)
+  assert ("command(sudo)" not-in $settings.permissions.allow)
   assert ("command(example status)" in $settings.permissions.allow)
   assert equal $settings.permissions.ask ["command(custom-check)"]
   assert ("read_file(/fixtures/private)" in $settings.permissions.deny)
