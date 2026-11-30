@@ -32,7 +32,6 @@ let
     {
       readOnly = raw.readOnly or [ ];
       mutating = raw.mutating or [ ];
-      sandboxSafe = raw.sandboxSafe or [ ];
     }
   );
 
@@ -46,7 +45,4 @@ in
 
   # Modifies local or system state, or may expose secrets and logs, so write-gated clients only.
   mutating = collect "mutating";
-
-  # Subset of `readOnly` safe to allow outside a terminal sandbox, such as forge inspections.
-  sandboxSafe = collect "sandboxSafe";
 }

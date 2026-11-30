@@ -32,19 +32,4 @@
   mutating = [
     "gh auth status"
   ];
-
-  sandboxSafe = [
-    "gh issue view"
-    "gh pr checks"
-    "gh pr diff"
-    "gh pr list"
-    "gh pr view"
-    "gh run list"
-
-    "glab ci status"
-    "glab issue list"
-    "glab issue view"
-    "glab mr list"
-    "glab mr view"
-  ];
 }
