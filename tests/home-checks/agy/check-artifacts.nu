@@ -76,7 +76,7 @@ def main [] {
   assert equal $settings.toolPermission "proceed-in-sandbox"
   assert equal $settings.statusLine {
     type: "command"
-    command: "claude-statusline"
+    command: "statusline"
     enabled: true
   }
   assert ("command(gh pr view)" in $settings.permissions.allow)

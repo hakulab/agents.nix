@@ -36,7 +36,7 @@ let
     // lib.optionalAttrs statusline.enable {
       statusLine = {
         type = "command";
-        command = "claude-statusline";
+        command = "statusline";
         enabled = true;
       };
     };

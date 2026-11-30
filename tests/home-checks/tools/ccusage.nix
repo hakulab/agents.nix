@@ -68,7 +68,8 @@ check "home-ccusage" [
         ccusageJson = builtins.fromJSON derivedCfg.xdg.configFile."claude/ccusage.json".source.value;
         overrides = ccusageJson.claude.defaults.pricingOverrides;
       in
-      overrides ? "gw/claude-opus-5-5"
+      ccusageJson.antigravity.defaults.pricingOverrides == overrides
+      && overrides ? "gw/claude-opus-5-5"
       && overrides ? "claude-opus-5-5"
       && !(overrides ? "unused/claude-opus-5-5")
       && overrides."gw/claude-opus-5-5".inputCostPerToken == 0.00001

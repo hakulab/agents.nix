@@ -98,7 +98,7 @@ let
   // lib.optionalAttrs cfg.statusline.enable {
     statusLine = {
       type = "command";
-      command = "claude-statusline";
+      command = "statusline";
     };
   };
 in

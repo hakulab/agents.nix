@@ -4,7 +4,7 @@
 
 {
   llm-agents,
-  claude-statusline,
+  statusline,
   agentsLib,
   repoRoot,
   sharedModule,
@@ -44,7 +44,7 @@ in
 {
   imports = [
     sharedModule
-    claude-statusline.homeModules.default
+    statusline.homeModules.default
   ];
 
   # ------------------------------------------------------------------------------------------------
@@ -127,7 +127,7 @@ in
       enable = lib.mkOption {
         type = lib.types.bool;
         default = true;
-        description = "Enable claude-statusline integration";
+        description = "Enable statusline integration";
       };
     };
   };
@@ -215,7 +215,7 @@ in
               context.AGENTS = lib.mkIf (combinedInstructions != "") combinedInstructions;
             };
 
-            claude-statusline = lib.mkIf cfg.statusline.enable {
+            statusline = lib.mkIf cfg.statusline.enable {
               enable = lib.mkDefault true;
               settings.models = lib.mapAttrs (_: lib.mkDefault) defaultStatuslineModels;
             };

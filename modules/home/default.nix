@@ -9,7 +9,7 @@
   llm-agents,
   activity-report,
   agent-project-move,
-  claude-statusline,
+  statusline,
   oxide-code,
   agentsLib,
   nuModules,
@@ -43,7 +43,7 @@ let
       import ./claude-code {
         inherit
           llm-agents
-          claude-statusline
+          statusline
           agentsLib
           repoRoot
           sharedModule
@@ -68,7 +68,7 @@ let
       import ./agy {
         inherit
           llm-agents
-          claude-statusline
+          statusline
           agentsLib
           repoRoot
           sharedModule

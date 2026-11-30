@@ -44,7 +44,7 @@ check "home-claude-code" [
     name = "statusline populates catalog models, channelIds, custom models, costSources, and extraSettings";
     ok =
       let
-        s = fullCfg.programs.claude-statusline.settings;
+        s = fullCfg.programs.statusline.settings;
       in
       s.models.claude-opus-5-5 == "Claude Opus 5.5"
       && s.models."gw/claude-opus-5-5" == "Claude Opus 5.5"

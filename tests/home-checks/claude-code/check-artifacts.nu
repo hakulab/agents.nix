@@ -34,7 +34,7 @@ def check-settings [settings: record, minimal: record, home_directory: string] {
   assert equal $marketplaces.custom-mkt.source.repo "example/custom-mkt"
   assert ("workmux" not-in $marketplaces)
 
-  assert equal $settings.statusLine.command "claude-statusline"
+  assert equal $settings.statusLine.command "statusline"
   assert equal $settings.theme "light"
   assert equal $settings.env.CUSTOM_CLAUDE_ENV "yes"
   assert ($settings.processWrapper | str ends-with "claude-process-wrapper")
