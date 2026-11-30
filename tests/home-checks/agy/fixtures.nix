@@ -270,11 +270,21 @@ let
       agents.agy = {
         enable = true;
         package = stubAgy;
+        statusline.enable = false;
       };
 
       agents.acp.agyAdapter.enable = false;
     }
   ];
+
+  customStatuslineModelCfg = evalHomeWith [ homeModules.agy ] {
+    agents.agy = {
+      enable = true;
+      package = stubAgy;
+    };
+
+    programs.claude-statusline.settings.models.custom = "Custom";
+  };
 
   fallbackCfg = evalAcpWith [
     {
@@ -341,6 +351,7 @@ in
     missingKeyCfg
     extraHeadersCfg
     optedOutCfg
+    customStatuslineModelCfg
     fallbackCfg
     explicitExecutableCfg
     hooksWorkmuxCfg

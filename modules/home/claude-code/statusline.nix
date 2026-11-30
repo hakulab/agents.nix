@@ -4,14 +4,13 @@
 
 {
   lib,
+  agentsLib,
   resolved,
   statuslineCfg,
 }:
 
 let
-  defaultModels = lib.concatMapAttrs (
-    id: model: lib.genAttrs ([ id ] ++ builtins.attrValues (model.channelId or { })) (_: model.name)
-  ) resolved.modelCatalog.models;
+  defaultModels = agentsLib.models.statuslineModels resolved.modelCatalog;
 
   models = defaultModels // statuslineCfg.models;
 

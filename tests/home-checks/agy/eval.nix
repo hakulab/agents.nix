@@ -15,6 +15,7 @@ let
     managedCfg
     extraHeadersCfg
     optedOutCfg
+    customStatuslineModelCfg
     hooksWorkmuxCfg
     ;
 in
@@ -89,5 +90,26 @@ check "home-agy" [
       && lib.hasInfix "workmux set-window-status done" (firstCmd workmuxGroup.Stop)
       && lib.hasInfix "Project guidance." agentsMd
       && lib.hasInfix "Antigravity-specific guidance." agentsMd;
+  }
+  {
+    name = "agy enables claude-statusline with catalog models by default and honors opt-out";
+    ok =
+      let
+        models = managedCfg.programs.claude-statusline.settings.models;
+        expectedName = managedCfg.agents.resolved.modelCatalog.models.gemini-4-hydrogen.name;
+      in
+      managedCfg.programs.claude-statusline.enable
+      && models.gemini-4-hydrogen == expectedName
+      && models."gemini/gemini-4-hydrogen" == expectedName
+      && !optedOutCfg.programs.claude-statusline.enable;
+  }
+  {
+    name = "setting custom claude-statusline models alongside agy preserves catalog entries";
+    ok =
+      let
+        models = customStatuslineModelCfg.programs.claude-statusline.settings.models;
+        catalog = customStatuslineModelCfg.agents.resolved.modelCatalog.models;
+      in
+      models.custom == "Custom" && models.gemini-4-neon == catalog.gemini-4-neon.name;
   }
 ]

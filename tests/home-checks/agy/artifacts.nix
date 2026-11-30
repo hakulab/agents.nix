@@ -47,6 +47,8 @@ mkArtifactCheck {
     fallbackAcp = acpConfig fallbackCfg;
     explicitAcp = acpConfig explicitExecutableCfg;
     optOutAcp = acpConfig optedOutCfg;
+    optedOutOfficialProfile =
+      optedOutCfg.home.file."${optedOutCfg.xdg.stateHome}/agy/profiles/official.env.sh".source;
     managedWrapper = "${managedAuthCfg.programs.antigravity-cli.package}/bin/agy";
     fallbackWrapper = "${fallbackPackage}/bin/agy";
     apiWrapper = "${apiAuthCfg.programs.antigravity-cli.package}/bin/agy";

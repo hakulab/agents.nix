@@ -74,6 +74,11 @@ def main [] {
   assert equal $settings.agentMode "auto"
   assert equal $settings.enableTerminalSandbox true
   assert equal $settings.toolPermission "proceed-in-sandbox"
+  assert equal $settings.statusLine {
+    type: "command"
+    command: "claude-statusline"
+    enabled: true
+  }
   assert ("command(gh pr view)" in $settings.permissions.allow)
   assert ("command(gh)" not-in $settings.permissions.allow)
   assert ("command(cat)" not-in $settings.permissions.allow)
@@ -119,6 +124,20 @@ def main [] {
     ""
   ]
   assert equal (open $native_settings) $saved
+
+  # ------------------------------------------------------------------------------------------------
+  # Statusline opt-out settings
+  # ------------------------------------------------------------------------------------------------
+  let opted_out_settings_path = (
+    open $artifacts.optedOutOfficialProfile
+    | lines
+    | where { str starts-with "__agy_profile_settings_file=" }
+    | first
+    | str replace "__agy_profile_settings_file=" ""
+    | str trim --char "'"
+  )
+  assert ($opted_out_settings_path | str ends-with "agy-settings-official.json")
+  assert ("statusLine" not-in (open $opted_out_settings_path))
 
   # ------------------------------------------------------------------------------------------------
   # Missing API key

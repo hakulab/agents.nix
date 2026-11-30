@@ -12,6 +12,7 @@ let
   inherit (harness) check evalModules mkStub;
 
   stubClaude = mkStub "claude";
+  stubStatusline = mkStub "claude-statusline";
   stubWorkmux = mkStub "workmux";
 
   sharedOnlyCfg = evalModules [ homeModules.shared ];
@@ -31,6 +32,7 @@ let
         claude-code = {
           enable = true;
           package = stubClaude;
+          statusline.package = stubStatusline;
         };
 
         codex = {
@@ -115,8 +117,13 @@ check "home-default" [
     ok =
       let
         agyPkg = combinedCfg.programs.antigravity-cli.package;
+        statuslineModels = combinedCfg.programs.claude-statusline.settings.models;
       in
       combinedCfg.programs.claude-code.enable
+      && combinedCfg.programs.claude-statusline.enable
+      && combinedCfg.programs.claude-statusline.package == stubStatusline
+      && statuslineModels != { }
+      && lib.all builtins.isString (builtins.attrValues statuslineModels)
       && combinedCfg.programs.codex.enable
       && combinedCfg.programs.antigravity-cli.enable
       && lib.any (pkg: (pkg.meta.mainProgram or pkg.name) == "omp") combinedCfg.home.packages

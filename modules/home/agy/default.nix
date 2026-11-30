@@ -4,6 +4,7 @@
 
 {
   llm-agents,
+  claude-statusline,
   agentsLib,
   repoRoot,
   sharedModule,
@@ -19,6 +20,7 @@
 let
   cfg = config.agents.agy;
   inherit (config.agents) providers resolved;
+  system = pkgs.stdenv.hostPlatform.system;
 
   isSupportedProfile =
     name: profile:
@@ -40,7 +42,10 @@ let
     );
 in
 {
-  imports = [ sharedModule ];
+  imports = [
+    sharedModule
+    claude-statusline.homeModules.default
+  ];
 
   # ------------------------------------------------------------------------------------------------
   # Options
@@ -50,7 +55,7 @@ in
 
     package = lib.mkOption {
       type = lib.types.package;
-      default = llm-agents.packages.${pkgs.stdenv.hostPlatform.system}.antigravity-cli;
+      default = llm-agents.packages.${system}.antigravity-cli;
       defaultText = lib.literalExpression "llm-agents.packages.\${system}.antigravity-cli";
       description = "Antigravity CLI package to install";
     };
@@ -117,6 +122,14 @@ in
       default = resolved.mcp.serverNames;
       description = "Antigravity CLI MCP servers";
     };
+
+    statusline = {
+      enable = lib.mkOption {
+        type = lib.types.bool;
+        default = true;
+        description = "Enable claude-statusline integration";
+      };
+    };
   };
 
   options.agents.resolved.clientProfiles.agy = agentsLib.profiles.mkClientProfilesOption (
@@ -175,6 +188,8 @@ in
         inherit lib resolved enabledServers;
       };
 
+      defaultStatuslineModels = agentsLib.models.statuslineModels resolved.modelCatalog;
+
       agyPackage = agentsLib.wrapPackage {
         inherit pkgs;
         pkg = cfg.package;
@@ -192,11 +207,18 @@ in
             skills.targets.agy = lib.mkDefault true;
           };
 
-          programs.antigravity-cli = {
-            enable = true;
-            package = agyPackage;
-            mcpServers = mcp.serversConfig;
-            context.AGENTS = lib.mkIf (combinedInstructions != "") combinedInstructions;
+          programs = {
+            antigravity-cli = {
+              enable = true;
+              package = agyPackage;
+              mcpServers = mcp.serversConfig;
+              context.AGENTS = lib.mkIf (combinedInstructions != "") combinedInstructions;
+            };
+
+            claude-statusline = lib.mkIf cfg.statusline.enable {
+              enable = lib.mkDefault true;
+              settings.models = lib.mapAttrs (_: lib.mkDefault) defaultStatuslineModels;
+            };
           };
 
           home.file = agents.homeFiles // hooks.homeFiles;

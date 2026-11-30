@@ -251,7 +251,11 @@ in
       };
 
       statusline = import ./statusline.nix {
-        inherit lib resolved;
+        inherit
+          lib
+          agentsLib
+          resolved
+          ;
         statuslineCfg = cfg.statusline;
       };
 
