@@ -275,6 +275,16 @@ let
     lib.last (lib.splitString "/" modelId)
     + lib.optionalString (effort != null && (model.thinking.mode or null) == "effort") "-${effort}";
 
+  statuslineModels =
+    modelCatalog:
+    lib.concatMapAttrs (
+      id: model:
+      let
+        ids = [ id ] ++ builtins.attrValues (model.channelId or { });
+      in
+      lib.genAttrs ids (_: model.name)
+    ) modelCatalog.models;
+
   extendCatalog =
     {
       base ? defaultCatalog,
@@ -296,6 +306,7 @@ in
     channelIds
     modelIdFor
     geminiSlugFor
+    statuslineModels
     extendCatalog
     ;
 }

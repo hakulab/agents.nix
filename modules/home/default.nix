@@ -68,6 +68,7 @@ let
       import ./agy {
         inherit
           llm-agents
+          claude-statusline
           agentsLib
           repoRoot
           sharedModule

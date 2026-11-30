@@ -13,7 +13,7 @@
 
 let
   inherit (config.agents) providers resolved;
-  inherit (config.agents.agy) extraSettings;
+  inherit (config.agents.agy) extraSettings statusline;
   inherit (config.agents.agy.auth) defaultProfile;
 
   esc = lib.escapeShellArg;
@@ -31,6 +31,16 @@ let
     providerName != null && (providers.${providerName}.extraHeaders or { }) != { }
   ) (builtins.attrNames profiles);
 
+  baseSettings =
+    permissionSettings
+    // lib.optionalAttrs statusline.enable {
+      statusLine = {
+        type = "command";
+        command = "claude-statusline";
+        enabled = true;
+      };
+    };
+
   # ------------------------------------------------------------------------------------------------
   # Profile scripts
   # ------------------------------------------------------------------------------------------------
@@ -45,7 +55,7 @@ let
       extraEnvFiles = if provider == null then { } else provider.extraEnvFiles or { };
 
       settingsFile = json.generate "agy-settings-${name}.json" (
-        (lib.recursiveUpdate permissionSettings extraSettings)
+        (lib.recursiveUpdate baseSettings extraSettings)
         // {
           modelProvider = if provider == null then "" else "gemini";
         }
