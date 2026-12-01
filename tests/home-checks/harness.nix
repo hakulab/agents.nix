@@ -7,7 +7,7 @@
   lib,
   nushell,
   home-manager,
-  homeModules,
+  homeManagerModules,
 }:
 
 let
@@ -71,7 +71,7 @@ let
 
   evalHomeWith = modules: extraModule: evalModules (modules ++ [ extraModule ]);
 
-  evalHome = evalHomeWith [ homeModules.shared ];
+  evalHome = evalHomeWith [ homeManagerModules.shared ];
 in
 baseHarness
 // {

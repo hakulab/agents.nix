@@ -6,7 +6,7 @@
   pkgs,
   lib,
   harness,
-  homeModules,
+  homeManagerModules,
 }:
 
 let
@@ -79,11 +79,11 @@ let
   };
 
   combinedCfg = evalHomeWith [
-    homeModules.shared
-    homeModules.oxide-code
+    homeManagerModules.shared
+    homeManagerModules.oxide-code
   ] combinedConfig;
 
-  filteredProfilesCfg = evalHomeWith [ homeModules.oxide-code ] {
+  filteredProfilesCfg = evalHomeWith [ homeManagerModules.oxide-code ] {
     agents = {
       providers.my-gateway = {
         baseUrl = "https://gw.example.test";
@@ -103,7 +103,7 @@ let
     };
   };
 
-  invalidDefaultCfg = evalHomeWith [ homeModules.oxide-code ] {
+  invalidDefaultCfg = evalHomeWith [ homeManagerModules.oxide-code ] {
     agents.oxide-code = {
       enable = true;
       package = stubOx;
@@ -121,7 +121,7 @@ let
     "oxide-code/active-profile" = officialProfile;
   };
 
-  officialAuthCfg = evalHomeWith [ homeModules.oxide-code ] (
+  officialAuthCfg = evalHomeWith [ homeManagerModules.oxide-code ] (
     lib.recursiveUpdate combinedConfig {
       xdg.stateHome = builtins.unsafeDiscardStringContext "${officialState}";
     }
@@ -134,7 +134,7 @@ let
     "oxide-code/active-profile" = gwProfile;
   };
 
-  gwAuthCfg = evalHomeWith [ homeModules.oxide-code ] (
+  gwAuthCfg = evalHomeWith [ homeManagerModules.oxide-code ] (
     lib.recursiveUpdate combinedConfig {
       xdg.stateHome = builtins.unsafeDiscardStringContext "${gwState}";
     }
@@ -160,7 +160,7 @@ let
     };
   };
 
-  missingKeyBaseCfg = evalHomeWith [ homeModules.oxide-code ] missingKeyConfig;
+  missingKeyBaseCfg = evalHomeWith [ homeManagerModules.oxide-code ] missingKeyConfig;
 
   missingKeyProfile =
     missingKeyBaseCfg.home.file."${missingKeyBaseCfg.xdg.stateHome}/oxide-code/profiles/broken.env.sh".source;
@@ -169,7 +169,7 @@ let
     "oxide-code/active-profile" = missingKeyProfile;
   };
 
-  missingKeyCfg = evalHomeWith [ homeModules.oxide-code ] (
+  missingKeyCfg = evalHomeWith [ homeManagerModules.oxide-code ] (
     lib.recursiveUpdate missingKeyConfig {
       xdg.stateHome = builtins.unsafeDiscardStringContext "${missingKeyState}";
     }

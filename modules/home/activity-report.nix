@@ -42,7 +42,7 @@ in
 {
   imports = [
     sharedModule
-    activity-report.homeModules.default
+    activity-report.homeManagerModules.default
   ];
 
   # ------------------------------------------------------------------------------------------------

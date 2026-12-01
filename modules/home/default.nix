@@ -19,8 +19,8 @@
 let
   mkHomeModule = name: module: {
     _class = "homeManager";
-    _file = "${self}/flake.nix#homeModules.${name}";
-    key = "${self}/flake.nix#homeModules.${name}";
+    _file = "${self}/flake.nix#homeManagerModules.${name}";
+    key = "${self}/flake.nix#homeManagerModules.${name}";
     imports = [ module ];
   };
 

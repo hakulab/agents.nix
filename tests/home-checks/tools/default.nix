@@ -6,17 +6,17 @@
   pkgs,
   lib,
   harness,
-  homeModules,
+  homeManagerModules,
   darwinPkgs,
 }:
 
 {
   home-activity-report = import ./activity-report.nix {
-    inherit lib harness homeModules;
+    inherit lib harness homeManagerModules;
   };
 
   home-ccusage = import ./ccusage.nix {
-    inherit lib harness homeModules;
+    inherit lib harness homeManagerModules;
   };
 
   home-t3code = import ./t3code.nix {
@@ -24,7 +24,7 @@
       pkgs
       lib
       harness
-      homeModules
+      homeManagerModules
       darwinPkgs
       ;
   };

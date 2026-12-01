@@ -5,7 +5,7 @@
 {
   lib,
   harness,
-  homeModules,
+  homeManagerModules,
 }:
 
 let
@@ -13,8 +13,8 @@ let
 
   workmuxCfg = evalModulesWith {
     modules = [
-      homeModules.activity-report
-      homeModules.workmux
+      homeManagerModules.activity-report
+      homeManagerModules.workmux
       {
         agents = {
           activity-report = {
@@ -32,7 +32,7 @@ let
 
   standaloneCfg = evalModulesWith {
     modules = [
-      homeModules.activity-report
+      homeManagerModules.activity-report
       {
         agents.activity-report.enable = true;
       }

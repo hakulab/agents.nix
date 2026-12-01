@@ -21,7 +21,7 @@ in
 {
   imports = [
     sharedModule
-    agent-project-move.homeModules.default
+    agent-project-move.homeManagerModules.default
   ];
 
   # ------------------------------------------------------------------------------------------------

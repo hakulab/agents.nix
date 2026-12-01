@@ -6,7 +6,7 @@
   pkgs,
   lib,
   harness,
-  homeModules,
+  homeManagerModules,
 }:
 
 let
@@ -36,7 +36,8 @@ let
   stubWorkmux = mkStub "workmux";
 
   agyPackages = cfg: lib.filter (pkg: lib.getName pkg == "agy") cfg.home.packages;
-  evalAcpWith = modules: evalHomeWith ([ homeModules.acp ] ++ modules) { agents.acp.enable = true; };
+  evalAcpWith =
+    modules: evalHomeWith ([ homeManagerModules.acp ] ++ modules) { agents.acp.enable = true; };
 
   fixtureKey = "${pkgs.writeText "agy-fixture-key" "fixture-key\n"}";
   explicitExecutable = "/fixtures/local/bin/agy";
@@ -171,7 +172,7 @@ let
   };
 
   managedCfg = evalAcpWith [
-    homeModules.agy
+    homeManagerModules.agy
     managedConfig
   ];
 
@@ -186,7 +187,7 @@ let
   };
 
   managedAuthCfg = evalAcpWith [
-    homeModules.agy
+    homeManagerModules.agy
     managedConfig
     {
       xdg.stateHome = builtins.unsafeDiscardStringContext "${officialState}";
@@ -198,7 +199,7 @@ let
 
   apiState = pkgs.linkFarm "agy-active-api-profile" { "agy/active-profile" = apiProfile; };
 
-  apiAuthCfg = evalHomeWith [ homeModules.agy ] {
+  apiAuthCfg = evalHomeWith [ homeManagerModules.agy ] {
     xdg.stateHome = builtins.unsafeDiscardStringContext "${apiState}";
     agents.agy = {
       enable = true;
@@ -226,7 +227,7 @@ let
     };
   };
 
-  missingKeyBaseCfg = evalHomeWith [ homeModules.agy ] missingKeyConfig;
+  missingKeyBaseCfg = evalHomeWith [ homeManagerModules.agy ] missingKeyConfig;
 
   missingKeyProfile =
     missingKeyBaseCfg.home.file."${missingKeyBaseCfg.xdg.stateHome}/agy/profiles/ai-studio.env.sh".source;
@@ -235,13 +236,13 @@ let
     "agy/active-profile" = missingKeyProfile;
   };
 
-  missingKeyCfg = evalHomeWith [ homeModules.agy ] (
+  missingKeyCfg = evalHomeWith [ homeManagerModules.agy ] (
     lib.recursiveUpdate missingKeyConfig {
       xdg.stateHome = builtins.unsafeDiscardStringContext "${missingKeyState}";
     }
   );
 
-  extraHeadersCfg = evalHomeWith [ homeModules.agy ] {
+  extraHeadersCfg = evalHomeWith [ homeManagerModules.agy ] {
     agents = {
       agy = {
         enable = true;
@@ -265,7 +266,7 @@ let
   # ACP opt-out, fallback, and explicit executable
   # ------------------------------------------------------------------------------------------------
   optedOutCfg = evalAcpWith [
-    homeModules.agy
+    homeManagerModules.agy
     {
       agents.agy = {
         enable = true;
@@ -277,7 +278,7 @@ let
     }
   ];
 
-  customStatuslineModelCfg = evalHomeWith [ homeModules.agy ] {
+  customStatuslineModelCfg = evalHomeWith [ homeManagerModules.agy ] {
     agents.agy = {
       enable = true;
       package = stubAgy;
@@ -313,7 +314,7 @@ let
   # ------------------------------------------------------------------------------------------------
   # Hooks, Workmux integration, and extraInstructions
   # ------------------------------------------------------------------------------------------------
-  hooksWorkmuxCfg = evalHomeWith [ homeModules.agy homeModules.workmux ] {
+  hooksWorkmuxCfg = evalHomeWith [ homeManagerModules.agy homeManagerModules.workmux ] {
     agents = {
       agy = {
         enable = true;

@@ -89,7 +89,7 @@
         ) ./scripts/lib;
       };
 
-      homeModules = import ./modules/home {
+      homeManagerModules = import ./modules/home {
         inherit
           self
           nixpkgs-unstable
@@ -107,7 +107,7 @@
     in
     {
       lib = agentsLib;
-      inherit homeModules;
+      inherit homeManagerModules;
 
       overlays.default =
         final: _:
@@ -164,7 +164,7 @@
           inherit pkgs;
           inherit (nixpkgs) lib;
           inherit (dk) nushell;
-          inherit home-manager homeModules;
+          inherit home-manager homeManagerModules;
           mkCodexModelCatalog = import ./modules/home/codex/models.nix;
           darwinPkgs = nixpkgs.legacyPackages.aarch64-darwin;
         };

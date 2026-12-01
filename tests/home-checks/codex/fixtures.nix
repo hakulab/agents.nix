@@ -6,7 +6,7 @@
   pkgs,
   lib,
   harness,
-  homeModules,
+  homeManagerModules,
   mkCodexModelCatalog,
 }:
 
@@ -19,7 +19,7 @@ let
   evalCodex =
     extraModule:
     evalModules [
-      homeModules.codex
+      homeManagerModules.codex
       extraModule
     ];
 

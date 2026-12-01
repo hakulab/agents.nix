@@ -44,7 +44,7 @@ in
 {
   imports = [
     sharedModule
-    statusline.homeModules.default
+    statusline.homeManagerModules.default
   ];
 
   # ------------------------------------------------------------------------------------------------

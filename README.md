@@ -8,7 +8,7 @@ Declarative Nix and Home Manager modules for coding agents, MCP servers, hooks, 
 
 ## Quickstart
 
-Add `agents-nix` to your flake inputs, import `agents-nix.homeModules.default` (or an individual module from `homeModules`), and enable the clients you use. Every assistant and peripheral tool is disabled by default, and every individual module imports `homeModules.shared` with deduplication.
+Add `agents-nix` to your flake inputs, import `agents-nix.homeManagerModules.default` (or an individual module from `homeManagerModules`), and enable the clients you use. Every assistant and peripheral tool is disabled by default, and every individual module imports `homeManagerModules.shared` with deduplication.
 
 ```nix
 {
@@ -40,7 +40,7 @@ Add `agents-nix` to your flake inputs, import `agents-nix.homeModules.default` (
       homeConfigurations.dev = home-manager.lib.homeManagerConfiguration {
         pkgs = nixpkgs.legacyPackages.x86_64-linux;
         modules = [
-          agents-nix.homeModules.default
+          agents-nix.homeManagerModules.default
           {
             home = {
               username = "dev";
