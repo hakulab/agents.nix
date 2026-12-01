@@ -93,15 +93,15 @@ def has-pending-background-tasks [transcript_path: path]: nothing -> bool {
     return false
   }
 
-  let raw = try {
-    open --raw $transcript_path | into string
+  let transcript_lines = try {
+    open --raw $transcript_path | into string | lines
   } catch {
     return false
   }
 
   mut pending: list<record> = []
 
-  for line in ($raw | lines) {
+  for line in $transcript_lines {
     let entry = (parse-json-record $line)
     if $entry == null {
       continue
