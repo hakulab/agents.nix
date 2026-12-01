@@ -27,6 +27,12 @@ let
       "command"
       "timeout"
     ];
+    flatEvents = [
+      "SessionStart"
+      "PreInvocation"
+      "PostInvocation"
+      "Stop"
+    ];
   };
 
   autoFormat = import ./auto-format.nix {
@@ -41,9 +47,22 @@ let
     inherit (sharedHooks.tools) commentGateCheck;
   };
 
+  completeness = import ./completeness.nix {
+    inherit scriptsDir;
+    inherit (sharedHooks)
+      mkNuHook
+      mkCompletenessCheck
+      readPrompt
+      timeouts
+      ;
+    model =
+      if hooksCfg.completeness.model != null then hooksCfg.completeness.model else sharedHooks.miniModel;
+  };
+
   installed = sharedHooks.install (
     lib.optional hooksCfg.autoFormat.enable autoFormat
     ++ lib.optional hooksCfg.commentGate.enable commentGate
+    ++ lib.optional hooksCfg.completeness.enable completeness
   );
 
   notifyEvents = lib.optionalAttrs hooksCfg.notify.enable {

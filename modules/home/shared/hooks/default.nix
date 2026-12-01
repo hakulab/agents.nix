@@ -61,6 +61,7 @@ let
       toolClasses,
       enableModelCall ? cfg.modelCall.enable,
       allowedHandlerFields ? handlerFields,
+      flatEvents ? [ ],
     }:
     let
       mkNuHook =
@@ -89,11 +90,10 @@ let
         inherit assistant;
       };
 
+      miniModel = modelIdFor resolved.modelCatalog resolved.modelCatalog.defaults.gemini.mini;
+
       commentGateModel =
-        if cfg.hooks.commentGate.model != null then
-          cfg.hooks.commentGate.model
-        else
-          modelIdFor resolved.modelCatalog resolved.modelCatalog.defaults.gemini.mini;
+        if cfg.hooks.commentGate.model != null then cfg.hooks.commentGate.model else miniModel;
 
       commentGateCheck = mkNuHook {
         slug = "comment-gate-check";
@@ -105,16 +105,35 @@ let
         };
       };
 
+      mkCompletenessCheck =
+        {
+          model ? miniModel,
+          prompt,
+        }:
+        mkNuHook {
+          slug = "completeness-check";
+          script = scriptsDir + "/shared/hooks/completeness/check.nu";
+          config = {
+            inherit modelCall model prompt;
+          };
+        };
+
       mkMatcher =
         tools: lib.concatStringsSep "|" (lib.unique (lib.concatMap (tool: toolClasses.${tool}) tools));
 
       mkEntry =
         hook:
-        lib.optionalAttrs (hook ? matcher) { inherit (hook) matcher; }
-        // lib.optionalAttrs (hook ? tools) { matcher = mkMatcher hook.tools; }
-        // {
-          hooks = [ (lib.filterAttrs (name: _: lib.elem name allowedHandlerFields) hook) ];
-        };
+        let
+          handler = lib.filterAttrs (name: _: lib.elem name allowedHandlerFields) hook;
+        in
+        if lib.elem hook.event flatEvents then
+          handler
+        else
+          lib.optionalAttrs (hook ? matcher) { inherit (hook) matcher; }
+          // lib.optionalAttrs (hook ? tools) { matcher = mkMatcher hook.tools; }
+          // {
+            hooks = [ handler ];
+          };
 
       install =
         requested:
@@ -145,13 +164,17 @@ let
       inherit
         install
         mkNuHook
+        mkCompletenessCheck
+        miniModel
         ;
+      inherit (promptFragments) readPrompt;
       timeouts = resolvedTimeouts;
 
       tools = {
         inherit
           fileFormatter
           commentGateCheck
+          modelCall
           patchInput
           ;
       };

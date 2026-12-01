@@ -18,6 +18,7 @@ let
 
   renderer = agentsLib.prompts.mkPromptRenderer {
     "@comments@\n" = fragmentsDir + "/comments.md";
+    "@completeness@\n" = fragmentsDir + "/completeness.md";
     "@phrasing@\n" = fragmentsDir + "/phrasing.md";
     "@proseTics@\n" = fragmentsDir + "/prose-tics.md";
     "@readOnly@\n" = fragmentsDir + "/read-only.md";

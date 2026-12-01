@@ -4,6 +4,7 @@
 
 {
   scriptsDir,
+  readPrompt,
   timeouts,
 }:
 
@@ -12,5 +13,5 @@
   type = "prompt";
   timeout = timeouts.modelCall;
   statusMessage = "Checking completeness";
-  prompt = builtins.readFile (scriptsDir + "/claude-code/hooks/completeness/prompt.md");
+  prompt = readPrompt (scriptsDir + "/claude-code/hooks/completeness/prompt.md");
 }

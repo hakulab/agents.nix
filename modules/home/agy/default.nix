@@ -79,6 +79,20 @@ in
         };
       };
 
+      completeness = {
+        enable = lib.mkOption {
+          type = lib.types.bool;
+          default = true;
+          description = "Enable the Stop completeness hook when modelCall is enabled";
+        };
+
+        model = lib.mkOption {
+          type = lib.types.nullOr lib.types.str;
+          default = null;
+          description = "Override model ID used by the completeness hook";
+        };
+      };
+
       notify = {
         enable = lib.mkOption {
           type = lib.types.bool;
@@ -190,20 +204,19 @@ in
 
       defaultStatuslineModels = agentsLib.models.statuslineModels resolved.modelCatalog;
 
+      clipboardPackages = lib.optional pkgs.stdenv.isLinux pkgs.wl-clipboard ++ [ pkgs.xclip ];
+
       agyPackage = agentsLib.wrapPackage {
         inherit pkgs;
         pkg = cfg.package;
         bin = "agy";
         wrapArgs =
           profiles.wrapArgs
-          ++ lib.optionals pkgs.stdenv.isLinux [
+          ++ [
             "--suffix"
             "PATH"
             ":"
-            (lib.makeBinPath [
-              pkgs.wl-clipboard
-              pkgs.xclip
-            ])
+            (lib.makeBinPath clipboardPackages)
           ]
           ++ agentsLib.proxy.mkProxyWrapArgs config.agents.proxy;
       };
