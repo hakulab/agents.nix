@@ -194,7 +194,18 @@ in
         inherit pkgs;
         pkg = cfg.package;
         bin = "agy";
-        wrapArgs = profiles.wrapArgs ++ agentsLib.proxy.mkProxyWrapArgs config.agents.proxy;
+        wrapArgs =
+          profiles.wrapArgs
+          ++ lib.optionals pkgs.stdenv.isLinux [
+            "--suffix"
+            "PATH"
+            ":"
+            (lib.makeBinPath [
+              pkgs.wl-clipboard
+              pkgs.xclip
+            ])
+          ]
+          ++ agentsLib.proxy.mkProxyWrapArgs config.agents.proxy;
       };
     in
     lib.mkIf cfg.enable (
