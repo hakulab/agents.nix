@@ -5,11 +5,11 @@
 {
   lib,
   harness,
-  homeModules,
+  homeManagerModules,
 }:
 
 let
-  fixtures = import ./fixtures.nix { inherit lib harness homeModules; };
+  fixtures = import ./fixtures.nix { inherit lib harness homeManagerModules; };
 in
 {
   home-claude-code = import ./eval.nix { inherit lib harness fixtures; };

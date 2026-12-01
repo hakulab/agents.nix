@@ -5,7 +5,7 @@
 {
   lib,
   harness,
-  homeModules,
+  homeManagerModules,
 }:
 
 let
@@ -21,8 +21,8 @@ let
   fullCfg =
     evalHomeWith
       [
-        homeModules.shared
-        homeModules.claude-code
+        homeManagerModules.shared
+        homeManagerModules.claude-code
       ]
       {
         agents = {
@@ -188,7 +188,7 @@ let
         };
       };
 
-  minimalHooksAndNoStatuslineCfg = evalHomeWith [ homeModules.claude-code ] {
+  minimalHooksAndNoStatuslineCfg = evalHomeWith [ homeManagerModules.claude-code ] {
     agents.claude-code = {
       enable = true;
       package = stubClaude;
@@ -215,8 +215,8 @@ let
   edgeCasesCfg =
     evalHomeWith
       [
-        homeModules.shared
-        homeModules.claude-code
+        homeManagerModules.shared
+        homeManagerModules.claude-code
       ]
       {
         agents = {
@@ -264,7 +264,7 @@ let
   # ------------------------------------------------------------------------------------------------
   # Negative assertion fixtures
   # ------------------------------------------------------------------------------------------------
-  missingBaseUrlProfileCfg = evalHomeWith [ homeModules.claude-code ] {
+  missingBaseUrlProfileCfg = evalHomeWith [ homeManagerModules.claude-code ] {
     agents = {
       providers.broken-api = {
         apiKeyFile = "/run/secrets/token";
@@ -285,7 +285,7 @@ let
     };
   };
 
-  unknownOverrideProfileCfg = evalHomeWith [ homeModules.claude-code ] {
+  unknownOverrideProfileCfg = evalHomeWith [ homeManagerModules.claude-code ] {
     agents.claude-code = {
       enable = true;
       package = stubClaude;
@@ -295,7 +295,7 @@ let
     };
   };
 
-  disabledOverrideProfileCfg = evalHomeWith [ homeModules.claude-code ] {
+  disabledOverrideProfileCfg = evalHomeWith [ homeManagerModules.claude-code ] {
     agents = {
       profiles = {
         filtered-out = {
@@ -325,7 +325,7 @@ let
     };
   };
 
-  invalidEnvNameProfileCfg = evalHomeWith [ homeModules.claude-code ] {
+  invalidEnvNameProfileCfg = evalHomeWith [ homeManagerModules.claude-code ] {
     agents.claude-code = {
       enable = true;
       package = stubClaude;
@@ -335,7 +335,7 @@ let
     };
   };
 
-  unknownMcpCfg = evalHomeWith [ homeModules.claude-code ] {
+  unknownMcpCfg = evalHomeWith [ homeManagerModules.claude-code ] {
     agents.claude-code = {
       enable = true;
       package = stubClaude;

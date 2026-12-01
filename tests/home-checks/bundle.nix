@@ -5,7 +5,7 @@
 {
   lib,
   harness,
-  homeModules,
+  homeManagerModules,
 }:
 
 let
@@ -15,18 +15,18 @@ let
   stubStatusline = mkStub "statusline";
   stubWorkmux = mkStub "workmux";
 
-  sharedOnlyCfg = evalModules [ homeModules.shared ];
-  defaultDisabledCfg = evalModules [ homeModules.default ];
+  sharedOnlyCfg = evalModules [ homeManagerModules.shared ];
+  defaultDisabledCfg = evalModules [ homeManagerModules.default ];
 
   deduplicatedCfg = evalModules [
-    homeModules.default
-    homeModules.shared
-    homeModules.codex
-    homeModules.workmux
+    homeManagerModules.default
+    homeManagerModules.shared
+    homeManagerModules.codex
+    homeManagerModules.workmux
   ];
 
   combinedCfg = evalModules [
-    homeModules.default
+    homeManagerModules.default
     {
       agents = {
         claude-code = {
@@ -69,7 +69,7 @@ let
   ];
 
   codexHooksOptOutCfg = evalModules [
-    homeModules.default
+    homeManagerModules.default
     {
       agents = {
         codex.enable = true;
@@ -82,7 +82,7 @@ let
   ];
 
   codexOnlyCfg = evalModules [
-    homeModules.default
+    homeManagerModules.default
     {
       agents.codex.enable = true;
     }
@@ -97,7 +97,7 @@ check "home-default" [
   # Default disabled state
   # ------------------------------------------------------------------------------------------------
   {
-    name = "homeModules.default adds no packages or config files when nothing is enabled";
+    name = "homeManagerModules.default adds no packages or config files when nothing is enabled";
     ok =
       defaultDisabledCfg.home.packages == sharedOnlyCfg.home.packages
       && !(defaultDisabledCfg.xdg.configFile ? "workmux/config.yaml")
@@ -105,7 +105,7 @@ check "home-default" [
       && lib.all (a: a.assertion) defaultDisabledCfg.assertions;
   }
   {
-    name = "importing homeModules.default alongside individual modules deduplicates cleanly";
+    name = "importing homeManagerModules.default alongside individual modules deduplicates cleanly";
     ok = !deduplicatedCfg.agents.codex.enable && lib.all (a: a.assertion) deduplicatedCfg.assertions;
   }
 

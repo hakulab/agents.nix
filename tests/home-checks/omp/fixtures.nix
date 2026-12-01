@@ -6,7 +6,7 @@
   pkgs,
   lib,
   harness,
-  homeModules,
+  homeManagerModules,
 }:
 
 let
@@ -26,8 +26,8 @@ let
   combinedCfg =
     evalHomeWith
       [
-        homeModules.shared
-        homeModules.omp
+        homeManagerModules.shared
+        homeManagerModules.omp
       ]
       {
         agents = {
@@ -75,7 +75,7 @@ let
         };
       };
 
-  filteredProfilesCfg = evalHomeWith [ homeModules.omp ] (
+  filteredProfilesCfg = evalHomeWith [ homeManagerModules.omp ] (
     { config, ... }:
     {
       agents = {
@@ -109,7 +109,7 @@ let
   # ------------------------------------------------------------------------------------------------
   namespaceCfg =
     primaryName: secondaryName: disabledServers:
-    evalHomeWith [ homeModules.omp ] {
+    evalHomeWith [ homeManagerModules.omp ] {
       agents = {
         mcp.servers = {
           primary = {
@@ -133,7 +133,7 @@ let
       };
     };
 
-  invalidDefaultCfg = evalHomeWith [ homeModules.omp ] {
+  invalidDefaultCfg = evalHomeWith [ homeManagerModules.omp ] {
     agents = {
       browser.chromiumPackage = null;
       omp = {
@@ -144,7 +144,7 @@ let
     };
   };
 
-  conflictingCaCfg = evalHomeWith [ homeModules.omp ] {
+  conflictingCaCfg = evalHomeWith [ homeManagerModules.omp ] {
     agents = {
       browser.chromiumPackage = null;
 
@@ -177,7 +177,7 @@ let
     };
   };
 
-  missingMcpServerCfg = evalHomeWith [ homeModules.omp ] {
+  missingMcpServerCfg = evalHomeWith [ homeManagerModules.omp ] {
     agents.omp = {
       enable = true;
       package = stubOmp;
@@ -185,7 +185,7 @@ let
     };
   };
 
-  missingBaseUrlCfg = evalHomeWith [ homeModules.omp ] {
+  missingBaseUrlCfg = evalHomeWith [ homeManagerModules.omp ] {
     agents = {
       browser.chromiumPackage = null;
 

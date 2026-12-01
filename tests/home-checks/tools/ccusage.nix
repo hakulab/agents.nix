@@ -5,7 +5,7 @@
 {
   lib,
   harness,
-  homeModules,
+  homeManagerModules,
 }:
 
 let
@@ -13,7 +13,7 @@ let
 
   derivedCfg = evalModulesWith {
     modules = [
-      homeModules.ccusage
+      homeManagerModules.ccusage
       {
         agents = {
           models.catalog.claude-opus-5-5 = {
@@ -53,7 +53,7 @@ let
 
   emptyCfg = evalModulesWith {
     modules = [
-      homeModules.ccusage
+      homeManagerModules.ccusage
       {
         agents.ccusage.enable = true;
       }

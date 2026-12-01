@@ -6,7 +6,7 @@
   pkgs,
   lib,
   harness,
-  homeModules,
+  homeManagerModules,
   darwinPkgs,
 }:
 
@@ -15,7 +15,7 @@ let
 
   defaultCfg = evalModulesWith {
     modules = [
-      homeModules.t3code
+      homeManagerModules.t3code
       {
         agents.t3code.enable = true;
       }
@@ -24,7 +24,7 @@ let
 
   providerCaCfg = evalModulesWith {
     modules = [
-      homeModules.t3code
+      homeManagerModules.t3code
       {
         agents = {
           providers.my-gw = {
@@ -39,7 +39,7 @@ let
 
   multiProviderCaCfg = evalModulesWith {
     modules = [
-      homeModules.t3code
+      homeManagerModules.t3code
       {
         agents = {
           providers = {
@@ -60,7 +60,7 @@ let
 
   headlessLanCfg = evalModulesWith {
     modules = [
-      homeModules.t3code
+      homeManagerModules.t3code
       {
         agents.t3code = {
           enable = true;
@@ -75,7 +75,7 @@ let
   darwinCfg = evalModulesWith {
     evalPkgs = darwinPkgs;
     modules = [
-      homeModules.t3code
+      homeManagerModules.t3code
       {
         agents.t3code = {
           enable = true;

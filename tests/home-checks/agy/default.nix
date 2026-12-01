@@ -6,7 +6,7 @@
   pkgs,
   lib,
   harness,
-  homeModules,
+  homeManagerModules,
 }:
 
 let
@@ -15,7 +15,7 @@ let
       pkgs
       lib
       harness
-      homeModules
+      homeManagerModules
       ;
   };
 in

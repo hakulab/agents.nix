@@ -7,7 +7,7 @@
   lib,
   nushell,
   home-manager,
-  homeModules,
+  homeManagerModules,
   mkCodexModelCatalog,
   darwinPkgs,
 }:
@@ -19,12 +19,12 @@ let
       lib
       nushell
       home-manager
-      homeModules
+      homeManagerModules
       ;
   };
 
   claudeCodeChecks = import ./claude-code {
-    inherit lib harness homeModules;
+    inherit lib harness homeManagerModules;
   };
 
   codexChecks = import ./codex {
@@ -32,7 +32,7 @@ let
       pkgs
       lib
       harness
-      homeModules
+      homeManagerModules
       mkCodexModelCatalog
       ;
   };
@@ -42,7 +42,7 @@ let
       pkgs
       lib
       harness
-      homeModules
+      homeManagerModules
       ;
   };
 
@@ -51,7 +51,7 @@ let
       pkgs
       lib
       harness
-      homeModules
+      homeManagerModules
       ;
   };
 
@@ -60,7 +60,7 @@ let
       pkgs
       lib
       harness
-      homeModules
+      homeManagerModules
       ;
   };
 
@@ -69,14 +69,14 @@ let
       pkgs
       lib
       harness
-      homeModules
+      homeManagerModules
       darwinPkgs
       ;
   };
 in
 {
   home-default = import ./bundle.nix {
-    inherit lib harness homeModules;
+    inherit lib harness homeManagerModules;
   };
 
   home-shared = import ./shared.nix {

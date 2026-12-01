@@ -6,7 +6,7 @@
   pkgs,
   lib,
   harness,
-  homeModules,
+  homeManagerModules,
   mkCodexModelCatalog,
 }:
 
@@ -16,7 +16,7 @@ let
       pkgs
       lib
       harness
-      homeModules
+      homeManagerModules
       mkCodexModelCatalog
       ;
   };
