@@ -89,11 +89,10 @@ let
         inherit assistant;
       };
 
+      miniModel = modelIdFor resolved.modelCatalog resolved.modelCatalog.defaults.gemini.mini;
+
       commentGateModel =
-        if cfg.hooks.commentGate.model != null then
-          cfg.hooks.commentGate.model
-        else
-          modelIdFor resolved.modelCatalog resolved.modelCatalog.defaults.gemini.mini;
+        if cfg.hooks.commentGate.model != null then cfg.hooks.commentGate.model else miniModel;
 
       commentGateCheck = mkNuHook {
         slug = "comment-gate-check";
@@ -145,6 +144,7 @@ let
       inherit
         install
         mkNuHook
+        miniModel
         ;
       timeouts = resolvedTimeouts;
 
@@ -152,6 +152,7 @@ let
         inherit
           fileFormatter
           commentGateCheck
+          modelCall
           patchInput
           ;
       };

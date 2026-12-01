@@ -83,7 +83,10 @@ check "home-agy" [
       in
       managedCfg.home.file ? ".gemini/config/hooks.json"
       && managedCfg.xdg.dataFile ? "agents-nix/hooks/agy-auto-format"
+      && !(managedCfg.xdg.dataFile ? "agents-nix/hooks/agy-completeness")
       && hooksWorkmuxCfg.home.file ? ".gemini/config/hooks.json"
+      && hooksWorkmuxCfg.xdg.dataFile ? "agents-nix/hooks/agy-comment-gate"
+      && hooksWorkmuxCfg.xdg.dataFile ? "agents-nix/hooks/agy-completeness"
       && lib.hasInfix "workmux register-agent" (firstCmd workmuxGroup.SessionStart)
       && lib.hasInfix "printf '{}'" (firstCmd workmuxGroup.SessionStart)
       && lib.hasInfix "workmux set-window-status working" (firstCmd workmuxGroup.PreInvocation)

@@ -41,9 +41,18 @@ let
     inherit (sharedHooks.tools) commentGateCheck;
   };
 
+  completeness = import ./completeness.nix {
+    inherit scriptsDir;
+    inherit (sharedHooks) mkNuHook timeouts;
+    inherit (sharedHooks.tools) modelCall;
+    model =
+      if hooksCfg.completeness.model != null then hooksCfg.completeness.model else sharedHooks.miniModel;
+  };
+
   installed = sharedHooks.install (
     lib.optional hooksCfg.autoFormat.enable autoFormat
     ++ lib.optional hooksCfg.commentGate.enable commentGate
+    ++ lib.optional hooksCfg.completeness.enable completeness
   );
 
   notifyEvents = lib.optionalAttrs hooksCfg.notify.enable {

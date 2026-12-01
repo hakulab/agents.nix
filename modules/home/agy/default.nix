@@ -79,6 +79,20 @@ in
         };
       };
 
+      completeness = {
+        enable = lib.mkOption {
+          type = lib.types.bool;
+          default = true;
+          description = "Enable the Stop completeness hook when modelCall is enabled";
+        };
+
+        model = lib.mkOption {
+          type = lib.types.nullOr lib.types.str;
+          default = null;
+          description = "Override model ID used by the completeness hook";
+        };
+      };
+
       notify = {
         enable = lib.mkOption {
           type = lib.types.bool;

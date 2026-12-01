@@ -333,6 +333,11 @@ let
         installSkills = false;
       };
 
+      modelCall = {
+        enable = true;
+        baseUrl = "https://gateway.example.test/v1";
+      };
+
       instructions.extraSections = "Project guidance.";
     };
   };
