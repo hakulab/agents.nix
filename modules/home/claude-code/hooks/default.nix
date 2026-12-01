@@ -84,6 +84,7 @@ let
           {
             type = "command";
             command = "${projectNotify} --app claude --claude-stop 'Claude Code' 'Response complete'";
+            timeout = 15;
           }
         ];
       }

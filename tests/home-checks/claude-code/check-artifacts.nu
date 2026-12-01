@@ -56,7 +56,11 @@ def check-hooks [hooks: record] {
     | each {|group| $group.hooks }
     | flatten
     | any {|hook|
-      $hook.type? == "command" and ($hook.command | str contains "--app claude --claude-stop")
+      (
+        $hook.type? == "command"
+        and ($hook.command | str contains "--app claude --claude-stop")
+        and $hook.timeout? == 15
+      )
     }
   )
 
