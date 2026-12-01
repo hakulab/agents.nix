@@ -107,7 +107,7 @@
     in
     {
       lib = agentsLib;
-      inherit homeModules;
+      homeManagerModules = homeModules;
 
       overlays.default =
         final: _:

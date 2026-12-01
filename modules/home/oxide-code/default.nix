@@ -54,7 +54,7 @@ in
 {
   imports = [
     sharedModule
-    oxide-code.homeModules.default
+    (oxide-code.homeManagerModules or oxide-code.homeModules).default
   ];
 
   # ------------------------------------------------------------------------------------------------
