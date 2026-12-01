@@ -51,7 +51,6 @@ let
 
         agy.enable = true;
         omp.enable = true;
-        oxide-code.enable = true;
 
         acp.enable = true;
         activity-report.enable = true;
@@ -127,7 +126,6 @@ check "home-default" [
       && combinedCfg.programs.codex.enable
       && combinedCfg.programs.antigravity-cli.enable
       && lib.any (pkg: (pkg.meta.mainProgram or pkg.name) == "omp") combinedCfg.home.packages
-      && combinedCfg.programs.oxide-code.enable
       && combinedCfg.programs.activity-report.enable
       && combinedCfg.programs.agent-project-move.enable
       && combinedCfg.xdg.configFile ? "claude/ccusage.json"

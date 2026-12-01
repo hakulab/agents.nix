@@ -48,7 +48,6 @@
     activity-report.url = "github:hakulab/activity-report";
     agent-project-move.url = "github:hakulab/agent-project-move";
     statusline.url = "github:hakulab/statusline";
-    oxide-code.url = "github:hakulab/oxide-code";
   };
 
   # ------------------------------------------------------------------------------------------------
@@ -65,7 +64,6 @@
       activity-report,
       agent-project-move,
       statusline,
-      oxide-code,
     }:
     let
       agentsLib = import ./lib {
@@ -98,7 +96,6 @@
           activity-report
           agent-project-move
           statusline
-          oxide-code
           agentsLib
           nuModules
           ;
