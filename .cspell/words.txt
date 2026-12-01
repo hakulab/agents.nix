@@ -71,6 +71,7 @@ whereis
 whois
 workmux
 worktree
+xclip
 xdev
 xhigh
 zereight
