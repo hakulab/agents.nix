@@ -55,15 +55,6 @@ let
       ;
   };
 
-  oxideCodeChecks = import ./oxide-code {
-    inherit
-      pkgs
-      lib
-      harness
-      homeManagerModules
-      ;
-  };
-
   toolChecks = import ./tools {
     inherit
       pkgs
@@ -87,6 +78,5 @@ in
   inherit (codexChecks) home-codex home-codex-artifacts;
   inherit (agyChecks) home-agy home-agy-artifacts;
   inherit (ompChecks) home-omp home-omp-artifacts;
-  inherit (oxideCodeChecks) home-oxide-code home-oxide-code-artifacts;
   inherit (toolChecks) home-activity-report home-ccusage home-t3code;
 }

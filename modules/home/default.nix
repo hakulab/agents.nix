@@ -10,7 +10,6 @@
   activity-report,
   agent-project-move,
   statusline,
-  oxide-code,
   agentsLib,
   nuModules,
   repoRoot,
@@ -80,17 +79,6 @@ let
       import ./omp {
         inherit
           llm-agents
-          agentsLib
-          repoRoot
-          sharedModule
-          ;
-      }
-    );
-
-    oxide-code = mkHomeModule "oxide-code" (
-      import ./oxide-code {
-        inherit
-          oxide-code
           agentsLib
           repoRoot
           sharedModule
