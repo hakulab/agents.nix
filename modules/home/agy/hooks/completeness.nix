@@ -5,11 +5,18 @@
 {
   scriptsDir,
   mkNuHook,
+  mkCompletenessCheck,
+  readPrompt,
   timeouts,
-  modelCall,
   model,
 }:
 
+let
+  completenessCheck = mkCompletenessCheck {
+    inherit model;
+    prompt = readPrompt (scriptsDir + "/agy/hooks/completeness/prompt.md");
+  };
+in
 {
   event = "Stop";
   type = "command";
@@ -17,10 +24,9 @@
   timeout = timeouts.modelCall + timeouts.modelMargin;
   command = mkNuHook {
     slug = "completeness";
-    script = scriptsDir + "/agy/hooks/completeness.nu";
+    script = scriptsDir + "/agy/hooks/completeness/completeness.nu";
     config = {
-      inherit modelCall model;
-      prompt = builtins.readFile (scriptsDir + "/agy/hooks/completeness-prompt.md");
+      inherit completenessCheck;
     };
   };
 }

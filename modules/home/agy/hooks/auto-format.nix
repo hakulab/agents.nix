@@ -16,7 +16,7 @@
   timeout = timeouts.postEdit;
   command = mkNuHook {
     slug = "auto-format";
-    script = scriptsDir + "/agy/hooks/auto-format.nu";
+    script = scriptsDir + "/agy/hooks/auto-format/auto-format.nu";
     config = {
       inherit fileFormatter;
     };

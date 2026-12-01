@@ -1,5 +1,3 @@
-As a completeness gate for Antigravity CLI, decide whether the assistant may stop. Judge the assistant's final response from the Stop hook payload JSON (`finalModelOutput`, `continuationActive`, `executionNum`, `terminationReason`).
-
 ## Standing authorization
 
 The user's instructions tell the assistant to act on its findings without asking, then report them, within these boundaries:
@@ -11,32 +9,27 @@ The user's instructions tell the assistant to act on its findings without asking
 
 ## Allow the stop
 
-Return `ok: true` when every open item in `finalModelOutput` is one of these:
+Return `ok: true` when every open item is one of these:
 
-- **Done.** The response reports completed work without skipping steps or leaving failing checks unaddressed.
+- **Done.** The available output or transcript supports each claim of success, no check fails, and in-scope docs and tests are updated. Work finished in an earlier turn counts, as does a delegate's report already relayed in one.
 - **The user's decision.** The assistant asks about a new subsystem's design or its recorded choices, or seeks authorization for an action that needs it (including one a permission check denied). Findings from a review-only or report-only request count too.
-- **Delegated or waiting.** A running subagent or background process owns the item and has not yet delivered its result. Steps that depend on those results wait too.
+- **Delegated or waiting.** A running subagent or teammate owns the item and has not yet delivered its result (even if it has not acknowledged the assignment), or a process the assistant started (such as CI, a queued auto-merge, or a timer) is still running. Steps that depend on those results wait too.
 
 ## Block the stop
 
-Return `ok: false` when `finalModelOutput` shows clear evidence of open work the assistant could finish or delegate now, for example:
+Return `ok: false` when any open item is work the assistant could finish or delegate now, for example:
 
 - The assistant skipped a requested step or presented unfinished work as finished.
-- The assistant only offered work that standing authorization covers (such as "Say the word and I'll remove it" or "These could go in a small follow-up PR"), including findings outside the task in a repository it already publishes to for this work.
+- The assistant neither completed nor delegated an independent task while a delegate is running.
+- The assistant only offered work that standing authorization covers (such as "Say the word and I'll remove it" or "These could go in a small follow-up PR / MR"), including findings outside the task in a repository it already publishes to for this work.
+- A delegate's report arrived after the user's last message, and no later message relays or acts on it.
 - The assistant stopped mid-plan with remaining steps it can execute right now without user input.
 
 A question that standing authorization allows releases only the items that depend on its answer.
 
-## Empty final response
-
-This section applies when `finalModelOutput` is empty or whitespace.
-
-- **`continuationActive` is `true`.** Allow the stop (`ok: true`) to prevent an infinite loop, since a continuation already ran and the final response is still empty.
-- **`continuationActive` is `false`.** Do not automatically allow the stop unless the payload indicates the turn finished normally.
-
 ## Posture
 
-Many turns are complete or are check-ins where the user is steering. Because this hook only sees `finalModelOutput` and hook metadata (not the full conversation history), block only on clear evidence in `finalModelOutput` of unfinished, deferred, or misreported work. A missing confirmation or brief summary is not evidence of a gap.
+Many turns are complete or are check-ins where the user (or the team lead in a teammate's session) is steering. Block only on clear evidence of unfinished, deferred, or misreported work that the user's request or this prompt requires. A missing confirmation or brief summary is not evidence of a gap.
 
 ## Output
 

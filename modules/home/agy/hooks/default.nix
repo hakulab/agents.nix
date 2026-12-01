@@ -27,6 +27,12 @@ let
       "command"
       "timeout"
     ];
+    flatEvents = [
+      "SessionStart"
+      "PreInvocation"
+      "PostInvocation"
+      "Stop"
+    ];
   };
 
   autoFormat = import ./auto-format.nix {
@@ -43,8 +49,12 @@ let
 
   completeness = import ./completeness.nix {
     inherit scriptsDir;
-    inherit (sharedHooks) mkNuHook timeouts;
-    inherit (sharedHooks.tools) modelCall;
+    inherit (sharedHooks)
+      mkNuHook
+      mkCompletenessCheck
+      readPrompt
+      timeouts
+      ;
     model =
       if hooksCfg.completeness.model != null then hooksCfg.completeness.model else sharedHooks.miniModel;
   };

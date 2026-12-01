@@ -37,7 +37,7 @@ let
 
   completeness = import ./completeness.nix {
     inherit scriptsDir;
-    inherit (sharedHooks) timeouts;
+    inherit (sharedHooks) readPrompt timeouts;
   };
 
   teammateIdle = import ./teammate-idle.nix {

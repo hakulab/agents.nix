@@ -80,6 +80,14 @@ check "home-agy" [
         workmuxGroup = hooksWorkmuxCfg.agents.agy.hooks.extraGroups.workmux;
         firstCmd = entries: (builtins.head entries).command;
         agentsMd = hooksWorkmuxCfg.home.file.".gemini/AGENTS.md".text;
+        hooksJson = builtins.fromJSON (
+          builtins.unsafeDiscardStringContext
+            hooksWorkmuxCfg.home.file.".gemini/config/hooks.json".source.value
+        );
+        stopHooks = hooksJson.agents-nix.Stop;
+        completenessHook = lib.findFirst (
+          h: lib.hasSuffix "/agy-completeness" (h.command or "")
+        ) null stopHooks;
       in
       managedCfg.home.file ? ".gemini/config/hooks.json"
       && managedCfg.xdg.dataFile ? "agents-nix/hooks/agy-auto-format"
@@ -87,6 +95,11 @@ check "home-agy" [
       && hooksWorkmuxCfg.home.file ? ".gemini/config/hooks.json"
       && hooksWorkmuxCfg.xdg.dataFile ? "agents-nix/hooks/agy-comment-gate"
       && hooksWorkmuxCfg.xdg.dataFile ? "agents-nix/hooks/agy-completeness"
+      && completenessHook != null
+      && completenessHook.type == "command"
+      && builtins.isInt completenessHook.timeout
+      && !(completenessHook ? hooks)
+      && lib.all (h: !(h ? hooks)) stopHooks
       && lib.hasInfix "workmux register-agent" (firstCmd workmuxGroup.SessionStart)
       && lib.hasInfix "printf '{}'" (firstCmd workmuxGroup.SessionStart)
       && lib.hasInfix "workmux set-window-status working" (firstCmd workmuxGroup.PreInvocation)

@@ -19,7 +19,7 @@
   timeout = timeouts.modelCall + timeouts.modelMargin;
   command = mkNuHook {
     slug = "comment-gate";
-    script = scriptsDir + "/agy/hooks/comment-gate.nu";
+    script = scriptsDir + "/agy/hooks/comment-gate/comment-gate.nu";
     config = {
       inherit commentGateCheck;
     };
