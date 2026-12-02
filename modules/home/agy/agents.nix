@@ -11,10 +11,22 @@
 let
   inherit (import ./models.nix { inherit lib resolved; }) tierFor;
 
+  defaultTools = [
+    "read_file"
+    "edit_file"
+    "write_file"
+    "run_command"
+    "manage_task"
+    "search_web"
+  ];
+
   renderFrontmatter =
     name: agent:
     let
-      settings = removeAttrs agent.agy [
+      settings = {
+        tools = defaultTools;
+      }
+      // removeAttrs agent.agy [
         "name"
         "description"
         "mainAgent"
