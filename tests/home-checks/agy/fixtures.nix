@@ -73,7 +73,7 @@ let
       roles.definitions.researcher.agy = {
         mainAgent = true;
         inheritCustomizations = false;
-        tools = [ "view_file" ];
+        tools = [ "read_file" ];
       };
 
       skills.sources.sample.source = "/fixtures/sample-skill";

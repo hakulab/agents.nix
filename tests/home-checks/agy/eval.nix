@@ -28,6 +28,7 @@ check "home-agy" [
         researcher = managedCfg.home.file."${agyConfigDir}/agents/researcher.md".text;
         reviewer = managedCfg.home.file."${agyConfigDir}/agents/reviewer.md".text;
         defaultResearcher = optedOutCfg.home.file."${agyConfigDir}/agents/researcher.md".text;
+        defaultImplementer = optedOutCfg.home.file."${agyConfigDir}/agents/implementer.md".text;
 
         expectedReviewerFrontmatter = lib.trim ''
           mainAgent: false
@@ -45,12 +46,13 @@ check "home-agy" [
         '';
       in
       lib.hasInfix expectedReviewerFrontmatter reviewer
-      && lib.hasInfix ''tools: ["view_file","search_web","read_url_content"]'' reviewer
+      && lib.hasInfix ''tools: ["read_file","search_web"]'' reviewer
       && lib.hasInfix expectedResearcherFrontmatter researcher
-      && lib.hasInfix ''tools: ["view_file"]'' researcher
+      && lib.hasInfix ''tools: ["read_file"]'' researcher
       && lib.hasInfix managedCfg.agents.resolved.agentRoles.reviewer.prompt reviewer
       && !(managedCfg.home.file ? "${agyConfigDir}/agents/implementer.md")
-      && lib.hasInfix "model: flash\n" defaultResearcher;
+      && lib.hasInfix "model: flash\n" defaultResearcher
+      && lib.hasInfix ''tools: ["read_file","edit_file","write_file","run_command","manage_task","search_web"]'' defaultImplementer;
   }
   {
     name = "agy uses the runtime MCP wrapper, omits disabled servers, and selects native Gemini profiles";
