@@ -46,9 +46,8 @@ let
       excludeDefaultComponents = true;
       inheritMcp = false;
       tools = [
-        "view_file"
+        "read_file"
         "search_web"
-        "read_url_content"
       ];
     };
   };

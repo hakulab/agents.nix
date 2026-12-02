@@ -46,9 +46,9 @@ check "home-agy" [
         '';
       in
       lib.hasInfix expectedReviewerFrontmatter reviewer
-      && lib.hasInfix ''tools: ["view_file","search_web","read_url_content"]'' reviewer
+      && lib.hasInfix ''tools: ["read_file","search_web"]'' reviewer
       && lib.hasInfix expectedResearcherFrontmatter researcher
-      && lib.hasInfix ''tools: ["view_file"]'' researcher
+      && lib.hasInfix ''tools: ["read_file"]'' researcher
       && lib.hasInfix managedCfg.agents.resolved.agentRoles.reviewer.prompt reviewer
       && !(managedCfg.home.file ? "${agyConfigDir}/agents/implementer.md")
       && lib.hasInfix "model: flash\n" defaultResearcher
