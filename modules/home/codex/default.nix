@@ -33,7 +33,10 @@ let
   };
 in
 {
-  imports = [ sharedModule ];
+  imports = [
+    sharedModule
+    ./desktop.nix
+  ];
 
   # ------------------------------------------------------------------------------------------------
   # Options
@@ -112,20 +115,6 @@ in
       description = "Codex plugin enablement table merged into config.toml";
     };
 
-    desktop = {
-      enable = lib.mkOption {
-        type = lib.types.bool;
-        default = pkgs.stdenv.isDarwin;
-        description = "Manage Codex desktop preferences and Chronicle feature flag";
-      };
-
-      settings = lib.mkOption {
-        type = lib.types.attrsOf lib.types.anything;
-        default = { };
-        description = "Overrides recursively merged onto the default Codex desktop settings";
-      };
-    };
-
     keybindings = lib.mkOption {
       type = lib.types.listOf (lib.types.attrsOf lib.types.anything);
       default = lib.optionals pkgs.stdenv.isDarwin [
@@ -174,15 +163,6 @@ in
           lib
           agentsLib
           ;
-      };
-
-      desktopDefaults = import ./desktop.nix {
-        homeDir = config.home.homeDirectory;
-      };
-
-      desktopSettings = lib.optionalAttrs cfg.desktop.enable {
-        desktop = lib.recursiveUpdate desktopDefaults cfg.desktop.settings;
-        features.chronicle = true;
       };
 
       hooks = import ./hooks {
@@ -239,7 +219,7 @@ in
           inherit (cfg) plugins;
         };
 
-      codexSettings = lib.recursiveUpdate (lib.recursiveUpdate baseSettings desktopSettings) cfg.extraSettings;
+      codexSettings = lib.recursiveUpdate (lib.recursiveUpdate baseSettings cfg.desktop.finalSettings) cfg.extraSettings;
 
       activateConfig = dk.writeNuApplication {
         name = "activate-codex-config";
