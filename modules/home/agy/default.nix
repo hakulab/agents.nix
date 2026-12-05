@@ -141,19 +141,20 @@ in
       # --------------------------------------------------------------------------------------------
       # Package wrapper
       # --------------------------------------------------------------------------------------------
-      clipboardPackages = lib.optional pkgs.stdenv.isLinux pkgs.wl-clipboard ++ [ pkgs.xclip ];
-
       agyPackage = agentsLib.wrapPackage {
         inherit pkgs;
         pkg = cfg.package;
         bin = "agy";
         wrapArgs =
           profiles.wrapArgs
-          ++ [
+          ++ lib.optionals pkgs.stdenv.isLinux [
             "--suffix"
             "PATH"
             ":"
-            (lib.makeBinPath clipboardPackages)
+            (lib.makeBinPath [
+              pkgs.wl-clipboard
+              pkgs.xclip
+            ])
           ]
           ++ agentsLib.proxy.mkProxyWrapArgs config.agents.proxy;
       };
