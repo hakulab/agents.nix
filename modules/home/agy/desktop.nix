@@ -28,7 +28,7 @@ in
   # ------------------------------------------------------------------------------------------------
   options.agents.agy.desktop.enable = lib.mkOption {
     type = lib.types.bool;
-    default = pkgs.stdenv.isDarwin;
+    default = pkgs.stdenv.hostPlatform.isDarwin;
     description = "Provision Antigravity Desktop configuration in ~/.gemini/config/config.json";
   };
 

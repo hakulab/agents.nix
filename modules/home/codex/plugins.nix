@@ -7,7 +7,7 @@
   lib,
 }:
 
-lib.optionalAttrs pkgs.stdenv.isDarwin {
+lib.optionalAttrs pkgs.stdenv.hostPlatform.isDarwin {
   "browser@openai-bundled".enabled = true;
   "chrome@openai-bundled".enabled = true;
   "code-review@openai-bundled".enabled = false;

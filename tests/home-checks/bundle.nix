@@ -122,8 +122,7 @@ check "home-default" [
     name = "workmux integrates with Claude Code, OMP, and Antigravity CLI when enabled together";
     ok =
       let
-        hooksSource = combinedCfg.home.file.".gemini/config/hooks.json".source.value;
-        agyHooks = builtins.fromJSON (builtins.unsafeDiscardStringContext hooksSource);
+        agyHooks = combinedCfg.home.file.".gemini/config/hooks.json".source.value;
       in
       combinedCfg.home.file ? ".omp/agent/extensions/workmux-status.ts" && agyHooks ? workmux;
   }

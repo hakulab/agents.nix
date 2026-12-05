@@ -109,7 +109,7 @@ check "home-t3code" [
     name = "t3code configures systemd/launchd, passes --lan, and disables service when headless";
     ok =
       (
-        if pkgs.stdenv.isDarwin then
+        if pkgs.stdenv.hostPlatform.isDarwin then
           defaultCfg.launchd.agents ? t3code-serve
           && lib.elem "--lan" lanCfg.launchd.agents.t3code-serve.config.ProgramArguments
           && !(headlessLanCfg.launchd.agents ? t3code-serve)
