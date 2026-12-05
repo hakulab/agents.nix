@@ -196,7 +196,7 @@ let
     };
 
     gemini = {
-      default = "low";
+      default = "medium";
       flagship = "high";
       standard = "medium";
       mini = "low";
