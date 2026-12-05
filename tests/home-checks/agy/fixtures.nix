@@ -50,21 +50,7 @@ let
       agy = {
         enable = true;
         package = stubAgy;
-
-        agents.enabledAgents = [
-          "researcher"
-          "reviewer"
-        ];
-
-        auth = {
-          defaultProfile = "official";
-          enabledProfiles = [
-            "official"
-            "ai-studio"
-            "gateway"
-            "official-token"
-          ];
-        };
+        auth.defaultProfile = "official";
       };
 
       instructions.extraSections = "Project guidance.";

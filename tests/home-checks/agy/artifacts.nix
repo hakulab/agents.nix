@@ -42,7 +42,7 @@ mkArtifactCheck {
   artifacts = {
     inherit explicitExecutable fixtureKey;
     profileAgy = "${managedCfg.home.profileDirectory}/bin/agy";
-    instructionsPath = "${managedCfg.agents.dataDir}/instructions";
+    instructionsPath = "${managedCfg.xdg.dataHome}/agents-nix/instructions";
     managedAcp = acpConfig managedCfg;
     fallbackAcp = acpConfig fallbackCfg;
     explicitAcp = acpConfig explicitExecutableCfg;

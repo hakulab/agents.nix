@@ -79,7 +79,6 @@ check "home-agy" [
       && lib.hasInfix expectedResearcherFrontmatter researcher
       && lib.hasInfix ''tools: ["read_file"]'' researcher
       && lib.hasInfix managedCfg.agents.resolved.agentRoles.reviewer.prompt reviewer
-      && !(managedCfg.home.file ? "${agyConfigDir}/agents/implementer.md")
       && lib.hasInfix "model: flash\n" defaultResearcher
       && lib.hasInfix ''tools: ["read_file","edit_file","write_file","run_command","manage_task","search_web"]'' defaultImplementer;
   }

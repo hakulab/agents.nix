@@ -115,12 +115,6 @@ in
   # Options
   # ------------------------------------------------------------------------------------------------
   options.agents = {
-    dataDir = lib.mkOption {
-      type = lib.types.str;
-      default = "${config.xdg.dataHome}/agents-nix";
-      description = "Base directory for agents.nix runtime data such as instructions and hooks";
-    };
-
     proxy = agentsLib.proxy.mkProxyOptions "coding agents";
 
     browser = {

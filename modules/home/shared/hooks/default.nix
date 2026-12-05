@@ -61,7 +61,7 @@ let
   # Codex trusts a hook by hashing its event, matcher, and handler, command included. Commands name
   # stable links, which each activation updates, so a rebuild that changes only a script keeps the
   # hook's hash.
-  dataPrefix = lib.removePrefix "${config.xdg.dataHome}/" cfg.dataDir;
+  dataDir = "${config.xdg.dataHome}/agents-nix";
 
   mkHooks =
     {
@@ -145,13 +145,13 @@ let
         let
           hooks = lib.filter (hook: (hook.usesModelCall or false) -> enableModelCall) requested;
           commandHooks = lib.filter (hook: hook.type == "command") hooks;
-          link = hook: "${dataPrefix}/hooks/${lib.unsafeDiscardStringContext (baseNameOf hook.command)}";
+          link = hook: "agents-nix/hooks/${lib.unsafeDiscardStringContext (baseNameOf hook.command)}";
           linked = map (
             hook:
             if hook.type == "command" then
               hook
               // {
-                command = "${cfg.dataDir}/hooks/${lib.unsafeDiscardStringContext (baseNameOf hook.command)}";
+                command = "${dataDir}/hooks/${lib.unsafeDiscardStringContext (baseNameOf hook.command)}";
               }
             else
               hook

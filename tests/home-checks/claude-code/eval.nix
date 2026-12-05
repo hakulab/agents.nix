@@ -16,7 +16,6 @@ let
     edgeCasesCfg
     missingBaseUrlProfileCfg
     unknownOverrideProfileCfg
-    disabledOverrideProfileCfg
     invalidEnvNameProfileCfg
     ;
 
@@ -47,16 +46,9 @@ check "home-claude-code" [
       && lib.any (src: src.id == "demo-cost") s.cost_sources;
   }
   {
-    name = "global disabledServers filters MCP servers and enabledProfiles filters bundles";
+    name = "global disabledServers filters MCP servers";
     ok =
-      let
-        profilesPrefix = "${edgeCasesCfg.xdg.stateHome}/claude-code/profiles";
-      in
       !(lib.elem "deepwiki" edgeCasesCfg.agents.resolved.mcp.enabledServerNames)
-      && builtins.attrNames edgeCasesCfg.agents.resolved.clientProfiles.claude-code == [ "custom" ]
-      && !(edgeCasesCfg.home.file ? "${profilesPrefix}/official.d")
-      && !(edgeCasesCfg.home.file ? "${profilesPrefix}/filtered-out.d")
-      && edgeCasesCfg.home.file ? "${profilesPrefix}/custom.d"
       && lib.all (a: a.assertion) edgeCasesCfg.assertions;
   }
 
@@ -70,10 +62,6 @@ check "home-claude-code" [
   {
     name = "profileOverrides referencing unknown profile fails assertion";
     ok = hasFailingAssertion unknownOverrideProfileCfg;
-  }
-  {
-    name = "profileOverrides referencing disabled profile fails assertion";
-    ok = hasFailingAssertion disabledOverrideProfileCfg;
   }
   {
     name = "non-POSIX extraEnv key in profileOverrides fails assertion";

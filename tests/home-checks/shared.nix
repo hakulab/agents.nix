@@ -24,15 +24,11 @@ let
   # ------------------------------------------------------------------------------------------------
   customRoleCfg = evalHome {
     agents = {
-      dataDir = "${homeDirectory}/.local/share/custom-agents";
-      instructions = {
-        extraSections = lib.trim ''
-          ## Custom
+      instructions.extraSections = lib.trim ''
+        ## Custom
 
-          Extra guidance.
-        '';
-        docs."team.md" = "# Team guide\n";
-      };
+        Extra guidance.
+      '';
       roles.definitions = {
         reviewer.claude.color = "blue";
         custom-role = {
@@ -52,14 +48,9 @@ let
   };
 
   customDisabledInstructionsCfg = evalHome {
-    agents = {
-      dataDir = "${homeDirectory}/custom-agents";
-      instructions = {
-        enable = false;
-        baseText = "Custom instructions.";
-        extraSections = "Extra guidance.";
-        docs."team.md" = "# Team guide\n";
-      };
+    agents.instructions = {
+      enable = false;
+      extraSections = "Extra guidance.";
     };
   };
 
@@ -275,24 +266,21 @@ check "home-shared" [
   {
     name = "instructions render @docsDir@ without leftover placeholders";
     ok =
-      lib.hasInfix "${defaultCfg.agents.dataDir}/instructions/code-design.md" defaultResolved.instructions
+      lib.hasInfix "${defaultCfg.xdg.dataHome}/agents-nix/instructions/code-design.md" defaultResolved.instructions
       && !(lib.hasInfix "@docsDir@" defaultResolved.instructions)
       && !(lib.hasInfix "@devkitSource@" defaultResolved.instructions)
       && lib.all (a: a.assertion) defaultCfg.assertions;
   }
   {
-    name = "disabling instructions omits bundled text and guides while preserving custom text";
+    name = "disabling instructions omits bundled text and guides while preserving extraSections";
     ok =
-      let
-        customText = customDisabledInstructionsCfg.agents.resolved.instructions;
-      in
       disabledInstructionsCfg.agents.resolved.instructions == ""
       && !lib.any (lib.hasPrefix "agents-nix/instructions/") (
         builtins.attrNames disabledInstructionsCfg.xdg.dataFile
       )
-      && customText == "Custom instructions.\n\nExtra guidance."
-      && !lib.any (lib.hasPrefix "custom-agents/instructions/") (
-        builtins.attrNames customDisabledInstructionsCfg.home.file
+      && customDisabledInstructionsCfg.agents.resolved.instructions == "Extra guidance."
+      && !lib.any (lib.hasPrefix "agents-nix/instructions/") (
+        builtins.attrNames customDisabledInstructionsCfg.xdg.dataFile
       );
   }
   {

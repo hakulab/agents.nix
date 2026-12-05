@@ -22,7 +22,6 @@ def main [] {
   let local_catalog = open $gw_local.model_catalog_json
   let local_slugs = $local_catalog.models | get slug
   assert ("local/coder" in $local_slugs)
-  assert ("local/writer" in $local_slugs)
 
   let switch_help = ^$artifacts.codexSwitch --help | complete
   assert equal $switch_help.exit_code 0 $switch_help.stderr

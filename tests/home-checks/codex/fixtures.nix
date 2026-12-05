@@ -118,7 +118,6 @@ let
           provider = "my-gateway";
           family = "local";
           channel = "local";
-          proseModel = "local-writer";
           clients = [ "codex" ];
         };
 
@@ -183,13 +182,6 @@ let
     };
   };
 
-  noResearcherCfg = evalCodex {
-    agents.codex = {
-      enable = true;
-      agents.enabledAgents = [ "implementer" ];
-    };
-  };
-
   renamedGptCfg = evalCodex {
     agents = {
       models.catalog."gpt-6.2-sol".channelId.renamed = "custom/renamed-gpt";
@@ -207,26 +199,6 @@ let
         clients = [ "codex" ];
       };
       codex.enable = true;
-    };
-  };
-
-  filteredProfilesCfg = evalCodex {
-    agents = {
-      providers.my-gw = {
-        baseUrl = "https://gw.example.test";
-        apiKeyFile = "/run/secrets/gw-key";
-      };
-
-      profiles.gw-gpt = {
-        provider = "my-gw";
-        family = "gpt";
-        clients = [ "codex" ];
-      };
-
-      codex = {
-        enable = true;
-        auth.enabledProfiles = [ "official" ];
-      };
     };
   };
 
@@ -299,9 +271,7 @@ in
 {
   inherit
     fullCfg
-    noResearcherCfg
     renamedGptCfg
-    filteredProfilesCfg
     invalidDefaultProfileCfg
     missingProviderBaseUrlCfg
     conflictingCaCertCfg

@@ -19,7 +19,8 @@ let
   selfPackages = self.packages.${pkgs.stdenv.hostPlatform.system};
   esc = lib.escapeShellArg;
 
-  glabBin = lib.getExe p.glabPackage;
+  glabBin = lib.getExe pkgs.glab;
+  mcpServerGitlab = pkgs.mcp-server-gitlab or selfPackages.mcp-server-gitlab;
 
   fallbackBranch = lib.optionalString (p.fallbackTokenFile != null) ''
     elif [[ -f ${esc p.fallbackTokenFile} ]]; then
@@ -34,18 +35,6 @@ in
   options.agents.mcp.presets.gitlab = {
     enable = lib.mkEnableOption "GitLab MCP server preset";
 
-    package = lib.mkOption {
-      type = lib.types.package;
-      default = pkgs.mcp-server-gitlab or selfPackages.mcp-server-gitlab;
-      description = "GitLab MCP server package";
-    };
-
-    glabPackage = lib.mkOption {
-      type = lib.types.package;
-      default = pkgs.glab;
-      description = "GitLab CLI package used to read the active host and token";
-    };
-
     fallbackTokenFile = lib.mkOption {
       type = lib.types.nullOr lib.types.str;
       default = null;
@@ -57,20 +46,6 @@ in
       default = null;
       description = "Fallback GitLab API v4 URL paired with fallbackTokenFile";
     };
-
-    toolsets = lib.mkOption {
-      type = lib.types.listOf lib.types.str;
-      default = [
-        "branches"
-        "issues"
-        "labels"
-        "merge_requests"
-        "pipelines"
-        "projects"
-        "repositories"
-      ];
-      description = "GitLab MCP toolsets enabled by default";
-    };
   };
 
   # ------------------------------------------------------------------------------------------------
@@ -80,8 +55,18 @@ in
     gitlab = {
       displayName = lib.mkDefault agentsLib.mcp.presetDisplayNames.gitlab;
       type = lib.mkDefault "stdio";
-      command = lib.mkDefault [ (lib.getExe p.package) ];
-      envVars.GITLAB_TOOLSETS = lib.mkDefault (lib.concatStringsSep "," p.toolsets);
+      command = lib.mkDefault [ (lib.getExe mcpServerGitlab) ];
+      envVars.GITLAB_TOOLSETS = lib.mkDefault (
+        lib.concatStringsSep "," [
+          "branches"
+          "issues"
+          "labels"
+          "merge_requests"
+          "pipelines"
+          "projects"
+          "repositories"
+        ]
+      );
       setup = lib.mkDefault ''
         if host=$(${esc glabBin} config get host 2>/dev/null) \
           && [[ -n "$host" ]] \
