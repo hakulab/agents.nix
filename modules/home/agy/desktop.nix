@@ -20,4 +20,7 @@
   contextUsageIndicatorEnabled = true;
   enableNotificationsForSpecialEvents = true;
   enableSoundsForSpecialEvents = true;
+  queuedMessageDeliveryStrategy = "MESSAGE_DELIVERY_STRATEGY_NEXT_INVOCATION";
+  remoteControlEnabled = true;
+  useAiCredits = false;
 }

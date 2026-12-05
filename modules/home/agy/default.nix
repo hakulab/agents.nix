@@ -165,7 +165,9 @@ in
             };
           }
         );
-        default = { };
+        default = {
+          swarm.enabled = true;
+        };
         description = "Antigravity Desktop plugin enablement table merged into config.json";
       };
 
