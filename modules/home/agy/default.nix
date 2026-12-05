@@ -22,9 +22,6 @@
 let
   cfg = config.agents.agy;
   inherit (config.agents) providers resolved;
-  configDir = resolved.configDirs.agy;
-  dk = devkit.lib.mkLib pkgs;
-  json = pkgs.formats.json { };
   scriptsDir = repoRoot + "/scripts";
   system = pkgs.stdenv.hostPlatform.system;
 
@@ -51,6 +48,13 @@ in
   imports = [
     sharedModule
     statusline.homeManagerModules.default
+    (import ./desktop.nix {
+      inherit
+        devkit
+        nuModules
+        scriptsDir
+        ;
+    })
   ];
 
   # ------------------------------------------------------------------------------------------------
@@ -120,6 +124,25 @@ in
       };
     };
 
+    agents = {
+      enabledAgents = resolved.agentRoleOptions.mkEnabledAgentsOption {
+        description = "Custom agents to enable for Antigravity CLI";
+      };
+    };
+
+    mcp = agentsLib.mcp.mkMcpOptions {
+      default = resolved.mcp.serverNames;
+      description = "Antigravity CLI MCP servers";
+    };
+
+    statusline = {
+      enable = lib.mkOption {
+        type = lib.types.bool;
+        default = true;
+        description = "Enable statusline integration";
+      };
+    };
+
     extraInstructions = lib.mkOption {
       type = lib.types.lines;
       default = "";
@@ -132,58 +155,10 @@ in
       description = "Extra settings recursively merged into the managed Antigravity CLI settings";
     };
 
-    agents = {
-      enabledAgents = resolved.agentRoleOptions.mkEnabledAgentsOption {
-        description = "Custom agents to enable for Antigravity CLI";
-      };
-    };
-
-    mcp = agentsLib.mcp.mkMcpOptions {
-      default = resolved.mcp.serverNames;
-      description = "Antigravity CLI MCP servers";
-    };
-
-    desktop = {
-      enable = lib.mkOption {
-        type = lib.types.bool;
-        default = pkgs.stdenv.isDarwin;
-        description = "Provision Antigravity Desktop configuration in ~/.gemini/config/config.json";
-      };
-
-      userSettings = lib.mkOption {
-        type = lib.types.attrsOf lib.types.anything;
-        default = { };
-        description = "Overrides recursively merged onto default Antigravity Desktop userSettings";
-      };
-
-      plugins = lib.mkOption {
-        type = lib.types.attrsOf (
-          lib.types.submodule {
-            options.enabled = lib.mkOption {
-              type = lib.types.bool;
-              description = "Whether this Antigravity Desktop plugin is enabled";
-            };
-          }
-        );
-        default = {
-          swarm.enabled = true;
-        };
-        description = "Antigravity Desktop plugin enablement table merged into config.json";
-      };
-
-      extraConfig = lib.mkOption {
-        type = lib.types.attrsOf lib.types.anything;
-        default = { };
-        description = "Additional top-level fields recursively merged into config.json";
-      };
-    };
-
-    statusline = {
-      enable = lib.mkOption {
-        type = lib.types.bool;
-        default = true;
-        description = "Enable statusline integration";
-      };
+    permissionSettings = lib.mkOption {
+      type = lib.types.attrsOf lib.types.anything;
+      internal = true;
+      readOnly = true;
     };
   };
 
@@ -201,6 +176,9 @@ in
   # ------------------------------------------------------------------------------------------------
   config =
     let
+      # --------------------------------------------------------------------------------------------
+      # Submodule assembly
+      # --------------------------------------------------------------------------------------------
       enabledServers = resolved.mcp.computeEnabledServers cfg.mcp;
 
       permissionSettings = import ./permissions.nix {
@@ -249,6 +227,9 @@ in
 
       defaultStatuslineModels = agentsLib.models.statuslineModels resolved.modelCatalog;
 
+      # --------------------------------------------------------------------------------------------
+      # Package wrapper
+      # --------------------------------------------------------------------------------------------
       clipboardPackages = lib.optional pkgs.stdenv.isLinux pkgs.wl-clipboard ++ [ pkgs.xclip ];
 
       agyPackage = agentsLib.wrapPackage {
@@ -265,32 +246,6 @@ in
           ]
           ++ agentsLib.proxy.mkProxyWrapArgs config.agents.proxy;
       };
-
-      desktopDefaults = import ./desktop.nix {
-        inherit permissionSettings;
-      };
-
-      desktopUserSettings = lib.recursiveUpdate desktopDefaults cfg.desktop.userSettings;
-
-      desktopConfig = lib.recursiveUpdate (
-        {
-          userSettings = desktopUserSettings;
-        }
-        // lib.optionalAttrs (cfg.desktop.plugins != { }) {
-          inherit (cfg.desktop) plugins;
-        }
-      ) cfg.desktop.extraConfig;
-
-      activateConfig = dk.writeNuApplication {
-        name = "activate-agy-config";
-        text = builtins.readFile (scriptsDir + "/agy/activate-config.nu");
-        runtimeInputs = [ pkgs.coreutils ];
-        libDirs = [ nuModules ];
-        flags.config = json.generate "activate-agy-config.json" {
-          inherit configDir;
-          config = desktopConfig;
-        };
-      };
     in
     lib.mkIf cfg.enable (
       lib.mkMerge [
@@ -298,7 +253,10 @@ in
 
         {
           agents = {
-            agy.mcp.disabledServers = resolved.mcp.disabledServers;
+            agy = {
+              mcp.disabledServers = resolved.mcp.disabledServers;
+              inherit permissionSettings;
+            };
             skills.targets.agy = lib.mkDefault true;
           };
 
@@ -316,15 +274,7 @@ in
             };
           };
 
-          home = {
-            file = agents.homeFiles // hooks.homeFiles;
-
-            activation = lib.mkIf cfg.desktop.enable {
-              agyMutableConfig = lib.hm.dag.entryAfter [ "writeBoundary" ] ''
-                run ${lib.getExe activateConfig}
-              '';
-            };
-          };
+          home.file = agents.homeFiles // hooks.homeFiles;
 
           xdg.dataFile = hooks.dataFiles;
         }
