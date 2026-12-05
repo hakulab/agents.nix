@@ -9,7 +9,7 @@
 
 let
   inherit (harness) homeDirectory mkArtifactCheck;
-  inherit (fixtures) fullCfg minimalHooksAndNoStatuslineCfg edgeCasesCfg;
+  inherit (fixtures) fullCfg edgeCasesCfg;
 
   settingsFile = cfg: cfg.home.file.".claude/settings.json".source;
   profileDir = cfg: name: cfg.home.file."${cfg.xdg.stateHome}/claude-code/profiles/${name}.d".source;
@@ -21,7 +21,6 @@ mkArtifactCheck {
 
   artifacts = {
     settings = settingsFile fullCfg;
-    minimalSettings = settingsFile minimalHooksAndNoStatuslineCfg;
     wrapper = "${fullCfg.programs.claude-code.package}/bin/claude";
     profiles = {
       gateway = profileDir fullCfg "gw-claude";

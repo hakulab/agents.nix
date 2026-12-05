@@ -225,8 +225,6 @@ let
         channels = [ "beta" ];
         extraHeaders."x-env" = "test";
       };
-
-      hooks.timeouts.modelMargin = 15;
     };
   };
 
@@ -427,7 +425,7 @@ check "home-shared" [
           "beta"
         ]
       && inherited.baseUrl == "https://override.example.test"
-      && enabledHooksFactory.hooks.commentGate.timeout == 105
+      && enabledHooksFactory.hooks.commentGate.timeout == 100
       && lib.all (a: a.assertion) enabledModelCallCfg.assertions
       && lib.all (a: a.assertion) inheritedProviderCfg.assertions;
   }

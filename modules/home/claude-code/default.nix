@@ -74,64 +74,6 @@ in
       };
     };
 
-    hooks = {
-      autoFormat = {
-        enable = lib.mkOption {
-          type = lib.types.bool;
-          default = true;
-          description = "Enable the PostToolUse auto-format hook";
-        };
-      };
-
-      commentGate = {
-        enable = lib.mkOption {
-          type = lib.types.bool;
-          default = true;
-          description = "Enable the PostToolUse comment-gate hook when modelCall is enabled";
-        };
-      };
-
-      completeness = {
-        enable = lib.mkOption {
-          type = lib.types.bool;
-          default = true;
-          description = "Enable the Stop completeness prompt hook";
-        };
-      };
-
-      autoDream = {
-        enable = lib.mkOption {
-          type = lib.types.bool;
-          default = true;
-          description = "Enable the SessionStart auto-dream memory consolidation hook";
-        };
-      };
-
-      teammateIdle = {
-        enable = lib.mkOption {
-          type = lib.types.bool;
-          default = true;
-          description = "Enable the TeammateIdle nudge hook";
-        };
-      };
-
-      worktree = {
-        enable = lib.mkOption {
-          type = lib.types.bool;
-          default = true;
-          description = "Enable WorktreeCreate and WorktreeRemove Workmux hooks";
-        };
-      };
-
-      notify = {
-        enable = lib.mkOption {
-          type = lib.types.bool;
-          default = true;
-          description = "Enable desktop notifications for Stop and AskUserQuestion hooks";
-        };
-      };
-    };
-
     plugins = {
       lspPlugins = lib.mkOption {
         type = lib.types.bool;
@@ -141,12 +83,6 @@ in
     };
 
     statusline = {
-      enable = lib.mkOption {
-        type = lib.types.bool;
-        default = true;
-        description = "Enable statusline integration";
-      };
-
       package = lib.mkOption {
         type = lib.types.package;
         default = statusline.packages.${system}.statusline;
@@ -154,35 +90,11 @@ in
         description = "Package providing the statusline binary";
       };
 
-      models = lib.mkOption {
-        type = lib.types.attrsOf lib.types.str;
-        default = { };
-        description = "Additional model ID to display name mappings merged onto catalog defaults";
-      };
-
       costSources = lib.mkOption {
         type = lib.types.listOf (lib.types.attrsOf lib.types.anything);
         default = [ ];
         description = "External cost source entries written to statusline settings";
       };
-
-      extraSettings = lib.mkOption {
-        type = lib.types.attrsOf lib.types.anything;
-        default = { };
-        description = "Extra settings recursively merged into programs.statusline.settings";
-      };
-    };
-
-    extraInstructions = lib.mkOption {
-      type = lib.types.lines;
-      default = "";
-      description = "Additional Markdown instructions appended to ~/.claude/CLAUDE.md";
-    };
-
-    extraSettings = lib.mkOption {
-      type = lib.types.attrsOf lib.types.anything;
-      default = { };
-      description = "Extra settings recursively merged into ~/.claude/settings.json";
     };
   };
 
@@ -214,7 +126,6 @@ in
           resolved
           scriptsDir
           ;
-        hooksCfg = cfg.hooks;
         workmuxPackage = config.agents.workmux.package or llm-agents.packages.${system}.workmux;
       };
 
@@ -266,8 +177,6 @@ in
       settingsJson = json.generate "claude-code-settings.json" (
         import ./settings.nix {
           inherit
-            lib
-            cfg
             resolved
             hooks
             permissionSettings
@@ -291,7 +200,6 @@ in
       claudeMdText = agentsLib.prompts.joinSections [
         resolved.instructions
         (builtins.readFile (assetsDir + "/instructions/claude-code.md"))
-        cfg.extraInstructions
       ];
     in
     lib.mkMerge [
@@ -307,7 +215,7 @@ in
             package = claudeCodeBin;
           };
 
-          statusline = lib.mkIf cfg.statusline.enable statuslineProgram;
+          statusline = statuslineProgram;
         };
 
         # ------------------------------------------------------------------------------------------

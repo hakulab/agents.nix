@@ -71,15 +71,14 @@ let
       agentsLib.proxy.nodeProxyScript
     ];
 
-  envVars =
-    lib.optionalAttrs cfg.telemetryOptOut {
-      T3CODE_OTEL_SDK_DISABLED = "true";
-      T3CODE_POSTHOG_HOST = "http://127.0.0.1:0";
-      T3CODE_TELEMETRY_ENABLED = "false";
-    }
-    // lib.optionalAttrs (cfg.caCertFile != null) {
-      NODE_EXTRA_CA_CERTS = cfg.caCertFile;
-    };
+  envVars = {
+    T3CODE_OTEL_SDK_DISABLED = "true";
+    T3CODE_POSTHOG_HOST = "http://127.0.0.1:0";
+    T3CODE_TELEMETRY_ENABLED = "false";
+  }
+  // lib.optionalAttrs (defaultCaCertFile != null) {
+    NODE_EXTRA_CA_CERTS = defaultCaCertFile;
+  };
 
   t3CliPkg = agentsLib.wrapPackage {
     inherit pkgs;
@@ -145,9 +144,6 @@ let
     };
   };
 
-  mergedSettings = lib.recursiveUpdate defaultSettings cfg.settings;
-  mergedProviderInstances = lib.recursiveUpdate defaultProviderInstances cfg.providerInstances;
-
   activateConfig = dk.writeNuApplication {
     name = "activate-t3code-config";
     text = builtins.readFile (repoRoot + "/scripts/t3code/activate-config.nu");
@@ -155,8 +151,8 @@ let
     libDirs = [ nuModules ];
     flags.config = json.generate "activate-t3code-config.json" {
       inherit baseDir;
-      providerInstances = mergedProviderInstances;
-      defaults = mergedSettings;
+      providerInstances = defaultProviderInstances;
+      defaults = defaultSettings;
     };
   };
 
@@ -197,38 +193,7 @@ in
 
     lan = lib.mkEnableOption "serving the LAN and tailnet (defaults to loopback only)";
 
-    caCertFile = lib.mkOption {
-      type = lib.types.nullOr lib.types.str;
-      default = defaultCaCertFile;
-      defaultText = lib.literalMD "unique non-null `agents.providers.<name>.caCertFile`, or `null`";
-      description = "Path to an extra CA certificate bundle exported as NODE_EXTRA_CA_CERTS, defaulting to the unique provider caCertFile when one exists";
-    };
-
-    telemetryOptOut = lib.mkOption {
-      type = lib.types.bool;
-      default = true;
-      description = "Disable T3 Code OpenTelemetry and PostHog telemetry";
-    };
-
-    settings = lib.mkOption {
-      type = lib.types.attrsOf json.type;
-      default = { };
-      description = "Managed default settings recursively merged onto built-in defaults for T3 Code userdata/settings.json";
-    };
-
-    providerInstances = lib.mkOption {
-      type = lib.types.attrsOf json.type;
-      default = { };
-      description = "Provider instances recursively merged onto built-in defaults for T3 Code userdata/settings.json";
-    };
-
     service = {
-      enable = lib.mkOption {
-        type = lib.types.bool;
-        default = !cfg.headless;
-        description = "Run t3 serve as a user background service (systemd on Linux, launchd on macOS)";
-      };
-
       launchdLabel = lib.mkOption {
         type = lib.types.str;
         default = "org.agents-nix.t3code";

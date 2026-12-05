@@ -61,14 +61,6 @@ in
     };
 
     extensions = {
-      fileFormatter = {
-        enable = lib.mkOption {
-          type = lib.types.bool;
-          default = true;
-          description = "Install the file-formatter OMP extension";
-        };
-      };
-
       telegram = {
         enable = lib.mkEnableOption "omp-telegram extension";
 
@@ -91,18 +83,6 @@ in
       type = lib.types.attrsOf lib.types.str;
       default = { };
       description = "Extra environment variables loaded from runtime file paths when launching omp";
-    };
-
-    watchdogText = lib.mkOption {
-      type = lib.types.lines;
-      default = builtins.readFile (repoRoot + "/assets/instructions/omp-watchdog.md");
-      description = "Contents of ~/.omp/agent/WATCHDOG.md";
-    };
-
-    extraSettings = lib.mkOption {
-      type = lib.types.attrsOf lib.types.anything;
-      default = { };
-      description = "Extra OMP settings recursively merged into omp-settings.yml";
     };
   };
 
@@ -135,13 +115,7 @@ in
         selectedServers = resolved.mcp.enabledServerNames;
       };
 
-      baseSettings = import ./settings.nix {
-        inherit resolved;
-      };
-
-      settingsConfigFile = yaml.generate "omp-settings.yml" (
-        lib.recursiveUpdate baseSettings cfg.extraSettings
-      );
+      settingsConfigFile = yaml.generate "omp-settings.yml" (import ./settings.nix { inherit resolved; });
 
       permissionConfigFile = yaml.generate "omp-permissions.yml" (import ./permissions.nix);
 
@@ -199,10 +173,13 @@ in
 
           file = {
             ".omp/agent/AGENTS.md".text = instructions;
-            ".omp/agent/WATCHDOG.md".text = cfg.watchdogText;
+
+            ".omp/agent/WATCHDOG.md".text = builtins.readFile (
+              repoRoot + "/assets/instructions/omp-watchdog.md"
+            );
+
             ".omp/agent/mcp.json".source = json.generate "omp-mcp.json" { mcpServers = mcp.serversConfig; };
-          }
-          // lib.optionalAttrs cfg.extensions.fileFormatter.enable {
+
             ".omp/agent/extensions/file-formatter.ts".source =
               pkgs.replaceVars (repoRoot + "/scripts/omp/file-formatter.ts")
                 {

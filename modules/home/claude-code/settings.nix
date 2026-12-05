@@ -3,8 +3,6 @@
 # ==================================================================================================
 
 {
-  lib,
-  cfg,
   resolved,
   hooks,
   permissionSettings,
@@ -12,94 +10,91 @@
   profileSettings,
 }:
 
-let
-  baseSettings = {
-    hooks = hooks.events;
-    inherit (plugins) enabledPlugins extraKnownMarketplaces;
-  }
-  // permissionSettings
-  // profileSettings
-  // {
-    # ----------------------------------------------------------------------------------------------
-    # Project
-    # ----------------------------------------------------------------------------------------------
-    plansDirectory = "./${resolved.preferences.plansDir}";
+{
+  hooks = hooks.events;
+  inherit (plugins) enabledPlugins extraKnownMarketplaces;
+}
+// permissionSettings
+// profileSettings
+// {
+  # ------------------------------------------------------------------------------------------------
+  # Project
+  # ------------------------------------------------------------------------------------------------
+  plansDirectory = "./${resolved.preferences.plansDir}";
 
-    includeGitInstructions = false;
-    attribution = {
-      commit = "";
-      pr = "";
-    };
+  includeGitInstructions = false;
 
-    # ----------------------------------------------------------------------------------------------
-    # Skills
-    # ----------------------------------------------------------------------------------------------
-    skillOverrides = {
-      code-review = "off";
-      security-review = "off";
-      simplify = "off";
-    };
-
-    # ----------------------------------------------------------------------------------------------
-    # Interface
-    # ----------------------------------------------------------------------------------------------
-    theme = "dark";
-    tui = "fullscreen";
-
-    showThinkingSummaries = true;
-
-    wheelScrollAccelerationEnabled = false;
-
-    # ----------------------------------------------------------------------------------------------
-    # Interaction
-    # ----------------------------------------------------------------------------------------------
-    askUserQuestionTimeout =
-      {
-        "60" = "60s";
-        "300" = "5m";
-        "600" = "10m";
-      }
-      .${toString resolved.preferences.askTimeout};
-
-    # ----------------------------------------------------------------------------------------------
-    # Sessions
-    # ----------------------------------------------------------------------------------------------
-    # Claude Code v2.1.89+ rejects 0 (minimum 1), so 99999 disables automatic deletion.
-    cleanupPeriodDays = 99999;
-
-    crossSessionInbound = "accept";
-    teammateMode = "in-process";
-
-    awaySummaryEnabled = false;
-
-    # ----------------------------------------------------------------------------------------------
-    # Environment
-    # ----------------------------------------------------------------------------------------------
-    env = {
-      API_FORCE_IDLE_TIMEOUT = "0";
-      API_TIMEOUT_MS = "1800000";
-      MCP_TIMEOUT = toString (resolved.mcp.timeouts.startup * 1000);
-      ENABLE_PROMPT_CACHING_1H = "1";
-
-      CLAUDE_CODE_ENABLE_AUTO_MODE = "1";
-      CLAUDE_CODE_ENABLE_TODO_TOOLS = "1";
-      CLAUDE_CODE_EXPERIMENTAL_AGENT_TEAMS = "1";
-      # Also stops the subagent progress summaries, which fork the subagent's context.
-      CLAUDE_CODE_FORK_SUBAGENT = "0";
-      CLAUDE_CODE_STOP_HOOK_BLOCK_CAP = "3";
-      ENABLE_CLAUDEAI_MCP_SERVERS = "0";
-
-      CLAUDE_CODE_DISABLE_NONESSENTIAL_TRAFFIC = "1";
-      DISABLE_INSTALLATION_CHECKS = "1";
-      FORCE_AUTOUPDATE_PLUGINS = "1";
-      CLAUDE_CODE_SCROLL_SPEED = "1";
-    };
-  }
-  // lib.optionalAttrs cfg.statusline.enable {
-    statusLine = {
-      type = "command";
-      command = "statusline";
-    };
+  attribution = {
+    commit = "";
+    pr = "";
   };
-in
-lib.recursiveUpdate baseSettings cfg.extraSettings
+
+  # ------------------------------------------------------------------------------------------------
+  # Skills
+  # ------------------------------------------------------------------------------------------------
+  skillOverrides = {
+    code-review = "off";
+    security-review = "off";
+    simplify = "off";
+  };
+
+  # ------------------------------------------------------------------------------------------------
+  # Interface
+  # ------------------------------------------------------------------------------------------------
+  theme = "dark";
+  tui = "fullscreen";
+
+  showThinkingSummaries = true;
+
+  wheelScrollAccelerationEnabled = false;
+
+  # ------------------------------------------------------------------------------------------------
+  # Interaction
+  # ------------------------------------------------------------------------------------------------
+  askUserQuestionTimeout =
+    {
+      "60" = "60s";
+      "300" = "5m";
+      "600" = "10m";
+    }
+    .${toString resolved.preferences.askTimeout};
+
+  # ------------------------------------------------------------------------------------------------
+  # Sessions
+  # ------------------------------------------------------------------------------------------------
+  # Claude Code v2.1.89+ rejects 0 (minimum 1), so 99999 disables automatic deletion.
+  cleanupPeriodDays = 99999;
+
+  crossSessionInbound = "accept";
+  teammateMode = "in-process";
+
+  awaySummaryEnabled = false;
+
+  # ------------------------------------------------------------------------------------------------
+  # Environment
+  # ------------------------------------------------------------------------------------------------
+  env = {
+    API_FORCE_IDLE_TIMEOUT = "0";
+    API_TIMEOUT_MS = "1800000";
+    MCP_TIMEOUT = toString (resolved.mcp.timeouts.startup * 1000);
+    ENABLE_PROMPT_CACHING_1H = "1";
+
+    CLAUDE_CODE_ENABLE_AUTO_MODE = "1";
+    CLAUDE_CODE_ENABLE_TODO_TOOLS = "1";
+    CLAUDE_CODE_EXPERIMENTAL_AGENT_TEAMS = "1";
+    # Also stops the subagent progress summaries, which fork the subagent's context.
+    CLAUDE_CODE_FORK_SUBAGENT = "0";
+    CLAUDE_CODE_STOP_HOOK_BLOCK_CAP = "3";
+    ENABLE_CLAUDEAI_MCP_SERVERS = "0";
+
+    CLAUDE_CODE_DISABLE_NONESSENTIAL_TRAFFIC = "1";
+    DISABLE_INSTALLATION_CHECKS = "1";
+    FORCE_AUTOUPDATE_PLUGINS = "1";
+    CLAUDE_CODE_SCROLL_SPEED = "1";
+  };
+
+  statusLine = {
+    type = "command";
+    command = "statusline";
+  };
+}

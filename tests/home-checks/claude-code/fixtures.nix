@@ -3,7 +3,6 @@
 # ==================================================================================================
 
 {
-  lib,
   harness,
   homeManagerModules,
 }:
@@ -155,52 +154,16 @@ let
 
             statusline = {
               package = stubStatusline;
-              models.custom-model = "Custom Model";
               costSources = [
                 {
                   id = "demo-cost";
                   source.type = "http";
                 }
               ];
-              extraSettings = {
-                refresh_interval = 30;
-                models.extra-model = "Extra Model";
-              };
-            };
-
-            extraInstructions = lib.trim ''
-              ## Local Notes
-
-              Follow repository conventions.
-            '';
-            extraSettings = {
-              theme = "light";
-              env.CUSTOM_CLAUDE_ENV = "yes";
             };
           };
         };
       };
-
-  minimalHooksAndNoStatuslineCfg = evalHomeWith [ homeManagerModules.claude-code ] {
-    agents.claude-code = {
-      enable = true;
-      package = stubClaude;
-      hooks = {
-        autoDream.enable = false;
-        autoFormat.enable = false;
-        commentGate.enable = false;
-        completeness.enable = false;
-        notify.enable = false;
-        teammateIdle.enable = false;
-        worktree.enable = false;
-      };
-
-      statusline = {
-        enable = false;
-        package = stubStatusline;
-      };
-    };
-  };
 
   edgeCasesCfg =
     evalHomeWith
@@ -322,7 +285,6 @@ in
 {
   inherit
     fullCfg
-    minimalHooksAndNoStatuslineCfg
     edgeCasesCfg
     missingBaseUrlProfileCfg
     unknownOverrideProfileCfg

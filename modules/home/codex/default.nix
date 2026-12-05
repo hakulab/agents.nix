@@ -71,26 +71,6 @@ in
       };
     };
 
-    hooks = {
-      autoFormat.enable = lib.mkOption {
-        type = lib.types.bool;
-        default = true;
-        description = "Enable the post-edit auto-format hook";
-      };
-
-      commentGate.enable = lib.mkOption {
-        type = lib.types.bool;
-        default = true;
-        description = "Enable the comment-gate hook when agents.modelCall is enabled";
-      };
-
-      compactContext.enable = lib.mkOption {
-        type = lib.types.bool;
-        default = true;
-        description = "Enable the SessionStart hook that restores file context after compaction";
-      };
-    };
-
     keybindings = lib.mkOption {
       type = lib.types.listOf (lib.types.attrsOf lib.types.anything);
       default = lib.optionals pkgs.stdenv.isDarwin [
@@ -100,12 +80,6 @@ in
         }
       ];
       description = "Codex desktop keybindings merged into keybindings.json";
-    };
-
-    extraSettings = lib.mkOption {
-      type = lib.types.attrsOf lib.types.anything;
-      default = { };
-      description = "Extra settings recursively merged into Codex config.toml";
     };
 
     finalSettings = lib.mkOption {
@@ -143,7 +117,6 @@ in
 
       hooks = import ./hooks {
         inherit lib resolved scriptsDir;
-        hooksCfg = cfg.hooks;
         workmuxEnabled = config.agents.workmux.enable or false;
       };
 
@@ -196,7 +169,7 @@ in
           plugins = defaultPlugins;
         };
 
-      codexSettings = lib.recursiveUpdate (lib.recursiveUpdate baseSettings cfg.desktop.finalSettings) cfg.extraSettings;
+      codexSettings = lib.recursiveUpdate baseSettings cfg.desktop.finalSettings;
 
       activateConfig = dk.writeNuApplication {
         name = "activate-codex-config";

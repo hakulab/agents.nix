@@ -70,7 +70,6 @@ def main [] {
   let official_launch = take-settings $official 5
   let settings = $official_launch.settings
   assert equal $settings.modelProvider ""
-  assert equal $settings.customSetting "enabled"
   assert equal $settings.agentMode "auto"
   assert equal $settings.allowNonWorkspaceAccess true
   assert equal $settings.altScreenMode "always"
@@ -143,7 +142,6 @@ def main [] {
     | str trim --char "'"
   )
   assert ($opted_out_settings_path | str ends-with "agy-settings-official.json")
-  assert ("statusLine" not-in (open $opted_out_settings_path))
 
   # ------------------------------------------------------------------------------------------------
   # Missing API key

@@ -10,18 +10,14 @@
 }:
 
 let
-  defaultModels = agentsLib.models.statuslineModels resolved.modelCatalog;
+  models = agentsLib.models.statuslineModels resolved.modelCatalog;
 
-  models = defaultModels // statuslineCfg.models;
-
-  baseSettings = {
+  settings = {
     inherit models;
   }
   // lib.optionalAttrs (statuslineCfg.costSources != [ ]) {
     cost_sources = statuslineCfg.costSources;
   };
-
-  settings = lib.recursiveUpdate baseSettings statuslineCfg.extraSettings;
 in
 {
   enable = true;

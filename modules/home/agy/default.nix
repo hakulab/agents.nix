@@ -72,76 +72,10 @@ in
 
     auth = agentsLib.profiles.mkOptions { };
 
-    hooks = {
-      autoFormat = {
-        enable = lib.mkOption {
-          type = lib.types.bool;
-          default = true;
-          description = "Enable the PostToolUse auto-format hook";
-        };
-      };
-
-      commentGate = {
-        enable = lib.mkOption {
-          type = lib.types.bool;
-          default = true;
-          description = "Enable the PreToolUse comment-gate hook when modelCall is enabled";
-        };
-      };
-
-      completeness = {
-        enable = lib.mkOption {
-          type = lib.types.bool;
-          default = true;
-          description = "Enable the Stop completeness hook when modelCall is enabled";
-        };
-
-        model = lib.mkOption {
-          type = lib.types.nullOr lib.types.str;
-          default = null;
-          description = "Override model ID used by the completeness hook";
-        };
-      };
-
-      notify = {
-        enable = lib.mkOption {
-          type = lib.types.bool;
-          default = true;
-          description = "Enable desktop notifications for Stop hooks";
-        };
-      };
-
-      extraEvents = lib.mkOption {
-        type = lib.types.attrsOf (lib.types.listOf (lib.types.attrsOf lib.types.anything));
-        default = { };
-        description = "Additional hook event handlers merged into the managed Antigravity CLI hook group";
-      };
-    };
-
     agents = {
       enabledAgents = resolved.agentRoleOptions.mkEnabledAgentsOption {
         description = "Custom agents to enable for Antigravity CLI";
       };
-    };
-
-    statusline = {
-      enable = lib.mkOption {
-        type = lib.types.bool;
-        default = true;
-        description = "Enable statusline integration";
-      };
-    };
-
-    extraInstructions = lib.mkOption {
-      type = lib.types.lines;
-      default = "";
-      description = "Additional Markdown instructions appended to ~/.gemini/AGENTS.md";
-    };
-
-    extraSettings = lib.mkOption {
-      type = lib.types.attrsOf lib.types.anything;
-      default = { };
-      description = "Extra settings recursively merged into the managed Antigravity CLI settings";
     };
 
     permissionSettings = lib.mkOption {
@@ -202,14 +136,8 @@ in
           resolved
           scriptsDir
           ;
-        hooksCfg = cfg.hooks;
         workmuxEnabled = config.agents.workmux.enable or false;
       };
-
-      combinedInstructions = agentsLib.prompts.joinSections [
-        resolved.instructions
-        cfg.extraInstructions
-      ];
 
       mcp = import ./mcp.nix {
         inherit lib resolved enabledServers;
@@ -249,10 +177,10 @@ in
               enable = true;
               package = agyPackage;
               mcpServers = mcp.serversConfig;
-              context.AGENTS = lib.mkIf (combinedInstructions != "") combinedInstructions;
+              context.AGENTS = lib.mkIf (resolved.instructions != "") resolved.instructions;
             };
 
-            statusline = lib.mkIf cfg.statusline.enable {
+            statusline = {
               enable = lib.mkDefault true;
               settings.models = lib.mapAttrs (_: lib.mkDefault) defaultStatuslineModels;
             };

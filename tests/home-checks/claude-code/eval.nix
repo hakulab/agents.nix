@@ -13,7 +13,6 @@ let
 
   inherit (fixtures)
     fullCfg
-    minimalHooksAndNoStatuslineCfg
     edgeCasesCfg
     missingBaseUrlProfileCfg
     unknownOverrideProfileCfg
@@ -28,29 +27,24 @@ check "home-claude-code" [
   # Instructions, statusline, and profile filtering
   # ------------------------------------------------------------------------------------------------
   {
-    name = "CLAUDE.md includes shared instructions, Claude Code addendum, and extraInstructions";
+    name = "CLAUDE.md includes shared instructions and Claude Code addendum";
     ok =
       let
         text = fullCfg.home.file.".claude/CLAUDE.md".text;
       in
       lib.hasInfix fullCfg.agents.resolved.instructions text
       && lib.hasInfix "## Claude Code" text
-      && lib.hasInfix "## Local Notes" text
-      && lib.all (a: a.assertion) fullCfg.assertions
-      && lib.all (a: a.assertion) minimalHooksAndNoStatuslineCfg.assertions;
+      && lib.all (a: a.assertion) fullCfg.assertions;
   }
   {
-    name = "statusline populates catalog models, channelIds, custom models, costSources, and extraSettings";
+    name = "statusline populates catalog models, channelIds, and costSources";
     ok =
       let
         s = fullCfg.programs.statusline.settings;
       in
       s.models.claude-opus-5-5 == "Claude Opus 5.5"
       && s.models."gw/claude-opus-5-5" == "Claude Opus 5.5"
-      && s.models.custom-model == "Custom Model"
-      && s.models.extra-model == "Extra Model"
-      && lib.any (src: src.id == "demo-cost") s.cost_sources
-      && s.refresh_interval == 30;
+      && lib.any (src: src.id == "demo-cost") s.cost_sources;
   }
   {
     name = "global disabledServers filters MCP servers and enabledProfiles filters bundles";
