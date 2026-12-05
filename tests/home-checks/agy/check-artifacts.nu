@@ -39,7 +39,7 @@ def main [] {
   assert equal $fallback.exit_code 0 $fallback.stderr
   assert equal ($fallback.stdout | split row "\n" | skip 5) [
     "--model"
-    "gemini-4-neon-low"
+    "gemini-4-neon-medium"
     "acp"
     ""
   ]
