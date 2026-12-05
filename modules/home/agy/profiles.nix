@@ -33,6 +33,9 @@ let
 
   baseSettings =
     permissionSettings
+    // {
+      altScreenMode = "always";
+    }
     // lib.optionalAttrs statusline.enable {
       statusLine = {
         type = "command";

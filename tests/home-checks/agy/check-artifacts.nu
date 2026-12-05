@@ -72,6 +72,7 @@ def main [] {
   assert equal $settings.modelProvider ""
   assert equal $settings.customSetting "enabled"
   assert equal $settings.agentMode "auto"
+  assert equal $settings.altScreenMode "always"
   assert equal $settings.enableTerminalSandbox true
   assert equal $settings.toolPermission "proceed-in-sandbox"
   assert equal $settings.statusLine {
