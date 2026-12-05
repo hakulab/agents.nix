@@ -88,12 +88,6 @@ in
       description = "Manage Codex desktop preferences and Chronicle feature flag";
     };
 
-    settings = lib.mkOption {
-      type = lib.types.attrsOf lib.types.anything;
-      default = { };
-      description = "Overrides recursively merged onto the default Codex desktop settings";
-    };
-
     finalSettings = lib.mkOption {
       type = lib.types.attrsOf lib.types.anything;
       internal = true;
@@ -105,7 +99,7 @@ in
   # Config
   # ------------------------------------------------------------------------------------------------
   config.agents.codex.desktop.finalSettings = lib.optionalAttrs cfg.enable {
-    desktop = lib.recursiveUpdate defaults cfg.settings;
+    desktop = defaults;
     features.chronicle = true;
   };
 }

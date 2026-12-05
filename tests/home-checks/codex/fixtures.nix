@@ -203,6 +203,23 @@ let
   };
 
   # ------------------------------------------------------------------------------------------------
+  # Desktop settings
+  # ------------------------------------------------------------------------------------------------
+  desktopEnabledCfg = evalCodex {
+    agents.codex = {
+      enable = true;
+      desktop.enable = true;
+    };
+  };
+
+  desktopDisabledCfg = evalCodex {
+    agents.codex = {
+      enable = true;
+      desktop.enable = false;
+    };
+  };
+
+  # ------------------------------------------------------------------------------------------------
   # Negative assertion fixtures
   # ------------------------------------------------------------------------------------------------
   invalidDefaultProfileCfg = evalCodex {
@@ -272,6 +289,8 @@ in
   inherit
     fullCfg
     renamedGptCfg
+    desktopEnabledCfg
+    desktopDisabledCfg
     invalidDefaultProfileCfg
     missingProviderBaseUrlCfg
     conflictingCaCertCfg

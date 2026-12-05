@@ -327,14 +327,7 @@ let
     agents.agy = {
       enable = true;
       package = stubAgy;
-      desktop = {
-        enable = true;
-        userSettings.themeMode = "THEME_MODE_DARK";
-        plugins.swarm.enabled = true;
-        extraConfig.customSection = {
-          enabled = true;
-        };
-      };
+      desktop.enable = true;
     };
   };
 in
