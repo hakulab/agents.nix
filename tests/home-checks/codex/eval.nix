@@ -14,6 +14,8 @@ let
   inherit (fixtures)
     fullCfg
     renamedGptCfg
+    desktopEnabledCfg
+    desktopDisabledCfg
     invalidDefaultProfileCfg
     missingProviderBaseUrlCfg
     conflictingCaCertCfg
@@ -70,6 +72,23 @@ check "home-codex" [
       && !(fullSettings.mcp_servers ? Blocked)
       && lib.hasInfix "`delete_item` on the CustomHttp MCP server" fullSettings.auto_review.extra_policy
       && !(lib.hasInfix "`edit_item` on the CustomHttp MCP server" fullSettings.auto_review.extra_policy);
+  }
+
+  # ------------------------------------------------------------------------------------------------
+  # Desktop settings
+  # ------------------------------------------------------------------------------------------------
+  {
+    name = "codex desktop settings and chronicle feature are emitted when enabled and omitted when disabled";
+    ok =
+      let
+        enabledSettings = desktopEnabledCfg.agents.codex.finalSettings;
+        disabledSettings = desktopDisabledCfg.agents.codex.finalSettings;
+      in
+      enabledSettings ? desktop
+      && enabledSettings.desktop.codeFontSize == 14
+      && enabledSettings.features.chronicle
+      && !(disabledSettings ? desktop)
+      && !((disabledSettings.features or { }) ? chronicle);
   }
 
   # ------------------------------------------------------------------------------------------------
