@@ -66,9 +66,11 @@ let
     agy = mkHomeModule "agy" (
       import ./agy {
         inherit
+          devkit
           llm-agents
           statusline
           agentsLib
+          nuModules
           repoRoot
           sharedModule
           ;

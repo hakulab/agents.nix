@@ -3,9 +3,11 @@
 # ==================================================================================================
 
 {
+  devkit,
   llm-agents,
   statusline,
   agentsLib,
+  nuModules,
   repoRoot,
   sharedModule,
 }:
@@ -20,6 +22,7 @@
 let
   cfg = config.agents.agy;
   inherit (config.agents) providers resolved;
+  scriptsDir = repoRoot + "/scripts";
   system = pkgs.stdenv.hostPlatform.system;
 
   isSupportedProfile =
@@ -45,6 +48,13 @@ in
   imports = [
     sharedModule
     statusline.homeManagerModules.default
+    (import ./desktop.nix {
+      inherit
+        devkit
+        nuModules
+        scriptsDir
+        ;
+    })
   ];
 
   # ------------------------------------------------------------------------------------------------
@@ -114,18 +124,6 @@ in
       };
     };
 
-    extraInstructions = lib.mkOption {
-      type = lib.types.lines;
-      default = "";
-      description = "Additional Markdown instructions appended to ~/.gemini/AGENTS.md";
-    };
-
-    extraSettings = lib.mkOption {
-      type = lib.types.attrsOf lib.types.anything;
-      default = { };
-      description = "Extra settings recursively merged into the managed Antigravity CLI settings";
-    };
-
     agents = {
       enabledAgents = resolved.agentRoleOptions.mkEnabledAgentsOption {
         description = "Custom agents to enable for Antigravity CLI";
@@ -144,6 +142,24 @@ in
         description = "Enable statusline integration";
       };
     };
+
+    extraInstructions = lib.mkOption {
+      type = lib.types.lines;
+      default = "";
+      description = "Additional Markdown instructions appended to ~/.gemini/AGENTS.md";
+    };
+
+    extraSettings = lib.mkOption {
+      type = lib.types.attrsOf lib.types.anything;
+      default = { };
+      description = "Extra settings recursively merged into the managed Antigravity CLI settings";
+    };
+
+    permissionSettings = lib.mkOption {
+      type = lib.types.attrsOf lib.types.anything;
+      internal = true;
+      readOnly = true;
+    };
   };
 
   options.agents.resolved.clientProfiles.agy = agentsLib.profiles.mkClientProfilesOption (
@@ -160,6 +176,9 @@ in
   # ------------------------------------------------------------------------------------------------
   config =
     let
+      # --------------------------------------------------------------------------------------------
+      # Submodule assembly
+      # --------------------------------------------------------------------------------------------
       enabledServers = resolved.mcp.computeEnabledServers cfg.mcp;
 
       permissionSettings = import ./permissions.nix {
@@ -188,8 +207,12 @@ in
       };
 
       hooks = import ./hooks {
-        inherit pkgs lib resolved;
-        scriptsDir = repoRoot + "/scripts";
+        inherit
+          pkgs
+          lib
+          resolved
+          scriptsDir
+          ;
         hooksCfg = cfg.hooks;
       };
 
@@ -204,6 +227,9 @@ in
 
       defaultStatuslineModels = agentsLib.models.statuslineModels resolved.modelCatalog;
 
+      # --------------------------------------------------------------------------------------------
+      # Package wrapper
+      # --------------------------------------------------------------------------------------------
       clipboardPackages = lib.optional pkgs.stdenv.isLinux pkgs.wl-clipboard ++ [ pkgs.xclip ];
 
       agyPackage = agentsLib.wrapPackage {
@@ -227,7 +253,10 @@ in
 
         {
           agents = {
-            agy.mcp.disabledServers = resolved.mcp.disabledServers;
+            agy = {
+              mcp.disabledServers = resolved.mcp.disabledServers;
+              inherit permissionSettings;
+            };
             skills.targets.agy = lib.mkDefault true;
           };
 
@@ -246,6 +275,7 @@ in
           };
 
           home.file = agents.homeFiles // hooks.homeFiles;
+
           xdg.dataFile = hooks.dataFiles;
         }
       ]

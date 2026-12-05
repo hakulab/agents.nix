@@ -271,6 +271,7 @@ let
       agents.agy = {
         enable = true;
         package = stubAgy;
+        desktop.enable = false;
         statusline.enable = false;
       };
 
@@ -342,6 +343,24 @@ let
       instructions.extraSections = "Project guidance.";
     };
   };
+
+  # ------------------------------------------------------------------------------------------------
+  # Desktop activation
+  # ------------------------------------------------------------------------------------------------
+  desktopEnabledCfg = evalHomeWith [ homeManagerModules.agy ] {
+    agents.agy = {
+      enable = true;
+      package = stubAgy;
+      desktop = {
+        enable = true;
+        userSettings.themeMode = "THEME_MODE_DARK";
+        plugins.swarm.enabled = true;
+        extraConfig.customSection = {
+          enabled = true;
+        };
+      };
+    };
+  };
 in
 {
   inherit
@@ -358,6 +377,7 @@ in
     extraHeadersCfg
     optedOutCfg
     customStatuslineModelCfg
+    desktopEnabledCfg
     fallbackCfg
     explicitExecutableCfg
     hooksWorkmuxCfg
