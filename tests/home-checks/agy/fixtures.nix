@@ -50,7 +50,6 @@ let
       agy = {
         enable = true;
         package = stubAgy;
-        extraSettings.customSetting = "enabled";
 
         agents.enabledAgents = [
           "researcher"
@@ -272,7 +271,6 @@ let
         enable = true;
         package = stubAgy;
         desktop.enable = false;
-        statusline.enable = false;
       };
 
       agents.acp.agyAdapter.enable = false;
@@ -313,20 +311,13 @@ let
   ];
 
   # ------------------------------------------------------------------------------------------------
-  # Hooks, Workmux integration, and extraInstructions
+  # Hooks and Workmux integration
   # ------------------------------------------------------------------------------------------------
   hooksWorkmuxCfg = evalHomeWith [ homeManagerModules.agy homeManagerModules.workmux ] {
     agents = {
       agy = {
         enable = true;
         package = stubAgy;
-        extraInstructions = "Antigravity-specific guidance.";
-        hooks.extraEvents.PreInvocation = [
-          {
-            type = "command";
-            command = "printf '{}'";
-          }
-        ];
       };
 
       workmux = {

@@ -15,7 +15,6 @@
   modelIdFor,
   promptFragments,
   modelCall,
-  modelOverride,
 }:
 
 let
@@ -35,7 +34,7 @@ let
       ;
     inherit (promptFragments) phrasing;
     maxRepairs = 3;
-    model = if modelOverride != null then modelOverride else models.${proseModelKey} or proseModelKey;
+    model = models.${proseModelKey} or proseModelKey;
     prompt = builtins.readFile (skillDir + "/scripts/prompt.md");
     repairPrompt = builtins.readFile (skillDir + "/scripts/repair-prompt.md");
   };

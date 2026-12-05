@@ -7,7 +7,6 @@
   lib,
   resolved,
   scriptsDir,
-  hooksCfg,
   workmuxEnabled,
 }:
 
@@ -56,26 +55,22 @@ let
       readPrompt
       timeouts
       ;
-    model =
-      if hooksCfg.completeness.model != null then hooksCfg.completeness.model else sharedHooks.miniModel;
+    model = sharedHooks.miniModel;
   };
 
-  installed = sharedHooks.install (
-    lib.optional hooksCfg.autoFormat.enable autoFormat
-    ++ lib.optional hooksCfg.commentGate.enable commentGate
-    ++ lib.optional hooksCfg.completeness.enable completeness
-  );
+  installed = sharedHooks.install [
+    autoFormat
+    commentGate
+    completeness
+  ];
 
-  notifyEvents = lib.optionalAttrs hooksCfg.notify.enable (
-    import ./notify.nix {
-      inherit projectNotify;
-    }
-  );
+  notifyEvents = import ./notify.nix {
+    inherit projectNotify;
+  };
 
   managedEvents = lib.zipAttrsWith (_: lib.concatLists) [
     installed.events
     notifyEvents
-    hooksCfg.extraEvents
   ];
 
   workmuxGroup = lib.optionalAttrs workmuxEnabled {

@@ -8,7 +8,7 @@ use std/assert
 # Settings and hooks
 # --------------------------------------------------------------------------------------------------
 
-def check-settings [settings: record, minimal: record, home_directory: string] {
+def check-settings [settings: record, home_directory: string] {
   assert equal $settings."$schema" "https://json.schemastore.org/claude-code-settings.json"
   assert equal $settings.permissions.defaultMode "auto"
   assert equal $settings.permissions.deny ["Agent(Explore)"]
@@ -33,12 +33,8 @@ def check-settings [settings: record, minimal: record, home_directory: string] {
   assert ("workmux" not-in $marketplaces)
 
   assert equal $settings.statusLine.command "statusline"
-  assert equal $settings.theme "light"
-  assert equal $settings.env.CUSTOM_CLAUDE_ENV "yes"
+  assert equal $settings.theme "dark"
   assert ($settings.processWrapper | str ends-with "claude-process-wrapper")
-
-  assert ("statusLine" not-in $minimal)
-  assert equal $minimal.hooks {}
 }
 
 def has-hook-command [entries: list, fragment: string]: nothing -> bool {
@@ -161,7 +157,7 @@ def check-profiles [profiles: record] {
 def main [] {
   let artifacts = $env.ARTIFACTS | from json
   let settings = open $artifacts.settings
-  check-settings $settings (open $artifacts.minimalSettings) $env.HOME_DIRECTORY
+  check-settings $settings $env.HOME_DIRECTORY
   check-hooks $settings.hooks
   check-wrapper (open --raw $artifacts.wrapper)
   check-profiles $artifacts.profiles

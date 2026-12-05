@@ -28,7 +28,7 @@ let
   mkModelCall =
     {
       assistant,
-      timeout ? cfg.timeouts.modelCall,
+      timeout ? 90,
     }:
     let
       tokenFile = cfg.clientApiKeyFiles.${assistant} or cfg.apiKeyFile;
@@ -43,7 +43,7 @@ let
         "-fsSL"
 
         "--connect-timeout"
-        (toString cfg.timeouts.modelConnect)
+        "5"
 
         "--max-time"
         (toString timeout)
@@ -114,20 +114,6 @@ in
       type = lib.types.attrsOf lib.types.str;
       default = { };
       description = "Extra HTTP headers included in model call requests";
-    };
-
-    timeouts = {
-      modelConnect = lib.mkOption {
-        type = lib.types.int;
-        default = 5;
-        description = "TCP connection timeout in seconds for model calls";
-      };
-
-      modelCall = lib.mkOption {
-        type = lib.types.int;
-        default = 90;
-        description = "Default request timeout in seconds for model calls";
-      };
     };
 
     mkCall = lib.mkOption {

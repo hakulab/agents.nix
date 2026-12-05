@@ -56,7 +56,6 @@ let
       assistant = "prose-polish";
       timeout = 300;
     };
-    modelOverride = cfg.skills.prosePolish.model;
   };
 
   # ------------------------------------------------------------------------------------------------
@@ -106,20 +105,6 @@ in
         default = { };
         description = "Skill directories installed into enabled assistant targets";
       };
-
-      prosePolish = {
-        enable = lib.mkOption {
-          type = lib.types.bool;
-          default = cfg.modelCall.enable;
-          description = "Install the built-in prose-polish skill when modelCall is enabled";
-        };
-
-        model = lib.mkOption {
-          type = lib.types.nullOr lib.types.str;
-          default = null;
-          description = "Override model ID used by the prose-polish skill";
-        };
-      };
     };
 
     resolved.mkSkillScriptPaths = lib.mkOption {
@@ -135,7 +120,7 @@ in
   config = lib.mkMerge [
     {
       agents = {
-        skills.sources = lib.mkIf (cfg.skills.prosePolish.enable && cfg.modelCall.enable) {
+        skills.sources = lib.mkIf cfg.modelCall.enable {
           prose-polish = lib.mkDefault {
             source = prosePolishSkill;
             trustedScripts = prosePolishSkill.scripts;

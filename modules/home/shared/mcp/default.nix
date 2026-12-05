@@ -237,14 +237,6 @@ in
         description = "Global MCP servers to disable across all assistants";
       };
 
-      timeouts = {
-        startup = lib.mkOption {
-          type = lib.types.int;
-          default = 120;
-          description = "Startup timeout in seconds for MCP servers";
-        };
-      };
-
       uv = {
         isolatedConfig = lib.mkOption {
           type = lib.types.bool;
@@ -283,7 +275,8 @@ in
     # ----------------------------------------------------------------------------------------------
     agents.resolved.mcp = {
       inherit displayNames enabledServerNames;
-      inherit (cfg) disabledServers timeouts;
+      inherit (cfg) disabledServers;
+      timeouts.startup = 120;
       serverNames = builtins.attrNames resolvedServers;
       servers = resolvedServers;
     };

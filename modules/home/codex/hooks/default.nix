@@ -6,7 +6,6 @@
   lib,
   resolved,
   scriptsDir,
-  hooksCfg,
   workmuxEnabled,
 }:
 
@@ -27,11 +26,11 @@ let
     inherit (sharedHooks) mkNuHook timeouts;
   };
 
-  installed = sharedHooks.install (
-    lib.optional hooksCfg.autoFormat.enable sharedHooks.hooks.autoFormat
-    ++ lib.optional hooksCfg.commentGate.enable sharedHooks.hooks.commentGate
-    ++ lib.optional hooksCfg.compactContext.enable compactContext
-  );
+  installed = sharedHooks.install [
+    sharedHooks.hooks.autoFormat
+    sharedHooks.hooks.commentGate
+    compactContext
+  ];
 
   workmuxEvents = lib.optionalAttrs workmuxEnabled (import ./workmux.nix);
 in

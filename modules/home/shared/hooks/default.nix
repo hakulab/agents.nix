@@ -27,7 +27,13 @@ let
   json = pkgs.formats.json { };
 
   fileFormatter = lib.getExe cfg.hooks.fileFormatterPackage;
-  resolvedTimeouts = cfg.modelCall.timeouts // cfg.hooks.timeouts;
+  resolvedTimeouts = {
+    modelConnect = 5;
+    modelCall = 90;
+    postEdit = 120;
+    tool = 10;
+    modelMargin = 10;
+  };
   modelIdFor = agentsLib.models.modelIdFor cfg.modelCall.channels;
 
   # ------------------------------------------------------------------------------------------------
@@ -92,15 +98,12 @@ let
 
       miniModel = modelIdFor resolved.modelCatalog resolved.modelCatalog.defaults.gemini.mini;
 
-      commentGateModel =
-        if cfg.hooks.commentGate.model != null then cfg.hooks.commentGate.model else miniModel;
-
       commentGateCheck = mkNuHook {
         slug = "comment-gate-check";
         script = scriptsDir + "/shared/hooks/comment-gate/check.nu";
         config = {
           inherit modelCall;
-          model = commentGateModel;
+          model = miniModel;
           prompt = promptFragments.readPrompt (scriptsDir + "/shared/hooks/comment-gate/prompt.md");
         };
       };
@@ -212,34 +215,6 @@ in
         type = lib.types.package;
         default = pkgs.file-formatter or selfPackages.file-formatter;
         description = "File formatter package invoked by post-edit formatting hooks";
-      };
-
-      commentGate = {
-        model = lib.mkOption {
-          type = lib.types.nullOr lib.types.str;
-          default = null;
-          description = "Override model ID used by the comment-gate hook";
-        };
-      };
-
-      timeouts = {
-        postEdit = lib.mkOption {
-          type = lib.types.int;
-          default = 120;
-          description = "Timeout in seconds for post-edit formatting hooks";
-        };
-
-        tool = lib.mkOption {
-          type = lib.types.int;
-          default = 10;
-          description = "Timeout in seconds for lightweight tool hooks";
-        };
-
-        modelMargin = lib.mkOption {
-          type = lib.types.int;
-          default = 10;
-          description = "Extra seconds a hook outlives its model call so timeouts can be reported";
-        };
       };
     };
 

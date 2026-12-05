@@ -20,7 +20,7 @@ let
   ]
   ++ lib.optionals cfg.lan [ "--lan" ];
 in
-lib.mkIf cfg.service.enable (
+lib.mkIf (!cfg.headless) (
   lib.mkMerge [
     (lib.mkIf (!isDarwin) {
       # --------------------------------------------------------------------------------------------

@@ -66,7 +66,6 @@ let
           enable = true;
           headless = true;
           lan = true;
-          service.enable = true;
         };
       }
     ];
@@ -88,26 +87,21 @@ let
 in
 check "home-t3code" [
   {
-    name = "t3code caCertFile infers unique provider cert and stays null on absence or ambiguity";
+    name = "t3code evaluates cleanly with unique, absent, and multiple provider caCertFile values";
     ok =
-      defaultCfg.agents.t3code.caCertFile == null
-      && providerCaCfg.agents.t3code.caCertFile == "/run/secrets/provider-ca.pem"
-      && multiProviderCaCfg.agents.t3code.caCertFile == null
+      lib.all (a: a.assertion) defaultCfg.assertions
       && lib.all (a: a.assertion) providerCaCfg.assertions
       && lib.all (a: a.assertion) multiProviderCaCfg.assertions;
   }
   {
-    name = "t3code configures systemd on Linux, launchd on Darwin, and passes --lan when enabled";
+    name = "t3code configures systemd on Linux, launchd on Darwin, and disables service when headless";
     ok =
       (
         if pkgs.stdenv.isDarwin then
-          defaultCfg.launchd.agents ? t3code-serve
-          && lib.elem "--lan" headlessLanCfg.launchd.agents.t3code-serve.config.ProgramArguments
+          defaultCfg.launchd.agents ? t3code-serve && !(headlessLanCfg.launchd.agents ? t3code-serve)
         else
           defaultCfg.systemd.user.services ? t3code-serve
-          && lib.any (lib.hasInfix "--lan") (
-            lib.toList headlessLanCfg.systemd.user.services.t3code-serve.Service.ExecStart
-          )
+          && !(headlessLanCfg.systemd.user.services ? t3code-serve)
       )
       && darwinCfg.launchd.agents.t3code-serve.config.Label == "org.example.t3code"
       && !(darwinCfg.systemd.user.services ? t3code-serve)

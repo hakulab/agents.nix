@@ -88,7 +88,7 @@ check "home-agy" [
   # Hooks and instructions
   # ------------------------------------------------------------------------------------------------
   {
-    name = "workmux installs agy status hooks and extraInstructions appends to AGENTS.md";
+    name = "workmux installs agy status hooks and AGENTS.md includes shared instructions";
     ok =
       let
         hooksJson = builtins.fromJSON (
@@ -118,15 +118,14 @@ check "home-agy" [
       && lib.hasInfix "printf '{}'" (firstCmd workmuxGroup.SessionStart)
       && lib.hasInfix "workmux set-window-status working" (firstCmd workmuxGroup.PreInvocation)
       && lib.hasInfix "workmux set-window-status done" (firstCmd workmuxGroup.Stop)
-      && lib.hasInfix "Project guidance." agentsMd
-      && lib.hasInfix "Antigravity-specific guidance." agentsMd;
+      && lib.hasInfix "Project guidance." agentsMd;
   }
 
   # ------------------------------------------------------------------------------------------------
   # Statusline
   # ------------------------------------------------------------------------------------------------
   {
-    name = "agy enables statusline with catalog models by default and honors opt-out";
+    name = "agy enables statusline with catalog models by default";
     ok =
       let
         models = managedCfg.programs.statusline.settings.models;
@@ -134,8 +133,7 @@ check "home-agy" [
       in
       managedCfg.programs.statusline.enable
       && models.gemini-4-hydrogen == expectedName
-      && models."gemini/gemini-4-hydrogen" == expectedName
-      && !optedOutCfg.programs.statusline.enable;
+      && models."gemini/gemini-4-hydrogen" == expectedName;
   }
   {
     name = "setting custom statusline models alongside agy preserves catalog entries";
