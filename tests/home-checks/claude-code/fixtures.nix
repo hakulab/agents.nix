@@ -12,7 +12,6 @@ let
   inherit (harness) evalHomeWith mkStub sampleSkill;
 
   stubClaude = mkStub "claude";
-  stubWorkmux = mkStub "workmux";
   stubStatusline = mkStub "statusline";
 
   # ------------------------------------------------------------------------------------------------
@@ -152,13 +151,7 @@ let
               modelOverrides.claude-haiku-5-5 = "custom/claude-haiku-5-5";
             };
 
-            hooks.worktree.workmuxPackage = stubWorkmux;
-
-            plugins = {
-              lspPlugins = true;
-              marketplaces.custom-mkt = "example/custom-mkt";
-              enabled."custom-plugin@custom-mkt" = true;
-            };
+            plugins.lspPlugins = true;
 
             statusline = {
               package = stubStatusline;
@@ -199,10 +192,7 @@ let
         completeness.enable = false;
         notify.enable = false;
         teammateIdle.enable = false;
-        worktree = {
-          enable = false;
-          workmuxPackage = stubWorkmux;
-        };
+        worktree.enable = false;
       };
 
       statusline = {
@@ -246,9 +236,7 @@ let
           claude-code = {
             enable = true;
             package = stubClaude;
-            hooks.worktree.workmuxPackage = stubWorkmux;
             statusline.package = stubStatusline;
-            mcp.disabledServers = [ "gitlab" ];
             auth = {
               defaultProfile = "custom";
               enabledProfiles = [ "custom" ];
@@ -279,7 +267,6 @@ let
       claude-code = {
         enable = true;
         package = stubClaude;
-        hooks.worktree.workmuxPackage = stubWorkmux;
         statusline.package = stubStatusline;
       };
     };
@@ -289,7 +276,6 @@ let
     agents.claude-code = {
       enable = true;
       package = stubClaude;
-      hooks.worktree.workmuxPackage = stubWorkmux;
       statusline.package = stubStatusline;
       auth.profileOverrides.nonexistent.sessionEffort = "low";
     };
@@ -314,7 +300,6 @@ let
       claude-code = {
         enable = true;
         package = stubClaude;
-        hooks.worktree.workmuxPackage = stubWorkmux;
         statusline.package = stubStatusline;
         auth = {
           defaultProfile = "custom";
@@ -329,19 +314,8 @@ let
     agents.claude-code = {
       enable = true;
       package = stubClaude;
-      hooks.worktree.workmuxPackage = stubWorkmux;
       statusline.package = stubStatusline;
       auth.profileOverrides.official.extraEnv."1INVALID" = "nope";
-    };
-  };
-
-  unknownMcpCfg = evalHomeWith [ homeManagerModules.claude-code ] {
-    agents.claude-code = {
-      enable = true;
-      package = stubClaude;
-      hooks.worktree.workmuxPackage = stubWorkmux;
-      statusline.package = stubStatusline;
-      mcp.enabledServers = [ "nonexistent-server" ];
     };
   };
 in
@@ -354,6 +328,5 @@ in
     unknownOverrideProfileCfg
     disabledOverrideProfileCfg
     invalidEnvNameProfileCfg
-    unknownMcpCfg
     ;
 }

@@ -9,7 +9,6 @@
 
 {
   config,
-  options,
   pkgs,
   lib,
   ...
@@ -21,58 +20,6 @@ let
   yaml = pkgs.formats.yaml { };
 
   configFile = yaml.generate "workmux-config.yaml" cfg.settings;
-
-  # ------------------------------------------------------------------------------------------------
-  # Codex hooks
-  # ------------------------------------------------------------------------------------------------
-  mkCommandHook = command: [
-    {
-      hooks = [
-        {
-          type = "command";
-          inherit command;
-        }
-      ];
-    }
-  ];
-
-  # Mirror upstream resources/codex/hooks/workmux-status.json to avoid IFD.
-  workmuxCodexHooks = {
-    SessionStart = [
-      {
-        matcher = "startup|resume|clear";
-        hooks = [
-          {
-            type = "command";
-            command = "workmux register-agent";
-          }
-        ];
-      }
-    ];
-
-    UserPromptSubmit = mkCommandHook "workmux set-window-status working";
-    PermissionRequest = mkCommandHook "workmux set-window-status waiting";
-    PostToolUse = mkCommandHook "workmux set-window-status working";
-    SubagentStart = mkCommandHook "workmux set-window-status working";
-    SubagentStop = mkCommandHook "workmux set-window-status working";
-    Stop = mkCommandHook "workmux set-window-status done";
-  };
-
-  # ------------------------------------------------------------------------------------------------
-  # Antigravity CLI hooks
-  # ------------------------------------------------------------------------------------------------
-  mkAgyCommandHook = command: [
-    {
-      type = "command";
-      command = "${command} >/dev/null && printf '{}'";
-    }
-  ];
-
-  workmuxAgyHooks = {
-    SessionStart = mkAgyCommandHook "workmux register-agent";
-    PreInvocation = mkAgyCommandHook "workmux set-window-status working";
-    Stop = mkAgyCommandHook "workmux set-window-status done";
-  };
 
   # ------------------------------------------------------------------------------------------------
   # Bundled skills
@@ -133,73 +80,27 @@ in
       default = { };
       description = "Settings written to workmux/config.yaml in the XDG config directory";
     };
-
-    installSkills = lib.mkOption {
-      type = lib.types.bool;
-      default = true;
-      description = "Install bundled Workmux skills under ~/.agents/skills";
-    };
-
-    installCodexHooks = lib.mkOption {
-      type = lib.types.bool;
-      default = config.agents.codex.enable or false;
-      description = "Install Workmux status hooks into Codex";
-    };
-
-    installAgyHooks = lib.mkOption {
-      type = lib.types.bool;
-      default = config.agents.agy.enable or false;
-      description = "Install Workmux status hooks into Antigravity CLI";
-    };
-
-    installOmpExtension = lib.mkOption {
-      type = lib.types.bool;
-      default = config.agents.omp.enable or false;
-      description = "Install the Workmux status extension for Oh My Pi";
-    };
-
-    tmuxIntegration = lib.mkOption {
-      type = lib.types.bool;
-      default = true;
-      description = "Add Workmux status to Catppuccin tmux windows and bind the dashboard popup";
-    };
   };
 
   # ------------------------------------------------------------------------------------------------
   # Config
   # ------------------------------------------------------------------------------------------------
-  config = lib.mkIf cfg.enable (
-    lib.mkMerge [
-      {
-        home.packages = [ cfg.package ];
+  config = lib.mkIf cfg.enable {
+    home.packages = [ cfg.package ];
 
-        home.file =
-          lib.optionalAttrs cfg.installSkills workmuxSkillFiles
-          // lib.optionalAttrs cfg.installOmpExtension {
-            ".omp/agent/extensions/workmux-status.ts".source =
-              "${cfg.package.src}/resources/omp/extensions/workmux-status.ts";
-          };
+    home.file =
+      workmuxSkillFiles
+      // lib.optionalAttrs (config.agents.omp.enable or false) {
+        ".omp/agent/extensions/workmux-status.ts".source =
+          "${cfg.package.src}/resources/omp/extensions/workmux-status.ts";
+      };
 
-        xdg.configFile."workmux/config.yaml".source = configFile;
-      }
+    xdg.configFile."workmux/config.yaml".source = configFile;
 
-      (lib.optionalAttrs (lib.hasAttrByPath [ "agents" "codex" "hooks" "extraEvents" ] options) {
-        agents.codex.hooks.extraEvents = lib.mkIf cfg.installCodexHooks workmuxCodexHooks;
-      })
-
-      (lib.optionalAttrs (lib.hasAttrByPath [ "agents" "agy" "hooks" "extraGroups" ] options) {
-        agents.agy.hooks.extraGroups = lib.mkIf cfg.installAgyHooks {
-          workmux = workmuxAgyHooks;
-        };
-      })
-
-      (lib.mkIf cfg.tmuxIntegration {
-        programs.tmux.extraConfig = lib.mkBefore ''
-          set -ag @catppuccin_window_text "#{?@workmux_status, #{@workmux_status},}"
-          set -ag @catppuccin_window_current_text "#{?@workmux_status, #{@workmux_status},}"
-          bind g display-popup -EE -w 90% -h 90% 'workmux dashboard'
-        '';
-      })
-    ]
-  );
+    programs.tmux.extraConfig = lib.mkBefore ''
+      set -ag @catppuccin_window_text "#{?@workmux_status, #{@workmux_status},}"
+      set -ag @catppuccin_window_current_text "#{?@workmux_status, #{@workmux_status},}"
+      bind g display-popup -EE -w 90% -h 90% 'workmux dashboard'
+    '';
+  };
 }

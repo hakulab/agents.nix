@@ -25,13 +25,11 @@ def check-settings [settings: record, minimal: record, home_directory: string] {
   let plugins = $settings.enabledPlugins
   assert equal $plugins."skill-creator@claude-plugins-official" true
   assert equal $plugins."rust-analyzer-lsp@claude-plugins-official" true
-  assert equal $plugins."custom-plugin@custom-mkt" true
   assert ("workmux-status@workmux" not-in $plugins)
 
   let marketplaces = $settings.extraKnownMarketplaces
   let official_marketplace = $marketplaces.claude-plugins-official.source.repo
   assert equal $official_marketplace "anthropics/claude-plugins-official"
-  assert equal $marketplaces.custom-mkt.source.repo "example/custom-mkt"
   assert ("workmux" not-in $marketplaces)
 
   assert equal $settings.statusLine.command "statusline"

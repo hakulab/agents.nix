@@ -130,7 +130,10 @@ let
       };
 
       mcp = {
-        disabledServers = [ "blocked" ];
+        disabledServers = [
+          "blocked"
+          "extraBlocked"
+        ];
         presets.deepwiki.enable = true;
         servers = {
           customHttp = {
@@ -176,7 +179,6 @@ let
       codex = {
         enable = true;
         auth.defaultProfile = "gw-gpt";
-        mcp.disabledServers = [ "extraBlocked" ];
       };
     };
   };
@@ -252,13 +254,6 @@ let
     };
   };
 
-  missingMcpServerCfg = evalCodex {
-    agents.codex = {
-      enable = true;
-      mcp.enabledServers = [ "does-not-exist" ];
-    };
-  };
-
   conflictingCaCertCfg = evalCodex {
     agents = {
       providers = {
@@ -309,7 +304,6 @@ in
     filteredProfilesCfg
     invalidDefaultProfileCfg
     missingProviderBaseUrlCfg
-    missingMcpServerCfg
     conflictingCaCertCfg
     mkModelCatalog
     readProfile

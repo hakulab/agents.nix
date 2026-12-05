@@ -60,11 +60,6 @@ in
       };
     };
 
-    mcp = agentsLib.mcp.mkMcpOptions {
-      default = resolved.mcp.serverNames;
-      description = "MCP servers for OMP";
-    };
-
     extensions = {
       fileFormatter = {
         enable = lib.mkOption {
@@ -137,7 +132,7 @@ in
 
       mcp = import ./mcp.nix {
         inherit lib resolved;
-        selectedServers = resolved.mcp.computeEnabledServers cfg.mcp;
+        selectedServers = resolved.mcp.enabledServerNames;
       };
 
       baseSettings = import ./settings.nix {
@@ -194,14 +189,6 @@ in
       profiles.config
 
       {
-        # ------------------------------------------------------------------------------------------
-        # Shared integration
-        # ------------------------------------------------------------------------------------------
-        agents = {
-          omp.mcp.disabledServers = resolved.mcp.disabledServers;
-          skills.targets.omp = lib.mkDefault true;
-        };
-
         # ------------------------------------------------------------------------------------------
         # Packages and configuration files
         # ------------------------------------------------------------------------------------------

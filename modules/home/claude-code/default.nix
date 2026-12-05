@@ -26,7 +26,7 @@ let
   resolved = config.agents.resolved;
   system = pkgs.stdenv.hostPlatform.system;
 
-  enabledMcpServers = resolved.mcp.computeEnabledServers cfg.mcp;
+  enabledMcpServers = resolved.mcp.enabledServerNames;
 
   mcp = import ./mcp.nix {
     inherit pkgs resolved;
@@ -121,13 +121,6 @@ in
           default = true;
           description = "Enable WorktreeCreate and WorktreeRemove Workmux hooks";
         };
-
-        workmuxPackage = lib.mkOption {
-          type = lib.types.package;
-          default = config.agents.workmux.package or llm-agents.packages.${system}.workmux;
-          defaultText = lib.literalExpression "config.agents.workmux.package or llm-agents.packages.\${system}.workmux";
-          description = "Workmux package used by Claude Code worktree hooks";
-        };
       };
 
       notify = {
@@ -139,24 +132,7 @@ in
       };
     };
 
-    mcp = agentsLib.mcp.mkMcpOptions {
-      default = resolved.mcp.serverNames;
-      description = "MCP servers for Claude Code";
-    };
-
     plugins = {
-      marketplaces = lib.mkOption {
-        type = lib.types.attrsOf lib.types.str;
-        default = { };
-        description = "GitHub plugin marketplaces keyed by marketplace name";
-      };
-
-      enabled = lib.mkOption {
-        type = lib.types.attrsOf lib.types.bool;
-        default = { };
-        description = "Plugins enabled in Claude Code settings";
-      };
-
       lspPlugins = lib.mkOption {
         type = lib.types.bool;
         default = false;
@@ -228,6 +204,8 @@ in
       # --------------------------------------------------------------------------------------------
       # Subsystem assembly
       # --------------------------------------------------------------------------------------------
+      workmuxEnabled = config.agents.workmux.enable or false;
+
       hooks = import ./hooks {
         inherit
           pkgs
@@ -237,6 +215,7 @@ in
           scriptsDir
           ;
         hooksCfg = cfg.hooks;
+        workmuxPackage = config.agents.workmux.package or llm-agents.packages.${system}.workmux;
       };
 
       permissionSettings = import ./permissions.nix {
@@ -246,7 +225,7 @@ in
       };
 
       plugins = import ./plugins.nix {
-        inherit lib;
+        inherit lib workmuxEnabled;
         pluginsCfg = cfg.plugins;
       };
 
@@ -314,44 +293,11 @@ in
         (builtins.readFile (assetsDir + "/instructions/claude-code.md"))
         cfg.extraInstructions
       ];
-
-      workmuxEnabled = config.agents.workmux.enable or false;
     in
     lib.mkMerge [
       profiles.config
 
       {
-        # ------------------------------------------------------------------------------------------
-        # Shared integration
-        # ------------------------------------------------------------------------------------------
-        agents = {
-          claude-code = {
-            mcp.disabledServers = resolved.mcp.disabledServers;
-
-            plugins = {
-              marketplaces = lib.mapAttrs (_: lib.mkDefault) (
-                {
-                  claude-plugins-official = "anthropics/claude-plugins-official";
-                }
-                // lib.optionalAttrs workmuxEnabled {
-                  workmux = "raine/workmux";
-                }
-              );
-
-              enabled = lib.mapAttrs (_: lib.mkDefault) (
-                {
-                  "skill-creator@claude-plugins-official" = true;
-                }
-                // lib.optionalAttrs workmuxEnabled {
-                  "workmux-status@workmux" = true;
-                }
-              );
-            };
-          };
-
-          skills.targets.claude = lib.mkDefault true;
-        };
-
         # ------------------------------------------------------------------------------------------
         # Program configuration
         # ------------------------------------------------------------------------------------------

@@ -332,7 +332,6 @@ let
       workmux = {
         enable = true;
         package = stubWorkmux;
-        installSkills = false;
       };
 
       modelCall = {

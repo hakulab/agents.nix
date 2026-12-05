@@ -9,6 +9,7 @@
   resolved,
   scriptsDir,
   hooksCfg,
+  workmuxPackage,
 }:
 
 let
@@ -46,9 +47,8 @@ let
   };
 
   worktree = import ./worktree.nix {
-    inherit pkgs scriptsDir;
+    inherit pkgs scriptsDir workmuxPackage;
     inherit (sharedHooks) mkNuHook;
-    inherit (hooksCfg.worktree) workmuxPackage;
   };
 
   # ------------------------------------------------------------------------------------------------

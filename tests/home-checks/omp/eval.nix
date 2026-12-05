@@ -17,7 +17,6 @@ let
     namespaceCfg
     invalidDefaultCfg
     conflictingCaCfg
-    missingMcpServerCfg
     missingBaseUrlCfg
     mcpConfig
     ;
@@ -88,10 +87,6 @@ check "home-omp" [
   # ------------------------------------------------------------------------------------------------
   # Assertions
   # ------------------------------------------------------------------------------------------------
-  {
-    name = "unknown MCP server in enabledServers fails settings evaluation";
-    ok = throws (mcpConfig missingMcpServerCfg);
-  }
   {
     name = "invalid auth.defaultProfile fails module assertion";
     ok = throws invalidDefaultCfg.assertions;

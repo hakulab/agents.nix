@@ -8,6 +8,7 @@
   resolved,
   scriptsDir,
   hooksCfg,
+  workmuxEnabled,
 }:
 
 let
@@ -80,11 +81,26 @@ let
     hooksCfg.extraEvents
   ];
 
+  mkAgyCommandHook = command: [
+    {
+      type = "command";
+      command = "${command} >/dev/null && printf '{}'";
+    }
+  ];
+
+  workmuxGroup = lib.optionalAttrs workmuxEnabled {
+    workmux = {
+      SessionStart = mkAgyCommandHook "workmux register-agent";
+      PreInvocation = mkAgyCommandHook "workmux set-window-status working";
+      Stop = mkAgyCommandHook "workmux set-window-status done";
+    };
+  };
+
   groups =
     lib.optionalAttrs (managedEvents != { }) {
       agents-nix = managedEvents;
     }
-    // hooksCfg.extraGroups;
+    // workmuxGroup;
 
   hooksFile = json.generate "agy-hooks.json" groups;
 in

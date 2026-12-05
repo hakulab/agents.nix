@@ -35,19 +35,7 @@ let
           statusline.package = stubStatusline;
         };
 
-        codex = {
-          enable = true;
-          hooks.extraEvents.Stop = [
-            {
-              hooks = [
-                {
-                  type = "command";
-                  command = "echo custom-stop";
-                }
-              ];
-            }
-          ];
-        };
+        codex.enable = true;
 
         agy.enable = true;
         omp.enable = true;
@@ -62,19 +50,6 @@ let
         workmux = {
           enable = true;
           package = stubWorkmux;
-        };
-      };
-    }
-  ];
-
-  codexHooksOptOutCfg = evalModules [
-    homeManagerModules.default
-    {
-      agents = {
-        codex.enable = true;
-        workmux = {
-          enable = true;
-          installCodexHooks = false;
         };
       };
     }
@@ -144,29 +119,18 @@ check "home-default" [
   {
     name = "workmux integrates with Claude Code, OMP, and Antigravity CLI when enabled together";
     ok =
-      combinedCfg.agents.claude-code.plugins.marketplaces ? workmux
-      && combinedCfg.agents.claude-code.plugins.enabled."workmux-status@workmux"
-      && combinedCfg.agents.claude-code.hooks.worktree.workmuxPackage == stubWorkmux
-      && combinedCfg.home.file ? ".omp/agent/extensions/workmux-status.ts"
-      && combinedCfg.agents.agy.hooks.extraGroups ? workmux;
+      let
+        agyHooks = builtins.fromJSON (
+          builtins.unsafeDiscardStringContext combinedCfg.home.file.".gemini/config/hooks.json".source.value
+        );
+      in
+      combinedCfg.home.file ? ".omp/agent/extensions/workmux-status.ts" && agyHooks ? workmux;
   }
   {
     name = "workmux installs Codex status hooks by default when both modules are enabled";
     ok =
-      combinedCfg.agents.workmux.installCodexHooks
-      && hasHookCommand "workmux register-agent" combinedCfg.agents.codex.finalSettings.hooks.SessionStart
-      && hasHookCommand "workmux set-window-status done" combinedCfg.agents.codex.finalSettings.hooks.Stop
-      && hasHookCommand "echo custom-stop" combinedCfg.agents.codex.finalSettings.hooks.Stop;
-  }
-  {
-    name = "workmux omits Codex status hooks when installCodexHooks is false";
-    ok =
-      !codexHooksOptOutCfg.agents.workmux.installCodexHooks
-      && !(hasHookCommand "workmux register-agent" (
-        codexHooksOptOutCfg.agents.codex.finalSettings.hooks.SessionStart or [ ]
-      ))
-      && !(codexHooksOptOutCfg.agents.codex.finalSettings.hooks ? Stop)
-      && lib.all (a: a.assertion) codexHooksOptOutCfg.assertions;
+      hasHookCommand "workmux register-agent" combinedCfg.agents.codex.finalSettings.hooks.SessionStart
+      && hasHookCommand "workmux set-window-status done" combinedCfg.agents.codex.finalSettings.hooks.Stop;
   }
   {
     name = "codex without workmux enabled does not receive Workmux status hooks";

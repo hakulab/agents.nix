@@ -7,6 +7,7 @@
   resolved,
   scriptsDir,
   hooksCfg,
+  workmuxEnabled,
 }:
 
 let
@@ -31,11 +32,44 @@ let
     ++ lib.optional hooksCfg.commentGate.enable sharedHooks.hooks.commentGate
     ++ lib.optional hooksCfg.compactContext.enable compactContext
   );
+
+  mkCommandHook = command: [
+    {
+      hooks = [
+        {
+          type = "command";
+          inherit command;
+        }
+      ];
+    }
+  ];
+
+  # Mirror upstream resources/codex/hooks/workmux-status.json to avoid IFD.
+  workmuxEvents = lib.optionalAttrs workmuxEnabled {
+    SessionStart = [
+      {
+        matcher = "startup|resume|clear";
+        hooks = [
+          {
+            type = "command";
+            command = "workmux register-agent";
+          }
+        ];
+      }
+    ];
+
+    UserPromptSubmit = mkCommandHook "workmux set-window-status working";
+    PermissionRequest = mkCommandHook "workmux set-window-status waiting";
+    PostToolUse = mkCommandHook "workmux set-window-status working";
+    SubagentStart = mkCommandHook "workmux set-window-status working";
+    SubagentStop = mkCommandHook "workmux set-window-status working";
+    Stop = mkCommandHook "workmux set-window-status done";
+  };
 in
 {
   events = lib.zipAttrsWith (_: lib.concatLists) [
     installed.events
-    hooksCfg.extraEvents
+    workmuxEvents
   ];
 
   inherit (installed) dataFiles;

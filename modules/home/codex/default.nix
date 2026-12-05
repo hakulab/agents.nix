@@ -71,11 +71,6 @@ in
       };
     };
 
-    mcp = agentsLib.mcp.mkMcpOptions {
-      default = resolved.mcp.serverNames;
-      description = "Codex MCP servers";
-    };
-
     hooks = {
       autoFormat.enable = lib.mkOption {
         type = lib.types.bool;
@@ -94,25 +89,6 @@ in
         default = true;
         description = "Enable the SessionStart hook that restores file context after compaction";
       };
-
-      extraEvents = lib.mkOption {
-        type = lib.types.attrsOf (lib.types.listOf lib.types.anything);
-        default = { };
-        description = "Additional Codex hook event entries merged into config.toml";
-      };
-    };
-
-    plugins = lib.mkOption {
-      type = lib.types.attrsOf (
-        lib.types.submodule {
-          options.enabled = lib.mkOption {
-            type = lib.types.bool;
-            description = "Whether this Codex plugin is enabled";
-          };
-        }
-      );
-      default = { };
-      description = "Codex plugin enablement table merged into config.toml";
     };
 
     keybindings = lib.mkOption {
@@ -168,9 +144,10 @@ in
       hooks = import ./hooks {
         inherit lib resolved scriptsDir;
         hooksCfg = cfg.hooks;
+        workmuxEnabled = config.agents.workmux.enable or false;
       };
 
-      enabledServers = resolved.mcp.computeEnabledServers cfg.mcp;
+      enabledServers = resolved.mcp.enabledServerNames;
 
       permissions = import ./permissions.nix {
         inherit lib resolved enabledServers;
@@ -215,8 +192,8 @@ in
             ;
         })
         // profiles.settings
-        // lib.optionalAttrs (cfg.plugins != { }) {
-          inherit (cfg) plugins;
+        // lib.optionalAttrs (defaultPlugins != { }) {
+          plugins = defaultPlugins;
         };
 
       codexSettings = lib.recursiveUpdate (lib.recursiveUpdate baseSettings cfg.desktop.finalSettings) cfg.extraSettings;
@@ -251,18 +228,6 @@ in
           profiles.config
 
           {
-            # --------------------------------------------------------------------------------------
-            # Shared integration
-            # --------------------------------------------------------------------------------------
-            agents = {
-              codex = {
-                mcp.disabledServers = resolved.mcp.disabledServers;
-                plugins = lib.mapAttrs (_: plugin: { enabled = lib.mkDefault plugin.enabled; }) defaultPlugins;
-              };
-
-              skills.targets.codex = lib.mkDefault true;
-            };
-
             # --------------------------------------------------------------------------------------
             # Program configuration
             # --------------------------------------------------------------------------------------

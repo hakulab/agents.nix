@@ -92,13 +92,13 @@ check "home-agy" [
     name = "workmux installs agy status hooks and extraInstructions appends to AGENTS.md";
     ok =
       let
-        workmuxGroup = hooksWorkmuxCfg.agents.agy.hooks.extraGroups.workmux;
-        firstCmd = entries: (builtins.head entries).command;
-        agentsMd = hooksWorkmuxCfg.home.file.".gemini/AGENTS.md".text;
         hooksJson = builtins.fromJSON (
           builtins.unsafeDiscardStringContext
             hooksWorkmuxCfg.home.file.".gemini/config/hooks.json".source.value
         );
+        workmuxGroup = hooksJson.workmux;
+        firstCmd = entries: (builtins.head entries).command;
+        agentsMd = hooksWorkmuxCfg.home.file.".gemini/AGENTS.md".text;
         stopHooks = hooksJson.agents-nix.Stop;
         completenessHook = lib.findFirst (
           h: lib.hasSuffix "/agy-completeness" (h.command or "")

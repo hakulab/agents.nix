@@ -194,7 +194,6 @@ let
     agents = {
       modelCall.enable = false;
       skills = {
-        targets.claude = true;
         sources = {
           untrusted = sampleSkill;
           trusted = {
@@ -228,7 +227,6 @@ let
       };
 
       hooks.timeouts.modelMargin = 15;
-      skills.targets.claude = true;
     };
   };
 
@@ -359,15 +357,12 @@ check "home-shared" [
   # MCP displayName, HTTP, and permission guards
   # ------------------------------------------------------------------------------------------------
   {
-    name = "computeEnabledServers removes globally disabled servers and folds only enabled permissions";
+    name = "enabledServerNames removes globally disabled servers and folds only enabled permissions";
     ok =
       let
         mcp = mcpCfg.agents.resolved.mcp;
         mcpPermissions = mcpCfg.agents.resolved.permissions;
-        selected = mcp.computeEnabledServers {
-          enabledServers = mcp.serverNames;
-          inherit (mcp) disabledServers;
-        };
+        selected = mcp.enabledServerNames;
       in
       !(lib.elem "exa" selected)
       && lib.elem "github" selected
@@ -377,31 +372,8 @@ check "home-shared" [
       && lib.all (a: a.assertion) mcpCfg.assertions;
   }
   {
-    name = "computeEnabledServers rejects duplicate displayNames and deduplicates canonical names";
-    ok =
-      let
-        computeSelection = duplicateNameCfg.agents.resolved.mcp.computeEnabledServers;
-        deduped = computeSelection {
-          enabledServers = [
-            "secondary"
-            "primary"
-            "primary"
-            "unknown"
-          ];
-          disabledServers = [
-            "secondary"
-            "unknown"
-          ];
-        };
-      in
-      throws (computeSelection {
-        enabledServers = [
-          "primary"
-          "secondary"
-        ];
-        disabledServers = [ ];
-      })
-      && deduped == [ "primary" ];
+    name = "enabledServerNames rejects duplicate displayNames";
+    ok = throws duplicateNameCfg.agents.resolved.mcp.enabledServerNames;
   }
   {
     name = "HTTP server without url fails module assertion";
