@@ -21,6 +21,35 @@ let
     ;
 in
 check "home-agy" [
+  # ------------------------------------------------------------------------------------------------
+  # Profiles and MCP
+  # ------------------------------------------------------------------------------------------------
+  {
+    name = "agy uses the runtime MCP wrapper, omits disabled servers, and selects native Gemini profiles";
+    ok =
+      let
+        agyProfiles = builtins.attrNames managedCfg.agents.resolved.clientProfiles.agy;
+      in
+      managedCfg.programs.antigravity-cli.mcpServers == {
+        Local.command = managedCfg.agents.resolved.mcp.servers.local.command;
+        Remote.url = "https://example.test/mcp";
+      }
+      &&
+        agyProfiles == [
+          "ai-studio"
+          "official"
+        ]
+      && !(managedCfg.home.file ? ".gemini/antigravity-cli/settings.json");
+  }
+
+  {
+    name = "agy rejects provider extraHeaders with an eval-time assertion";
+    ok = throws extraHeadersCfg.assertions;
+  }
+
+  # ------------------------------------------------------------------------------------------------
+  # Subagents
+  # ------------------------------------------------------------------------------------------------
   {
     name = "agy renders selected subagents with native model tiers and read-only tools";
     ok =
@@ -55,27 +84,10 @@ check "home-agy" [
       && lib.hasInfix "model: flash\n" defaultResearcher
       && lib.hasInfix ''tools: ["read_file","edit_file","write_file","run_command","manage_task","search_web"]'' defaultImplementer;
   }
-  {
-    name = "agy uses the runtime MCP wrapper, omits disabled servers, and selects native Gemini profiles";
-    ok =
-      let
-        agyProfiles = builtins.attrNames managedCfg.agents.resolved.clientProfiles.agy;
-      in
-      managedCfg.programs.antigravity-cli.mcpServers == {
-        Local.command = managedCfg.agents.resolved.mcp.servers.local.command;
-        Remote.url = "https://example.test/mcp";
-      }
-      &&
-        agyProfiles == [
-          "ai-studio"
-          "official"
-        ]
-      && !(managedCfg.home.file ? ".gemini/antigravity-cli/settings.json");
-  }
-  {
-    name = "agy rejects provider extraHeaders with an eval-time assertion";
-    ok = throws extraHeadersCfg.assertions;
-  }
+
+  # ------------------------------------------------------------------------------------------------
+  # Hooks and instructions
+  # ------------------------------------------------------------------------------------------------
   {
     name = "workmux installs agy status hooks and extraInstructions appends to AGENTS.md";
     ok =
@@ -110,6 +122,10 @@ check "home-agy" [
       && lib.hasInfix "Project guidance." agentsMd
       && lib.hasInfix "Antigravity-specific guidance." agentsMd;
   }
+
+  # ------------------------------------------------------------------------------------------------
+  # Statusline
+  # ------------------------------------------------------------------------------------------------
   {
     name = "agy enables statusline with catalog models by default and honors opt-out";
     ok =
@@ -122,6 +138,7 @@ check "home-agy" [
       && models."gemini/gemini-4-hydrogen" == expectedName
       && !optedOutCfg.programs.statusline.enable;
   }
+
   {
     name = "setting custom statusline models alongside agy preserves catalog entries";
     ok =
@@ -131,6 +148,10 @@ check "home-agy" [
       in
       models.custom == "Custom" && models.gemini-4-neon == catalog.gemini-4-neon.name;
   }
+
+  # ------------------------------------------------------------------------------------------------
+  # Desktop activation
+  # ------------------------------------------------------------------------------------------------
   {
     name = "agy desktop activation is wired when enabled and omitted when disabled";
     ok =
