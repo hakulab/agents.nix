@@ -11,6 +11,7 @@
   imports = [
     (import ./atlassian.nix { inherit agentsLib; })
     (import ./chrome-devtools.nix { inherit agentsLib; })
+    (import ./cua-driver.nix { inherit agentsLib; })
     (import ./deepwiki.nix { inherit agentsLib; })
     (import ./exa.nix { inherit agentsLib; })
     (import ./github.nix { inherit self agentsLib; })

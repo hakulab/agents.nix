@@ -179,6 +179,10 @@ let
     };
   };
 
+  cuaDriverCfg = evalHome {
+    agents.mcp.presets.cuaDriver.enable = true;
+  };
+
   # ------------------------------------------------------------------------------------------------
   # modelCall, hooks, and trustedScripts
   # ------------------------------------------------------------------------------------------------
@@ -368,6 +372,27 @@ check "home-shared" [
   {
     name = "HTTP server without url fails module assertion";
     ok = throws invalidHttpCfg.assertions;
+  }
+  {
+    name = "cuaDriver preset configures direct stdio MCP server";
+    ok =
+      let
+        server = cuaDriverCfg.agents.mcp.servers.cuaDriver;
+        resolvedMcp = cuaDriverCfg.agents.resolved.mcp;
+      in
+      server.displayName == "CuaDriver"
+      && server.type == "stdio"
+      && server.runtime == "direct"
+      && server.setup == ''export PATH="''${PATH:+$PATH:}/opt/homebrew/bin:/usr/local/bin"''
+      &&
+        server.command == [
+          "cua-driver"
+          "mcp"
+        ]
+      && lib.elem "cuaDriver" resolvedMcp.enabledServerNames
+      && resolvedMcp.servers.cuaDriver.type == "stdio"
+      && lib.hasSuffix "/bin/cuaDriver-mcp" resolvedMcp.servers.cuaDriver.command
+      && lib.all (a: a.assertion) cuaDriverCfg.assertions;
   }
 
   # ------------------------------------------------------------------------------------------------

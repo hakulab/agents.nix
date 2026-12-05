@@ -10,6 +10,7 @@ let
   presetDisplayNames = {
     atlassian = "Atlassian";
     chromeDevtools = "ChromeDevTools";
+    cuaDriver = "CuaDriver";
     deepwiki = "DeepWiki";
     exa = "Exa";
     github = "GitHub";

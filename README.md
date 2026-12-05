@@ -4,11 +4,11 @@
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
 ![WakaTime coding time for agents.nix](https://wakatime.com/badge/user/f4a35a1f-0e29-4093-a647-e66aad164737/project/ea3cd142-c1be-4e0d-8445-aaa205befa77.svg)
 
-Declarative Nix and Home Manager modules for coding agents, MCP servers, hooks, and skills on Linux (`x86_64-linux`, `aarch64-linux`) and macOS (`aarch64-darwin`).
+Declarative Nix, Home Manager, and nix-darwin modules for coding agents, MCP servers, hooks, and skills on Linux (`x86_64-linux`, `aarch64-linux`) and macOS (`aarch64-darwin`).
 
 ## Quickstart
 
-Add `agents-nix` to your flake inputs, import `agents-nix.homeManagerModules.default` (or an individual module from `homeManagerModules`), and enable the clients you use. Every assistant and peripheral tool is disabled by default, and every individual module imports `homeManagerModules.shared` with deduplication.
+Add `agents-nix` to your flake inputs, import `agents-nix.homeManagerModules.default` (or an individual module from `homeManagerModules`), and enable the clients you use. Every assistant and peripheral tool is disabled by default, and every individual module imports `homeManagerModules.shared` with deduplication. On macOS with nix-darwin, import `agents-nix.darwinModules.default` alongside `homebrew.enable = true` to manage desktop apps and computer-use tools declaratively.
 
 ```nix
 {
@@ -60,7 +60,7 @@ Supply each secret as a runtime file path string, such as `"/run/secrets/api-key
 
 For clients that support authentication profiles, use `config.agents.resolved.clientProfiles.<client>` to select a default profile. The read-only map applies the client's allowlists and API restrictions before generating client-specific files.
 
-See [`flake.nix`](flake.nix) for exported outputs, [`modules/home/`](modules/home/) for available modules and option definitions, and [`packages/`](packages/) for companion packages. Prompts, instructions, skills, and helper scripts live as plain files under [`assets/`](assets/) and [`scripts/`](scripts/) for browsing or adapting outside Nix, while the Nix modules expand `@placeholder@` tokens and wrap scripts at build time.
+See [`flake.nix`](flake.nix) for exported outputs, [`modules/home/`](modules/home/) and [`modules/darwin/`](modules/darwin/) for available modules and option definitions, and [`packages/`](packages/) for companion packages. Prompts, instructions, skills, and helper scripts live as plain files under [`assets/`](assets/) and [`scripts/`](scripts/) for browsing or adapting outside Nix, while the Nix modules expand `@placeholder@` tokens and wrap scripts at build time.
 
 ## Cache
 

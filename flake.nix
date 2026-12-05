@@ -3,7 +3,7 @@
 # ==================================================================================================
 
 {
-  description = "Nix packages and Home Manager modules for coding agents";
+  description = "Nix packages, Home Manager, and nix-darwin modules for coding agents";
 
   nixConfig = {
     extra-substituters = [ "https://hakula.cachix.org" ];
@@ -87,6 +87,10 @@
         ) ./scripts/lib;
       };
 
+      darwinModules = import ./modules/darwin {
+        inherit self;
+      };
+
       homeManagerModules = import ./modules/home {
         inherit
           self
@@ -104,7 +108,7 @@
     in
     {
       lib = agentsLib;
-      inherit homeManagerModules;
+      inherit darwinModules homeManagerModules;
 
       overlays.default =
         final: _:
@@ -150,42 +154,6 @@
           inherit pkgs dk;
           playwrightDriver = playwrightDriverFor system;
         };
-
-        libChecks = import ./tests/lib-checks {
-          inherit pkgs;
-          inherit (nixpkgs) lib;
-          inherit agentsLib;
-        };
-
-        homeChecks = import ./tests/home-checks {
-          inherit pkgs;
-          inherit (nixpkgs) lib;
-          inherit (dk) nushell;
-          inherit home-manager homeManagerModules;
-          mkCodexModelCatalog = import ./modules/home/codex/models.nix;
-          darwinPkgs = nixpkgs.legacyPackages.aarch64-darwin;
-        };
-
-        nuTests = dk.nuTests {
-          src = ./.;
-          runtimeInputs = [
-            pkgs.direnv
-            pkgs.git
-            pkgs.nixfmt
-            pkgs.prek
-          ];
-          libDirs = nuLibDirs;
-        };
-
-        tsTests =
-          pkgs.runCommand "ts-tests"
-            {
-              nativeBuildInputs = [ pkgs.bun ];
-            }
-            ''
-              bun test ${./scripts/omp}/file-formatter.test.ts
-              touch "$out"
-            '';
       in
       {
         # ------------------------------------------------------------------------------------------
@@ -217,11 +185,19 @@
         # ------------------------------------------------------------------------------------------
         checks =
           packages
-          // libChecks
-          // homeChecks
-          // {
-            nu-tests = nuTests;
-            ts-tests = tsTests;
+          // import ./tests {
+            inherit pkgs;
+            inherit (nixpkgs) lib;
+            inherit
+              dk
+              home-manager
+              agentsLib
+              darwinModules
+              homeManagerModules
+              nuLibDirs
+              ;
+            darwinPkgs = nixpkgs.legacyPackages.aarch64-darwin;
+            repoRoot = ./.;
           };
 
         # ------------------------------------------------------------------------------------------
