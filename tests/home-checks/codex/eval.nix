@@ -18,7 +18,6 @@ let
     filteredProfilesCfg
     invalidDefaultProfileCfg
     missingProviderBaseUrlCfg
-    missingMcpServerCfg
     conflictingCaCertCfg
     mkModelCatalog
     readProfile
@@ -121,10 +120,6 @@ check "home-codex" [
   {
     name = "referenced provider without baseUrl or openai-responses URL fails module assertions";
     ok = throws missingProviderBaseUrlCfg.assertions;
-  }
-  {
-    name = "enabledServers referencing an unavailable MCP server fails settings evaluation";
-    ok = throws missingMcpServerCfg.agents.codex.finalSettings.mcp_servers;
   }
   {
     name = "multiple distinct provider caCertFile values fail module assertions";

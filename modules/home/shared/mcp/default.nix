@@ -203,22 +203,15 @@ let
   resolvedServers = lib.mapAttrs resolveServer enabledServers;
   displayNames = lib.mapAttrs (_: server: server.displayName) enabledServers;
 
-  computeEnabledServers =
-    selection:
+  enabledServerNames =
     let
-      names = lib.unique (agentsLib.mcp.computeEnabledServers selection);
-      available = lib.filter (name: displayNames ? ${name}) names;
-      unavailable = lib.subtractLists available names;
-      byDisplayName = lib.groupBy (name: displayNames.${name}) available;
+      names = lib.subtractLists cfg.disabledServers (builtins.attrNames resolvedServers);
+      byDisplayName = lib.groupBy (name: displayNames.${name}) names;
       duplicates = lib.filterAttrs (_: servers: lib.length servers > 1) byDisplayName;
-      errors =
-        lib.optional (
-          unavailable != [ ]
-        ) "Unknown or disabled MCP servers in enabledServers: ${lib.concatStringsSep ", " unavailable}"
-        ++ lib.mapAttrsToList (
-          displayName: servers:
-          "MCP display name ${builtins.toJSON displayName} is shared by enabled servers: ${lib.concatStringsSep ", " servers}"
-        ) duplicates;
+      errors = lib.mapAttrsToList (
+        displayName: servers:
+        "MCP display name ${builtins.toJSON displayName} is shared by enabled servers: ${lib.concatStringsSep ", " servers}"
+      ) duplicates;
     in
     lib.throwIf (errors != [ ]) (lib.concatStringsSep "\n" errors) names;
 in
@@ -289,7 +282,7 @@ in
     # Resolved exports
     # ----------------------------------------------------------------------------------------------
     agents.resolved.mcp = {
-      inherit displayNames computeEnabledServers;
+      inherit displayNames enabledServerNames;
       inherit (cfg) disabledServers timeouts;
       serverNames = builtins.attrNames resolvedServers;
       servers = resolvedServers;

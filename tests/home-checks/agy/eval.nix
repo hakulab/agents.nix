@@ -41,7 +41,6 @@ check "home-agy" [
         ]
       && !(managedCfg.home.file ? ".gemini/antigravity-cli/settings.json");
   }
-
   {
     name = "agy rejects provider extraHeaders with an eval-time assertion";
     ok = throws extraHeadersCfg.assertions;
@@ -92,13 +91,13 @@ check "home-agy" [
     name = "workmux installs agy status hooks and extraInstructions appends to AGENTS.md";
     ok =
       let
-        workmuxGroup = hooksWorkmuxCfg.agents.agy.hooks.extraGroups.workmux;
-        firstCmd = entries: (builtins.head entries).command;
-        agentsMd = hooksWorkmuxCfg.home.file.".gemini/AGENTS.md".text;
         hooksJson = builtins.fromJSON (
           builtins.unsafeDiscardStringContext
             hooksWorkmuxCfg.home.file.".gemini/config/hooks.json".source.value
         );
+        workmuxGroup = hooksJson.workmux;
+        firstCmd = entries: (builtins.head entries).command;
+        agentsMd = hooksWorkmuxCfg.home.file.".gemini/AGENTS.md".text;
         stopHooks = hooksJson.agents-nix.Stop;
         completenessHook = lib.findFirst (
           h: lib.hasSuffix "/agy-completeness" (h.command or "")
@@ -138,7 +137,6 @@ check "home-agy" [
       && models."gemini/gemini-4-hydrogen" == expectedName
       && !optedOutCfg.programs.statusline.enable;
   }
-
   {
     name = "setting custom statusline models alongside agy preserves catalog entries";
     ok =

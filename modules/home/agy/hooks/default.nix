@@ -8,6 +8,7 @@
   resolved,
   scriptsDir,
   hooksCfg,
+  workmuxEnabled,
 }:
 
 let
@@ -65,14 +66,11 @@ let
     ++ lib.optional hooksCfg.completeness.enable completeness
   );
 
-  notifyEvents = lib.optionalAttrs hooksCfg.notify.enable {
-    Stop = [
-      {
-        type = "command";
-        command = "${projectNotify} --app agy --stdin 'Antigravity' 'Response complete' >/dev/null && printf '{}'";
-      }
-    ];
-  };
+  notifyEvents = lib.optionalAttrs hooksCfg.notify.enable (
+    import ./notify.nix {
+      inherit projectNotify;
+    }
+  );
 
   managedEvents = lib.zipAttrsWith (_: lib.concatLists) [
     installed.events
@@ -80,11 +78,15 @@ let
     hooksCfg.extraEvents
   ];
 
+  workmuxGroup = lib.optionalAttrs workmuxEnabled {
+    workmux = import ./workmux.nix;
+  };
+
   groups =
     lib.optionalAttrs (managedEvents != { }) {
       agents-nix = managedEvents;
     }
-    // hooksCfg.extraGroups;
+    // workmuxGroup;
 
   hooksFile = json.generate "agy-hooks.json" groups;
 in

@@ -74,12 +74,6 @@ in
       default = { };
       description = "Additional settings recursively merged into activity-report/config.toml";
     };
-
-    installSkill = lib.mkOption {
-      type = lib.types.bool;
-      default = true;
-      description = "Register the activity-report skill in agents.skills.sources";
-    };
   };
 
   # ------------------------------------------------------------------------------------------------
@@ -89,12 +83,12 @@ in
     programs.activity-report = {
       enable = true;
       inherit (cfg) package;
-      # Managed by agents.skills when installSkill is enabled.
+      # Managed by agents.skills.
       skillDirectories = [ ];
       settings = lib.recursiveUpdate baseSettings cfg.extraSettings;
     };
 
-    agents.skills.sources = lib.mkIf cfg.installSkill {
+    agents.skills.sources = {
       activity-report = lib.mkDefault "${cfg.package}/share/skills/activity-report";
     };
   };

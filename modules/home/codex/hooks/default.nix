@@ -7,6 +7,7 @@
   resolved,
   scriptsDir,
   hooksCfg,
+  workmuxEnabled,
 }:
 
 let
@@ -31,11 +32,13 @@ let
     ++ lib.optional hooksCfg.commentGate.enable sharedHooks.hooks.commentGate
     ++ lib.optional hooksCfg.compactContext.enable compactContext
   );
+
+  workmuxEvents = lib.optionalAttrs workmuxEnabled (import ./workmux.nix);
 in
 {
   events = lib.zipAttrsWith (_: lib.concatLists) [
     installed.events
-    hooksCfg.extraEvents
+    workmuxEvents
   ];
 
   inherit (installed) dataFiles;

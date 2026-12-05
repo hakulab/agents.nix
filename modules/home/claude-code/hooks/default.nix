@@ -9,6 +9,7 @@
   resolved,
   scriptsDir,
   hooksCfg,
+  workmuxPackage,
 }:
 
 let
@@ -46,9 +47,8 @@ let
   };
 
   worktree = import ./worktree.nix {
-    inherit pkgs scriptsDir;
+    inherit pkgs scriptsDir workmuxPackage;
     inherit (sharedHooks) mkNuHook;
-    inherit (hooksCfg.worktree) workmuxPackage;
   };
 
   # ------------------------------------------------------------------------------------------------
@@ -65,31 +65,11 @@ let
 
   projectNotify = resolved.notify.mkProjectNotifyScript;
 
-  ownEvents = lib.optionalAttrs hooksCfg.notify.enable {
-    PermissionRequest = [
-      {
-        matcher = "AskUserQuestion";
-        hooks = [
-          {
-            type = "command";
-            command = "${projectNotify} --app claude --stdin 'Claude Code' 'Question asked'";
-          }
-        ];
-      }
-    ];
-
-    Stop = [
-      {
-        hooks = [
-          {
-            type = "command";
-            command = "${projectNotify} --app claude --claude-stop 'Claude Code' 'Response complete'";
-            timeout = 15;
-          }
-        ];
-      }
-    ];
-  };
+  ownEvents = lib.optionalAttrs hooksCfg.notify.enable (
+    import ./notify.nix {
+      inherit projectNotify;
+    }
+  );
 in
 {
   events = lib.zipAttrsWith (_: lib.concatLists) [

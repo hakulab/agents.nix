@@ -111,24 +111,26 @@ let
     primaryName: secondaryName: disabledServers:
     evalHomeWith [ homeManagerModules.omp ] {
       agents = {
-        mcp.servers = {
-          primary = {
-            type = "http";
-            displayName = primaryName;
-            url = "https://primary.example.test/mcp";
-          };
+        mcp = {
+          inherit disabledServers;
+          servers = {
+            primary = {
+              type = "http";
+              displayName = primaryName;
+              url = "https://primary.example.test/mcp";
+            };
 
-          secondary = {
-            type = "http";
-            displayName = secondaryName;
-            url = "https://secondary.example.test/mcp";
+            secondary = {
+              type = "http";
+              displayName = secondaryName;
+              url = "https://secondary.example.test/mcp";
+            };
           };
         };
 
         omp = {
           enable = true;
           package = stubOmp;
-          mcp.disabledServers = disabledServers;
         };
       };
     };
@@ -177,14 +179,6 @@ let
     };
   };
 
-  missingMcpServerCfg = evalHomeWith [ homeManagerModules.omp ] {
-    agents.omp = {
-      enable = true;
-      package = stubOmp;
-      mcp.enabledServers = [ "unknown" ];
-    };
-  };
-
   missingBaseUrlCfg = evalHomeWith [ homeManagerModules.omp ] {
     agents = {
       browser.chromiumPackage = null;
@@ -213,7 +207,6 @@ in
     namespaceCfg
     invalidDefaultCfg
     conflictingCaCfg
-    missingMcpServerCfg
     missingBaseUrlCfg
     mcpConfig
     ;

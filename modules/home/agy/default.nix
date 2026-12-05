@@ -116,23 +116,12 @@ in
         default = { };
         description = "Additional hook event handlers merged into the managed Antigravity CLI hook group";
       };
-
-      extraGroups = lib.mkOption {
-        type = lib.types.attrsOf (lib.types.attrsOf lib.types.anything);
-        default = { };
-        description = "Additional named hook groups merged into ~/.gemini/config/hooks.json";
-      };
     };
 
     agents = {
       enabledAgents = resolved.agentRoleOptions.mkEnabledAgentsOption {
         description = "Custom agents to enable for Antigravity CLI";
       };
-    };
-
-    mcp = agentsLib.mcp.mkMcpOptions {
-      default = resolved.mcp.serverNames;
-      description = "Antigravity CLI MCP servers";
     };
 
     statusline = {
@@ -179,7 +168,7 @@ in
       # --------------------------------------------------------------------------------------------
       # Submodule assembly
       # --------------------------------------------------------------------------------------------
-      enabledServers = resolved.mcp.computeEnabledServers cfg.mcp;
+      enabledServers = resolved.mcp.enabledServerNames;
 
       permissionSettings = import ./permissions.nix {
         inherit
@@ -214,6 +203,7 @@ in
           scriptsDir
           ;
         hooksCfg = cfg.hooks;
+        workmuxEnabled = config.agents.workmux.enable or false;
       };
 
       combinedInstructions = agentsLib.prompts.joinSections [
@@ -252,13 +242,7 @@ in
         profiles.config
 
         {
-          agents = {
-            agy = {
-              mcp.disabledServers = resolved.mcp.disabledServers;
-              inherit permissionSettings;
-            };
-            skills.targets.agy = lib.mkDefault true;
-          };
+          agents.agy.permissionSettings = permissionSettings;
 
           programs = {
             antigravity-cli = {

@@ -35,12 +35,6 @@ in
       default = agentProjectMovePackages.agent-project-move;
       description = "Package providing the agent-project-move CLI and skill";
     };
-
-    installSkill = lib.mkOption {
-      type = lib.types.bool;
-      default = true;
-      description = "Register the agent-project-move skill in agents.skills.sources";
-    };
   };
 
   # ------------------------------------------------------------------------------------------------
@@ -50,11 +44,11 @@ in
     programs.agent-project-move = {
       enable = true;
       inherit (cfg) package;
-      # Managed by agents.skills when installSkill is enabled.
+      # Managed by agents.skills.
       skillDirectories = [ ];
     };
 
-    agents.skills.sources = lib.mkIf cfg.installSkill {
+    agents.skills.sources = {
       agent-project-move = lib.mkDefault "${cfg.package}/share/skills/agent-project-move";
     };
   };

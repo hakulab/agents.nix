@@ -5,6 +5,7 @@
 {
   lib,
   pluginsCfg,
+  workmuxEnabled,
 }:
 
 let
@@ -16,14 +17,28 @@ let
     "typescript-lsp@claude-plugins-official" = true;
   };
 
-  enabledPlugins = lspEnabledPlugins // pluginsCfg.enabled;
+  enabledPlugins =
+    lspEnabledPlugins
+    // {
+      "skill-creator@claude-plugins-official" = true;
+    }
+    // lib.optionalAttrs workmuxEnabled {
+      "workmux-status@workmux" = true;
+    };
+
+  marketplaces = {
+    claude-plugins-official = "anthropics/claude-plugins-official";
+  }
+  // lib.optionalAttrs workmuxEnabled {
+    workmux = "raine/workmux";
+  };
 
   extraKnownMarketplaces = lib.mapAttrs (_: repo: {
     source = {
       source = "github";
       inherit repo;
     };
-  }) pluginsCfg.marketplaces;
+  }) marketplaces;
 in
 {
   inherit enabledPlugins extraKnownMarketplaces;

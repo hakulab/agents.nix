@@ -107,32 +107,6 @@ in
         description = "Skill directories installed into enabled assistant targets";
       };
 
-      targets = {
-        claude = lib.mkOption {
-          type = lib.types.bool;
-          default = false;
-          description = "Install skills into the Claude Code skills directory";
-        };
-
-        codex = lib.mkOption {
-          type = lib.types.bool;
-          default = false;
-          description = "Install skills into the Codex skills directory";
-        };
-
-        omp = lib.mkOption {
-          type = lib.types.bool;
-          default = false;
-          description = "Install skills into the Oh My Pi skills directory";
-        };
-
-        agy = lib.mkOption {
-          type = lib.types.bool;
-          default = false;
-          description = "Install skills into the Antigravity skills directory";
-        };
-      };
-
       prosePolish = {
         enable = lib.mkOption {
           type = lib.types.bool;
@@ -174,28 +148,28 @@ in
       };
     }
 
-    (lib.mkIf cfg.skills.targets.claude {
+    (lib.mkIf (config.agents.claude-code.enable or false) {
       home.file = mkSkillFiles {
         directory = "${resolved.configDirs.claude}/skills";
         recursive = true;
       };
     })
 
-    (lib.mkIf cfg.skills.targets.codex {
+    (lib.mkIf (config.agents.codex.enable or false) {
       home.file = mkSkillFiles {
         directory = "${resolved.configDirs.codex}/skills";
         recursive = false;
       };
     })
 
-    (lib.mkIf cfg.skills.targets.omp {
+    (lib.mkIf (config.agents.omp.enable or false) {
       home.file = mkSkillFiles {
         directory = "${resolved.configDirs.omp}/skills";
         recursive = true;
       };
     })
 
-    (lib.mkIf cfg.skills.targets.agy {
+    (lib.mkIf (config.agents.agy.enable or false) {
       home.file = mkSkillFiles {
         directory = "${resolved.configDirs.agy}/skills";
         recursive = false;
