@@ -67,7 +67,7 @@ in
 
     keybindings = lib.mkOption {
       type = lib.types.listOf (lib.types.attrsOf lib.types.anything);
-      default = lib.optionals pkgs.stdenv.isDarwin [
+      default = lib.optionals pkgs.stdenv.hostPlatform.isDarwin [
         {
           command = "hotkeyWindow";
           key = "Command+Shift+Space";
@@ -135,7 +135,7 @@ in
         name = "codex-${lib.getVersion cfg.package}";
         bin = "codex";
         wrapArgs =
-          lib.optionals pkgs.stdenv.isLinux [
+          lib.optionals pkgs.stdenv.hostPlatform.isLinux [
             "--suffix"
             "PATH"
             ":"

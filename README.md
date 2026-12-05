@@ -13,10 +13,10 @@ Add `agents-nix` to your flake inputs, import `agents-nix.homeManagerModules.def
 ```nix
 {
   inputs = {
-    nixpkgs.url = "github:NixOS/nixpkgs/nixos-26.05";
+    nixpkgs.url = "github:NixOS/nixpkgs/nixos-26.11";
 
     home-manager = {
-      url = "github:nix-community/home-manager/release-26.05";
+      url = "github:nix-community/home-manager/release-26.11";
       inputs.nixpkgs.follows = "nixpkgs";
     };
 
@@ -45,7 +45,7 @@ Add `agents-nix` to your flake inputs, import `agents-nix.homeManagerModules.def
             home = {
               username = "dev";
               homeDirectory = "/home/dev";
-              stateVersion = "26.05";
+              stateVersion = "26.11";
             };
 
             agents.claude-code.enable = true;
