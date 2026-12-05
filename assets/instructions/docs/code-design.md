@@ -15,7 +15,7 @@ Rules for software design, planning, simplicity, and cleanup across repositories
 
 Aim for a simple, coherent design that meets current requirements without speculative features, configurability, or extension points. Simplicity means a clean, DRY structure, even when that takes more code than the shortest version.
 
-- Refactor or extract when doing so clarifies responsibilities, simplifies control flow, or removes duplication, even if there is only one caller or the refactor spans many files.
+- Refactor or extract when doing so clarifies responsibilities, simplifies control flow, or removes duplication, even if there is only one caller or the refactor spans many files. When extracting a helper from one branch of a `match` or dispatcher (for example, to reduce nesting), keep sibling branches at the same abstraction level by extracting sibling handlers too, even when short, so the dispatcher reads uniformly.
 - Avoid speculative defensive code. Trust established internal contracts, validate external inputs, and handle the failures required by the contract. Add guards, retries, or fallbacks only for concrete failure modes, and treat one added without that justification as a defect to remove. Let errors that expose broken assumptions surface.
 - Use the framework's or library's own primitive before writing a helper that reproduces it. Before hand-writing substantial logic, look for a well-maintained library that provides it, and prefer dependencies already in the tree.
 - Set tool policies in the tool's config file, and keep commands plain. Use environment variables only for settings without a config option, secrets, and per-environment values.
