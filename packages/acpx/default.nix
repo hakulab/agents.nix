@@ -36,9 +36,13 @@ pkgs.stdenvNoCC.mkDerivation (finalAttrs: {
   installPhase = ''
     runHook preInstall
 
-    CI=true pnpm prune \
+    # pnpm 12's `prune` ignores pnpm_config_trust_lockfile and attempts online supply-chain checks.
+    CI=true pnpm install \
       --prod \
-      --ignore-scripts
+      --offline \
+      --frozen-lockfile \
+      --ignore-scripts \
+      --trust-lockfile
 
     mkdir -p "$out/lib/acpx"
     cp -r dist node_modules package.json skills "$out/lib/acpx"
