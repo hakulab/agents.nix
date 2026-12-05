@@ -20,7 +20,7 @@ let
 
   instructionsAssetsDir = assetsDir + "/instructions";
   docsAssetsDir = instructionsAssetsDir + "/docs";
-  installedDocsDir = "${cfg.dataDir}/instructions";
+  installedDocsDir = "${config.xdg.dataHome}/agents-nix/instructions";
 
   # ------------------------------------------------------------------------------------------------
   # Built-in documents
@@ -40,18 +40,19 @@ let
     "writing.md" = promptFragments.readPrompt (docsAssetsDir + "/writing.md");
   };
 
-  renderBase =
-    substitutions:
-    promptFragments.renderPrompt substitutions (instructionsAssetsDir + "/instructions.md");
+  baseText =
+    if cfg.instructions.enable then
+      promptFragments.renderPrompt {
+        "@devkitSource@" = devkitOutPath;
+        "@docsDir@" = installedDocsDir;
+      } (instructionsAssetsDir + "/instructions.md")
+    else
+      "";
 
   resolvedInstructions = agentsLib.prompts.joinSections [
-    cfg.instructions.baseText
+    baseText
     cfg.instructions.extraSections
   ];
-
-  isUnderXdgData = lib.hasPrefix "${config.xdg.dataHome}/" installedDocsDir;
-  docsDirXdgRel = lib.removePrefix "${config.xdg.dataHome}/" installedDocsDir;
-  docsDirHomeRel = lib.removePrefix "${config.home.homeDirectory}/" installedDocsDir;
 in
 {
   # ------------------------------------------------------------------------------------------------
@@ -65,36 +66,17 @@ in
         description = "Include the bundled instruction text and install companion guides";
       };
 
-      docs = lib.mkOption {
-        type = lib.types.attrsOf lib.types.str;
-        default = { };
-        description = "Companion instruction guide files installed under dataDir/instructions";
-      };
-
-      baseText = lib.mkOption {
-        type = lib.types.lines;
-        default =
-          if cfg.instructions.enable then
-            renderBase {
-              "@devkitSource@" = devkitOutPath;
-              "@docsDir@" = installedDocsDir;
-            }
-          else
-            "";
-        description = "Base cross-assistant instruction text";
-      };
-
       extraSections = lib.mkOption {
         type = lib.types.lines;
         default = "";
-        description = "Additional instruction sections appended after baseText";
+        description = "Additional instruction sections appended after the bundled instructions";
       };
     };
 
     resolved.instructions = lib.mkOption {
       type = lib.types.str;
       readOnly = true;
-      description = "Resolved cross-assistant instruction text combining baseText and extraSections";
+      description = "Resolved cross-assistant instruction text combining bundled instructions and extraSections";
     };
   };
 
@@ -103,22 +85,13 @@ in
   # ------------------------------------------------------------------------------------------------
   config = lib.mkMerge [
     {
-      agents = {
-        instructions.docs = lib.mapAttrs (_: lib.mkDefault) defaultDocs;
-        resolved.instructions = resolvedInstructions;
-      };
+      agents.resolved.instructions = resolvedInstructions;
     }
 
-    (lib.mkIf (cfg.instructions.enable && isUnderXdgData) {
+    (lib.mkIf cfg.instructions.enable {
       xdg.dataFile = lib.mapAttrs' (
-        name: text: lib.nameValuePair "${docsDirXdgRel}/${name}" { inherit text; }
-      ) cfg.instructions.docs;
-    })
-
-    (lib.mkIf (cfg.instructions.enable && !isUnderXdgData) {
-      home.file = lib.mapAttrs' (
-        name: text: lib.nameValuePair "${docsDirHomeRel}/${name}" { inherit text; }
-      ) cfg.instructions.docs;
+        name: text: lib.nameValuePair "agents-nix/instructions/${name}" { inherit text; }
+      ) defaultDocs;
     })
   ];
 }

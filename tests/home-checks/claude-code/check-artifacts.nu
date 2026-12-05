@@ -20,7 +20,6 @@ def check-settings [settings: record, home_directory: string] {
   assert (
     $settings.autoMode.environment | any {|entry| $entry | str contains "github.com/example-org" }
   )
-  assert ("Custom allow policy for tests." in $settings.autoMode.allow)
 
   let plugins = $settings.enabledPlugins
   assert equal $plugins."skill-creator@claude-plugins-official" true
@@ -113,11 +112,9 @@ def check-profiles [profiles: record] {
   let gateway_env = open --raw ($profiles.gateway | path join "env.sh")
   assert ($gateway_env | str contains "ANTHROPIC_AUTH_TOKEN")
   assert ($gateway_env | str contains "CUSTOM_PROVIDER_FLAG")
-  assert ($gateway_env | str contains "EXTRA_PROVIDER_SECRET")
   assert ($gateway_env | str contains "NODE_EXTRA_CA_CERTS")
   assert ($gateway_env | str contains "OVERRIDE_FLAG")
   assert ($gateway_env | str contains "x-tenant: demo")
-  assert ($gateway_env | str contains "x-override: 1")
   assert (not ($gateway_env | str contains "CLAUDE_CODE_AUTO_MODE_SERVER"))
 
   let alternate_env = open --raw ($profiles.alternate | path join "env.sh")
@@ -132,20 +129,15 @@ def check-profiles [profiles: record] {
   let implementer = $profiles.gateway | path join "agents/implementer.md"
   ^test -f $architect
   ^test -f $reviewer
-  ^test ! -e $implementer
+  ^test -f $implementer
   assert ("name: reviewer" in (open --raw $reviewer | lines))
 
   let gateway = open (referenced-path $gateway_env "claude-code-settings-gw-claude.json")
-  assert equal $gateway.effortLevel "high"
-  assert equal $gateway.modelSettings.claude-opus-5-5.effortLevel "max"
-  assert equal $gateway.modelSettings.claude-opus-5-5.autoCompactWindow 250000
   assert equal $gateway.modelSettings.claude-sonnet-5-5.autoCompactWindow 400000
   assert equal $gateway.modelOverrides.claude-opus-5-5 "gw/claude-opus-5-5"
-  assert equal $gateway.modelOverrides.claude-haiku-5-5 "custom/claude-haiku-5-5"
 
   let custom_env = open --raw ($profiles.custom | path join "env.sh")
   let custom = open (referenced-path $custom_env "claude-code-settings-custom.json")
-  assert equal $custom.effortLevel "low"
   assert equal $custom.permissions.deny ["WebSearch"]
 }
 

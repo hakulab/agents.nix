@@ -13,9 +13,7 @@ let
 
   inherit (fixtures)
     fullCfg
-    noResearcherCfg
     renamedGptCfg
-    filteredProfilesCfg
     invalidDefaultProfileCfg
     missingProviderBaseUrlCfg
     conflictingCaCertCfg
@@ -49,18 +47,6 @@ check "home-codex" [
       && lib.all (a: a.assertion) fullCfg.assertions;
   }
   {
-    name = "auth.enabledProfiles allowlist filters installed Codex profiles and model_providers";
-    ok =
-      let
-        stateDir = "${filteredProfilesCfg.xdg.stateHome}/codex";
-      in
-      builtins.attrNames filteredProfilesCfg.agents.resolved.clientProfiles.codex == [ "official" ]
-      && filteredProfilesCfg.home.file ? "${stateDir}/profiles/official.config.toml"
-      && !(filteredProfilesCfg.home.file ? "${stateDir}/profiles/gw-gpt.config.toml")
-      && !(filteredProfilesCfg.agents.codex.finalSettings ? model_providers)
-      && lib.all (a: a.assertion) filteredProfilesCfg.assertions;
-  }
-  {
     name = "slugPrefix falls back to empty when default modelId does not end with modelKey";
     ok =
       let
@@ -72,30 +58,6 @@ check "home-codex" [
       in
       lib.hasInfix "--arg prefix ''" catalog.buildCommand
       && !(lib.hasInfix "--arg prefix 'custom/renamed-gpt'" catalog.buildCommand);
-  }
-  {
-    name = "custom model catalog includes distinct prose workload model";
-    ok =
-      let
-        resolvedProfiles = fullCfg.agents.resolved.resolveProfiles {
-          nativeFamily = "gpt";
-          client = "codex";
-        };
-        catalog = mkModelCatalog fullCfg resolvedProfiles.gw-local;
-        slugs = map (model: model.slug) (builtins.fromJSON catalog.modelMetadata).models;
-      in
-      lib.elem "local/coder" slugs && lib.elem "local/writer" slugs;
-  }
-  {
-    name = "explorer override is omitted when researcher agent is disabled";
-    ok =
-      let
-        stateDir = "${noResearcherCfg.xdg.stateHome}/codex";
-        officialProfile = readProfile noResearcherCfg stateDir "official";
-      in
-      officialProfile.agents ? implementer
-      && !(officialProfile.agents ? researcher)
-      && !(officialProfile.agents ? explorer);
   }
 
   # ------------------------------------------------------------------------------------------------

@@ -44,12 +44,11 @@ let
     let
       baseUrl = providerBaseUrl provider;
       tokenFile = agentsLib.profiles.apiKeyFileFor provider "codex";
-      wireApi = if provider.wireApi != null then provider.wireApi else "responses";
     in
     {
       inherit name;
       base_url = baseUrl;
-      wire_api = wireApi;
+      wire_api = "responses";
     }
     // lib.optionalAttrs (provider.extraHeaders != { }) {
       http_headers = provider.extraHeaders;
@@ -73,10 +72,6 @@ let
     builtins.attrValues referencedProviders
   );
 
-  providerExtraEnvFiles = lib.foldl' (acc: provider: acc // provider.extraEnvFiles) { } (
-    builtins.attrValues referencedProviders
-  );
-
   # ------------------------------------------------------------------------------------------------
   # Profile assembly
   # ------------------------------------------------------------------------------------------------
@@ -84,7 +79,7 @@ let
     workloads:
     (import ./agents.nix {
       inherit pkgs lib resolved;
-      inherit (cfg.agents) enabledAgents;
+      enabledAgents = builtins.attrNames resolved.agentRoles;
       inherit workloads;
     }).settings;
 
@@ -188,5 +183,5 @@ in
       CODEX_CA_CERTIFICATE = builtins.head caCertFiles;
     };
 
-  envFiles = providerExtraEnvFiles;
+  envFiles = { };
 }

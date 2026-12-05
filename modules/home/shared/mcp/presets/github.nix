@@ -20,7 +20,8 @@ let
   esc = lib.escapeShellArg;
 
   curlBin = lib.getExe pkgs.curl;
-  ghBin = lib.getExe p.ghPackage;
+  ghBin = lib.getExe (config.programs.gh.package or pkgs.gh);
+  mcpServerGithub = pkgs.mcp-server-github or selfPackages.mcp-server-github;
 
   fallbackCheck = lib.optionalString (p.fallbackTokenFile != null) ''
     if [[ -s ${esc p.fallbackTokenFile} ]]; then
@@ -49,18 +50,6 @@ in
   options.agents.mcp.presets.github = {
     enable = lib.mkEnableOption "GitHub MCP server preset";
 
-    package = lib.mkOption {
-      type = lib.types.package;
-      default = pkgs.mcp-server-github or selfPackages.mcp-server-github;
-      description = "GitHub MCP server package";
-    };
-
-    ghPackage = lib.mkOption {
-      type = lib.types.package;
-      default = config.programs.gh.package or pkgs.gh;
-      description = "GitHub CLI package used to read the active auth token";
-    };
-
     fallbackTokenFile = lib.mkOption {
       type = lib.types.nullOr lib.types.str;
       default = null;
@@ -76,7 +65,7 @@ in
       displayName = lib.mkDefault agentsLib.mcp.presetDisplayNames.github;
       type = lib.mkDefault "stdio";
       command = lib.mkDefault [
-        (lib.getExe p.package)
+        (lib.getExe mcpServerGithub)
         "stdio"
       ];
       setup = lib.mkDefault ''

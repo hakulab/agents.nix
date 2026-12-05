@@ -65,12 +65,6 @@ in
       };
     };
 
-    agents = {
-      enabledAgents = resolved.agentRoleOptions.mkEnabledAgentsOption {
-        description = "Custom agents to enable for Codex";
-      };
-    };
-
     keybindings = lib.mkOption {
       type = lib.types.listOf (lib.types.attrsOf lib.types.anything);
       default = lib.optionals pkgs.stdenv.isDarwin [
@@ -94,7 +88,6 @@ in
       nativeFamily = "gpt";
       inherit (cfg.auth) allowedProviders allowedChannels;
       client = "codex";
-      inherit (cfg.auth) enabledProfiles;
     }
   );
 

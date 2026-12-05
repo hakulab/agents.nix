@@ -32,20 +32,6 @@ let
     };
   };
 
-  policyGateSubmodule = lib.types.submodule {
-    options = {
-      name = lib.mkOption {
-        type = lib.types.str;
-        description = "Short title for this gated policy";
-      };
-
-      reason = lib.mkOption {
-        type = lib.types.lines;
-        description = "Explanation of the gated policy";
-      };
-    };
-  };
-
   # ------------------------------------------------------------------------------------------------
   # Policy assembly
   # ------------------------------------------------------------------------------------------------
@@ -63,12 +49,9 @@ let
   resolvedPermissions = agentsLib.permissions.mkPolicy {
     inherit (cfg.permissions) ownRepositories;
     extraServerDisplayNames = allServerDisplayNames;
-    extraAllowCommands = cfg.permissions.allowCommands;
     extraGateCommands = cfg.permissions.gateCommands;
     extraMcpAllows = serverMcpAllows;
     extraMcpGates = serverMcpGates;
-    extraAllowPolicies = cfg.permissions.allowPolicies;
-    extraGatePolicies = cfg.permissions.gatePolicies;
   };
 in
 {
@@ -83,36 +66,10 @@ in
         description = "Repository URL prefixes allowed for git push and pull operations";
       };
 
-      allowCommands = {
-        readOnly = lib.mkOption {
-          type = lib.types.listOf lib.types.str;
-          default = [ ];
-          description = "Extra read-only command patterns added to the allowlist";
-        };
-
-        mutating = lib.mkOption {
-          type = lib.types.listOf lib.types.str;
-          default = [ ];
-          description = "Extra mutating command patterns added to the allowlist";
-        };
-      };
-
       gateCommands = lib.mkOption {
         type = lib.types.listOf commandGateSubmodule;
         default = [ ];
         description = "Extra command gate entries merged into the permissions policy";
-      };
-
-      allowPolicies = lib.mkOption {
-        type = lib.types.listOf lib.types.str;
-        default = [ ];
-        description = "Extra policy statements appended to the allowlist";
-      };
-
-      gatePolicies = lib.mkOption {
-        type = lib.types.listOf policyGateSubmodule;
-        default = [ ];
-        description = "Extra policy entries appended to the gate list";
       };
     };
 

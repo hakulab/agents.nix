@@ -11,14 +11,13 @@
 
 let
   inherit (config.agents)
-    dataDir
     instructions
     providers
     resolved
     ;
 
   policy = resolved.permissions;
-  instructionsDir = "${dataDir}/instructions";
+  instructionsDir = "${config.xdg.dataHome}/agents-nix/instructions";
 
   toCommand = command: "command(${command})";
   toMcp = entry: "mcp(${resolved.mcp.displayNames.${entry.server}}/${entry.tool})";

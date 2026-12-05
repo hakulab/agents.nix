@@ -19,7 +19,7 @@
 let
   cfg = config.agents.omp;
   resolved = config.agents.resolved;
-  inherit (resolved) agentRoleOptions instructions;
+  inherit (resolved) instructions;
 
   extensions = import ./extensions {
     inherit pkgs;
@@ -54,12 +54,6 @@ in
 
     auth = profiles.options;
 
-    agents = {
-      enabledAgents = agentRoleOptions.mkEnabledAgentsOption {
-        description = "Custom agents to enable for OMP";
-      };
-    };
-
     extensions = {
       telegram = {
         enable = lib.mkEnableOption "omp-telegram extension";
@@ -90,7 +84,6 @@ in
     resolved.resolveProfiles {
       nativeFamily = "gpt";
       client = "omp";
-      inherit (cfg.auth) enabledProfiles;
     }
   );
 
@@ -107,7 +100,7 @@ in
       # --------------------------------------------------------------------------------------------
       agents = import ./agents.nix {
         inherit lib resolved;
-        inherit (cfg.agents) enabledAgents;
+        enabledAgents = builtins.attrNames resolved.agentRoles;
       };
 
       mcp = import ./mcp.nix {

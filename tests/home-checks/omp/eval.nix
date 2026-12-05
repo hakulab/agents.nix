@@ -13,7 +13,6 @@ let
 
   inherit (fixtures)
     combinedCfg
-    filteredProfilesCfg
     namespaceCfg
     invalidDefaultCfg
     conflictingCaCfg
@@ -71,17 +70,6 @@ check "home-omp" [
         modelsPath = lib.escapeShellArg "${combinedCfg.home.homeDirectory}/.omp/agent/models.yml";
       in
       lib.hasInfix "install -m0600" activation && lib.hasInfix modelsPath activation;
-  }
-  {
-    name = "auth.enabledProfiles allowlist filters installed profile files";
-    ok =
-      let
-        stateDir = "${filteredProfilesCfg.xdg.stateHome}/omp";
-      in
-      builtins.attrNames filteredProfilesCfg.agents.resolved.clientProfiles.omp == [ "official" ]
-      && filteredProfilesCfg.home.file ? "${stateDir}/profiles/official.config.yml"
-      && !(filteredProfilesCfg.home.file ? "${stateDir}/profiles/gw-gpt.config.yml")
-      && lib.all (a: a.assertion) filteredProfilesCfg.assertions;
   }
 
   # ------------------------------------------------------------------------------------------------

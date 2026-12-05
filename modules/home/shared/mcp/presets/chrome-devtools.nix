@@ -23,12 +23,6 @@ in
   # ------------------------------------------------------------------------------------------------
   options.agents.mcp.presets.chromeDevtools = {
     enable = lib.mkEnableOption "Chrome DevTools MCP server preset";
-
-    headless = lib.mkOption {
-      type = lib.types.bool;
-      default = !pkgs.stdenv.isDarwin;
-      description = "Launch Chromium in headless mode";
-    };
   };
 
   # ------------------------------------------------------------------------------------------------
@@ -43,7 +37,7 @@ in
         [ "chrome-devtools-mcp" ]
         ++ lib.optional (chromiumPackage != null) "--executable-path=${lib.getExe chromiumPackage}"
         ++ [ "--isolated" ]
-        ++ lib.optional p.headless "--headless"
+        ++ lib.optional (!pkgs.stdenv.isDarwin) "--headless"
       );
     };
   };

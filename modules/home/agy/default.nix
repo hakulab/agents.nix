@@ -72,12 +72,6 @@ in
 
     auth = agentsLib.profiles.mkOptions { };
 
-    agents = {
-      enabledAgents = resolved.agentRoleOptions.mkEnabledAgentsOption {
-        description = "Custom agents to enable for Antigravity CLI";
-      };
-    };
-
     permissionSettings = lib.mkOption {
       type = lib.types.attrsOf lib.types.anything;
       internal = true;
@@ -90,7 +84,6 @@ in
       predicate = isSupportedProfile;
       client = "agy";
       nativeFamily = "gemini";
-      inherit (cfg.auth) enabledProfiles;
     }
   );
 
@@ -126,7 +119,7 @@ in
 
       agents = import ./agents.nix {
         inherit lib resolved;
-        inherit (cfg.agents) enabledAgents;
+        enabledAgents = builtins.attrNames resolved.agentRoles;
       };
 
       hooks = import ./hooks {

@@ -68,12 +68,6 @@ in
 
     auth = profiles.options;
 
-    agents = {
-      enabledAgents = resolved.agentRoleOptions.mkEnabledAgentsOption {
-        description = "Custom agents enabled for Claude Code";
-      };
-    };
-
     plugins = {
       lspPlugins = lib.mkOption {
         type = lib.types.bool;
@@ -102,7 +96,6 @@ in
     resolved.resolveProfiles {
       nativeFamily = "claude";
       client = "claude-code";
-      inherit (cfg.auth) enabledProfiles;
     }
   );
 
@@ -131,7 +124,7 @@ in
 
       permissionSettings = import ./permissions.nix {
         inherit lib resolved;
-        instructionsDir = "${config.agents.dataDir}/instructions";
+        instructionsDir = "${config.xdg.dataHome}/agents-nix/instructions";
         enabledServers = enabledMcpServers;
       };
 

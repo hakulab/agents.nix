@@ -75,35 +75,6 @@ let
         };
       };
 
-  filteredProfilesCfg = evalHomeWith [ homeManagerModules.omp ] (
-    { config, ... }:
-    {
-      agents = {
-        browser.chromiumPackage = null;
-
-        providers.my-gateway = {
-          baseUrl = "https://gw.example.test";
-          apiKeyFile = "/run/secrets/gw-key";
-        };
-
-        profiles.gw-gpt = {
-          provider = "my-gateway";
-          family = "gpt";
-        };
-
-        omp = {
-          enable = true;
-          package = stubOmp;
-          auth = {
-            enabledProfiles = [ "official" ];
-            defaultProfile =
-              if config.agents.resolved.clientProfiles.omp ? gw-gpt then "gw-gpt" else "official";
-          };
-        };
-      };
-    }
-  );
-
   # ------------------------------------------------------------------------------------------------
   # MCP guard and negative assertion fixtures
   # ------------------------------------------------------------------------------------------------
@@ -203,7 +174,6 @@ in
   inherit
     findPackageNamed
     combinedCfg
-    filteredProfilesCfg
     namespaceCfg
     invalidDefaultCfg
     conflictingCaCfg

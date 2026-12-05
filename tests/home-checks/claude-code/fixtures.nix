@@ -28,7 +28,6 @@ let
 
           permissions = {
             ownRepositories = [ "github.com/example-org" ];
-            allowPolicies = [ "Custom allow policy for tests." ];
           };
 
           models.catalog = {
@@ -55,7 +54,6 @@ let
             caCertFile = "/run/secrets/gw-ca.pem";
             extraHeaders.x-tenant = "demo";
             extraEnv.CUSTOM_PROVIDER_FLAG = "1";
-            extraEnvFiles.EXTRA_PROVIDER_SECRET = "/run/secrets/extra-secret";
             channels = {
               anthropic = {
                 family = "claude";
@@ -136,18 +134,8 @@ let
             enable = true;
             package = stubClaude;
 
-            agents.enabledAgents = [
-              "architect"
-              "reviewer"
-            ];
-
             auth.profileOverrides.gw-claude = {
               extraEnv.OVERRIDE_FLAG = "yes";
-              extraHeaders.x-override = "1";
-              sessionEffort = "high";
-              modelEfforts.claude-opus-5-5 = "max";
-              compactWindows.claude-opus-5-5 = 250000;
-              modelOverrides.claude-haiku-5-5 = "custom/claude-haiku-5-5";
             };
 
             plugins.lspPlugins = true;
@@ -202,11 +190,7 @@ let
             statusline.package = stubStatusline;
             auth = {
               defaultProfile = "custom";
-              enabledProfiles = [ "custom" ];
-              profileOverrides.custom = {
-                sessionEffort = "low";
-                nativeWebSearch = false;
-              };
+              profileOverrides.custom.nativeWebSearch = false;
             };
           };
         };
@@ -240,36 +224,7 @@ let
       enable = true;
       package = stubClaude;
       statusline.package = stubStatusline;
-      auth.profileOverrides.nonexistent.sessionEffort = "low";
-    };
-  };
-
-  disabledOverrideProfileCfg = evalHomeWith [ homeManagerModules.claude-code ] {
-    agents = {
-      profiles = {
-        filtered-out = {
-          provider = null;
-          family = "claude";
-          clients = [ "claude-code" ];
-        };
-
-        custom = {
-          provider = null;
-          family = "claude";
-          clients = [ "claude-code" ];
-        };
-      };
-
-      claude-code = {
-        enable = true;
-        package = stubClaude;
-        statusline.package = stubStatusline;
-        auth = {
-          defaultProfile = "custom";
-          enabledProfiles = [ "custom" ];
-          profileOverrides.filtered-out.sessionEffort = "low";
-        };
-      };
+      auth.profileOverrides.nonexistent.nativeWebSearch = false;
     };
   };
 
@@ -288,7 +243,6 @@ in
     edgeCasesCfg
     missingBaseUrlProfileCfg
     unknownOverrideProfileCfg
-    disabledOverrideProfileCfg
     invalidEnvNameProfileCfg
     ;
 }

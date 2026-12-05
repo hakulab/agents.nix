@@ -16,7 +16,6 @@ let
 
   cfg = config.agents.claude-code;
   resolved = config.agents.resolved;
-  inherit (cfg.agents) enabledAgents;
   json = pkgs.formats.json { };
   stateDir = "${config.xdg.stateHome}/claude-code";
   claudeScriptsDir = scriptsDir + "/claude-code";
@@ -147,12 +146,7 @@ let
       base
       // {
         extraEnv = (base.extraEnv or { }) // ov.extraEnv;
-        extraHeaders = (base.extraHeaders or { }) // ov.extraHeaders;
         nativeWebSearch = if ov.nativeWebSearch != null then ov.nativeWebSearch else base.nativeWebSearch;
-        sessionEffort = if ov.sessionEffort != null then ov.sessionEffort else base.sessionEffort;
-        modelEfforts = (base.modelEfforts or { }) // ov.modelEfforts;
-        compactWindows = (base.compactWindows or { }) // ov.compactWindows;
-        modelOverrides = (base.modelOverrides or { }) // ov.modelOverrides;
       };
 
   effectiveProfiles = lib.mapAttrs applyOverride baseProfiles;
@@ -240,8 +234,8 @@ let
           lib
           resolved
           profile
-          enabledAgents
           ;
+        enabledAgents = builtins.attrNames resolved.agentRoles;
       };
     in
     pkgs.linkFarm "claude-code-agents" (

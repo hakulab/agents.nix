@@ -84,18 +84,6 @@ let
         description = "Extra static environment variables exported for this provider";
       };
 
-      extraEnvFiles = lib.mkOption {
-        type = lib.types.attrsOf lib.types.str;
-        default = { };
-        description = "Extra environment variables loaded from runtime file paths";
-      };
-
-      wireApi = lib.mkOption {
-        type = lib.types.nullOr lib.types.str;
-        default = null;
-        description = "Default wire API protocol for this provider";
-      };
-
       channels = lib.mkOption {
         type = lib.types.attrsOf channelSubmodule;
         default = { };
@@ -134,12 +122,6 @@ let
         type = lib.types.nullOr lib.types.str;
         default = null;
         description = "Override key in modelCatalog.defaults used to look up tier models";
-      };
-
-      proseModel = lib.mkOption {
-        type = lib.types.nullOr lib.types.str;
-        default = null;
-        description = "Explicit model key used for the prose workload";
       };
 
       nativeWebSearch = lib.mkOption {

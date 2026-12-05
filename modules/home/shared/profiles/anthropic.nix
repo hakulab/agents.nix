@@ -51,7 +51,7 @@ in
         type = "api-key";
         inherit baseUrl;
         tokenFile = agentsLib.profiles.apiKeyFileFor provider client;
-        inherit (provider) extraHeaders extraEnvFiles;
+        inherit (provider) extraHeaders;
         extraEnv = provider.extraEnv // caEnv;
       };
 

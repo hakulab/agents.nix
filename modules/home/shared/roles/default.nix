@@ -70,7 +70,7 @@ let
   };
 
   # ------------------------------------------------------------------------------------------------
-  # Role normalization and options helper
+  # Role normalization
   # ------------------------------------------------------------------------------------------------
   defaultDefinitions = import ./definitions.nix {
     inherit lib assetsDir promptFragments;
@@ -87,35 +87,7 @@ let
     }
   );
 
-  mkRoleOptions =
-    {
-      agentRoles,
-      defaultEnabled ? builtins.attrNames agentRoles,
-    }:
-    let
-      sharedAgentNames = builtins.attrNames agentRoles;
-    in
-    {
-      inherit sharedAgentNames;
-
-      mkEnabledAgentsOption =
-        {
-          description,
-          names ? sharedAgentNames,
-          default ? lib.filter (name: lib.elem name names) defaultEnabled,
-        }:
-        lib.mkOption {
-          type = lib.types.listOf (lib.types.enum names);
-          inherit default description;
-        };
-    };
-
   agentRoles = normalizeRoles cfg.roles.definitions;
-
-  agentRoleOptions = mkRoleOptions {
-    inherit agentRoles;
-    inherit (cfg.roles) defaultEnabled;
-  };
 in
 {
   # ------------------------------------------------------------------------------------------------
@@ -128,12 +100,6 @@ in
         default = { };
         description = "Shared agent role definitions available to assistant adapters";
       };
-
-      defaultEnabled = lib.mkOption {
-        type = lib.types.listOf lib.types.str;
-        default = builtins.attrNames cfg.roles.definitions;
-        description = "Default list of enabled agent role names";
-      };
     };
 
     resolved = {
@@ -141,12 +107,6 @@ in
         type = lib.types.attrsOf lib.types.anything;
         readOnly = true;
         description = "Resolved normalized shared agent role definitions";
-      };
-
-      agentRoleOptions = lib.mkOption {
-        type = lib.types.raw;
-        internal = true;
-        readOnly = true;
       };
     };
   };
@@ -164,7 +124,7 @@ in
     ) defaultDefinitions;
 
     resolved = {
-      inherit agentRoles agentRoleOptions;
+      inherit agentRoles;
     };
   };
 }

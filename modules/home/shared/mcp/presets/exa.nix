@@ -27,17 +27,6 @@ in
       default = null;
       description = "Runtime file path containing the Exa API key";
     };
-
-    enabledTools = lib.mkOption {
-      type = lib.types.listOf lib.types.str;
-      default = [
-        "web_search_exa"
-        "web_fetch_exa"
-        "web_search_advanced_exa"
-        "agent_run"
-      ];
-      description = "Exa MCP tools enabled by default";
-    };
   };
 
   # ------------------------------------------------------------------------------------------------
@@ -52,7 +41,14 @@ in
       envFiles = lib.optionalAttrs (p.apiKeyFile != null) {
         EXA_API_KEY = lib.mkDefault p.apiKeyFile;
       };
-      envVars.ENABLED_TOOLS = lib.mkDefault (lib.concatStringsSep "," p.enabledTools);
+      envVars.ENABLED_TOOLS = lib.mkDefault (
+        lib.concatStringsSep "," [
+          "web_search_exa"
+          "web_fetch_exa"
+          "web_search_advanced_exa"
+          "agent_run"
+        ]
+      );
     };
   };
 }
