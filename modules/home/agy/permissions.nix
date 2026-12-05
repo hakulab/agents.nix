@@ -46,8 +46,10 @@ let
 in
 {
   agentMode = "auto";
-  enableTerminalSandbox = true;
-  toolPermission = "proceed-in-sandbox";
+  allowNonWorkspaceAccess = true;
+  artifactReviewPolicy = "always-proceed";
+  enableTerminalSandbox = false;
+  toolPermission = "always-proceed";
 
   permissions = {
     allow =
