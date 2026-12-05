@@ -26,39 +26,10 @@ in
   # ------------------------------------------------------------------------------------------------
   # Options
   # ------------------------------------------------------------------------------------------------
-  options.agents.agy.desktop = {
-    enable = lib.mkOption {
-      type = lib.types.bool;
-      default = pkgs.stdenv.isDarwin;
-      description = "Provision Antigravity Desktop configuration in ~/.gemini/config/config.json";
-    };
-
-    userSettings = lib.mkOption {
-      type = lib.types.attrsOf lib.types.anything;
-      default = { };
-      description = "Overrides recursively merged onto the default Antigravity Desktop userSettings";
-    };
-
-    plugins = lib.mkOption {
-      type = lib.types.attrsOf (
-        lib.types.submodule {
-          options.enabled = lib.mkOption {
-            type = lib.types.bool;
-            description = "Whether this Antigravity Desktop plugin is enabled";
-          };
-        }
-      );
-      default = {
-        swarm.enabled = true;
-      };
-      description = "Antigravity Desktop plugin enablement table merged into config.json";
-    };
-
-    extraConfig = lib.mkOption {
-      type = lib.types.attrsOf lib.types.anything;
-      default = { };
-      description = "Additional top-level fields recursively merged into config.json";
-    };
+  options.agents.agy.desktop.enable = lib.mkOption {
+    type = lib.types.bool;
+    default = pkgs.stdenv.isDarwin;
+    description = "Provision Antigravity Desktop configuration in ~/.gemini/config/config.json";
   };
 
   # ------------------------------------------------------------------------------------------------
@@ -68,35 +39,28 @@ in
     let
       inherit (agyCfg) permissionSettings;
 
-      desktopDefaults = {
-        autoExecutionPolicy = "CASCADE_COMMANDS_AUTO_EXECUTION_EAGER";
-        artifactReviewMode = "ARTIFACT_REVIEW_MODE_TURBO";
-        permissionPreset = "AGENT_PERMISSION_PRESET_TURBO";
+      desktopConfig = {
+        userSettings = {
+          autoExecutionPolicy = "CASCADE_COMMANDS_AUTO_EXECUTION_EAGER";
+          artifactReviewMode = "ARTIFACT_REVIEW_MODE_TURBO";
+          permissionPreset = "AGENT_PERMISSION_PRESET_TURBO";
 
-        inherit (permissionSettings) enableTerminalSandbox;
-        allowAgentAccessNonWorkspaceFiles = permissionSettings.allowNonWorkspaceAccess;
-        nonWorkspaceFileAccessPolicy = "AGENT_SETTING_POLICY_ALLOW";
-        globalPermissionGrants = permissionSettings.permissions;
+          inherit (permissionSettings) enableTerminalSandbox;
+          allowAgentAccessNonWorkspaceFiles = permissionSettings.allowNonWorkspaceAccess;
+          nonWorkspaceFileAccessPolicy = "AGENT_SETTING_POLICY_ALLOW";
+          globalPermissionGrants = permissionSettings.permissions;
 
-        themeMode = "THEME_MODE_INHERIT";
-        contextUsageIndicatorEnabled = true;
-        enableNotificationsForSpecialEvents = true;
-        enableSoundsForSpecialEvents = true;
-        queuedMessageDeliveryStrategy = "MESSAGE_DELIVERY_STRATEGY_NEXT_INVOCATION";
-        remoteControlEnabled = true;
-        useAiCredits = false;
+          themeMode = "THEME_MODE_INHERIT";
+          contextUsageIndicatorEnabled = true;
+          enableNotificationsForSpecialEvents = true;
+          enableSoundsForSpecialEvents = true;
+          queuedMessageDeliveryStrategy = "MESSAGE_DELIVERY_STRATEGY_NEXT_INVOCATION";
+          remoteControlEnabled = true;
+          useAiCredits = false;
+        };
+
+        plugins.swarm.enabled = true;
       };
-
-      desktopUserSettings = lib.recursiveUpdate desktopDefaults cfg.userSettings;
-
-      desktopConfig = lib.recursiveUpdate (
-        {
-          userSettings = desktopUserSettings;
-        }
-        // lib.optionalAttrs (cfg.plugins != { }) {
-          inherit (cfg) plugins;
-        }
-      ) cfg.extraConfig;
 
       activateConfig = dk.writeNuApplication {
         name = "activate-agy-config";
