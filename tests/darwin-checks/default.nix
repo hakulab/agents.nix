@@ -49,9 +49,9 @@ let
   allEnabledCfg = evalDarwin {
     homebrew.enable = true;
     agents = {
-      agy.desktop.enable = true;
       computerUse.enable = true;
       desktopApps = {
+        antigravity.enable = true;
         chatgpt.enable = true;
         grokBuild.enable = true;
       };
@@ -77,8 +77,8 @@ in
       name = "enabling darwin module flags installs the expected Homebrew casks";
       ok =
         allEnabledCfg.homebrew.casks == [
-          "antigravity"
           "cuadriver"
+          "antigravity"
           "chatgpt"
           "grok-build-app"
         ]
