@@ -27,6 +27,7 @@ let
   json = pkgs.formats.json { };
 
   fileFormatter = lib.getExe cfg.hooks.fileFormatterPackage;
+
   resolvedTimeouts = {
     modelConnect = 5;
     modelCall = 90;
@@ -34,6 +35,7 @@ let
     tool = 10;
     modelMargin = 10;
   };
+
   modelIdFor = agentsLib.models.modelIdFor cfg.modelCall.channels;
 
   # ------------------------------------------------------------------------------------------------

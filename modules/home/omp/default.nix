@@ -173,10 +173,13 @@ in
 
           file = {
             ".omp/agent/AGENTS.md".text = instructions;
+
             ".omp/agent/WATCHDOG.md".text = builtins.readFile (
               repoRoot + "/assets/instructions/omp-watchdog.md"
             );
+
             ".omp/agent/mcp.json".source = json.generate "omp-mcp.json" { mcpServers = mcp.serversConfig; };
+
             ".omp/agent/extensions/file-formatter.ts".source =
               pkgs.replaceVars (repoRoot + "/scripts/omp/file-formatter.ts")
                 {
