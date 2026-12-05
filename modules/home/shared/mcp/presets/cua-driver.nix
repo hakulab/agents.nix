@@ -37,7 +37,7 @@ in
       displayName = lib.mkDefault agentsLib.mcp.presetDisplayNames.cuaDriver;
       type = lib.mkDefault "stdio";
       runtime = lib.mkDefault "direct";
-      setup = lib.mkDefault ''export PATH="$PATH:/opt/homebrew/bin:/usr/local/bin"'';
+      setup = lib.mkDefault ''export PATH="''${PATH:+$PATH:}/opt/homebrew/bin:/usr/local/bin"'';
       command = lib.mkDefault [
         p.executable
         "mcp"

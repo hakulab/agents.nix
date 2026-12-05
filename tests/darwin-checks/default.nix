@@ -22,11 +22,6 @@ let
       homebrew = {
         enable = lib.mkEnableOption "Homebrew";
 
-        taps = lib.mkOption {
-          type = lib.types.listOf lib.types.str;
-          default = [ ];
-        };
-
         brews = lib.mkOption {
           type = lib.types.listOf lib.types.str;
           default = [ ];
@@ -84,6 +79,15 @@ let
     agents.computerUse = {
       enable = false;
       peekaboo.enable = true;
+    };
+  };
+
+  computerUseNoneEnabledCfg = evalDarwin {
+    homebrew.enable = false;
+    agents.computerUse = {
+      enable = true;
+      cuaDriver.enable = false;
+      peekaboo.enable = false;
     };
   };
 
@@ -156,6 +160,13 @@ in
         && lib.all (a: a.assertion) computerUsePeekabooOnlyCfg.assertions;
     }
     {
+      name = "agents.computerUse with both sub-options disabled is a no-op without Homebrew";
+      ok =
+        computerUseNoneEnabledCfg.homebrew.casks == [ ]
+        && computerUseNoneEnabledCfg.homebrew.brews == [ ]
+        && lib.all (a: a.assertion) computerUseNoneEnabledCfg.assertions;
+    }
+    {
       name = "agents.desktopApps installs chatgpt, cursor, and grok-build-app casks";
       ok =
         desktopAppsCfg.homebrew.casks == [
@@ -169,9 +180,14 @@ in
     {
       name = "enabled darwin modules fail assertion when homebrew.enable is false";
       ok =
-        hasFailedAssertion "agents.agy.desktop requires homebrew.enable = true" agyNoHomebrewCfg
-        && hasFailedAssertion "agents.computerUse requires homebrew.enable = true" computerUseNoHomebrewCfg
-        && hasFailedAssertion "agents.desktopApps requires homebrew.enable = true" desktopAppsNoHomebrewCfg;
+        let
+          agyMsg = "agents.agy.desktop requires homebrew.enable = true";
+          computerUseMsg = "agents.computerUse requires homebrew.enable = true";
+          desktopAppsMsg = "agents.desktopApps requires homebrew.enable = true";
+        in
+        hasFailedAssertion agyMsg agyNoHomebrewCfg
+        && hasFailedAssertion computerUseMsg computerUseNoHomebrewCfg
+        && hasFailedAssertion desktopAppsMsg desktopAppsNoHomebrewCfg;
     }
   ];
 }

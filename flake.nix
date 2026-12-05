@@ -3,7 +3,7 @@
 # ==================================================================================================
 
 {
-  description = "Nix packages and Home Manager modules for coding agents";
+  description = "Nix packages, Home Manager, and nix-darwin modules for coding agents";
 
   nixConfig = {
     extra-substituters = [ "https://hakula.cachix.org" ];

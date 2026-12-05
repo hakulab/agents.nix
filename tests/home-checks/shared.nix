@@ -392,7 +392,7 @@ check "home-shared" [
       defaultServer.displayName == "CuaDriver"
       && defaultServer.type == "stdio"
       && defaultServer.runtime == "direct"
-      && defaultServer.setup == ''export PATH="$PATH:/opt/homebrew/bin:/usr/local/bin"''
+      && defaultServer.setup == ''export PATH="''${PATH:+$PATH:}/opt/homebrew/bin:/usr/local/bin"''
       &&
         defaultServer.command == [
           "cua-driver"
