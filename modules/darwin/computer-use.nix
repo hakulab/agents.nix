@@ -10,14 +10,13 @@
 
 let
   cfg = config.agents.computerUse;
-  anyEnabled = cfg.cuaDriver.enable || cfg.peekaboo.enable;
 in
 {
   # ------------------------------------------------------------------------------------------------
   # Options
   # ------------------------------------------------------------------------------------------------
   options.agents.computerUse = {
-    enable = lib.mkEnableOption "macOS computer-use tools (CuaDriver and Peekaboo)";
+    enable = lib.mkEnableOption "macOS computer-use tools (CuaDriver)";
 
     cuaDriver.enable = lib.mkOption {
       type = lib.types.bool;
@@ -25,19 +24,12 @@ in
       defaultText = lib.literalExpression "config.agents.computerUse.enable";
       description = "Install CuaDriver desktop automation app via Homebrew cask";
     };
-
-    peekaboo.enable = lib.mkOption {
-      type = lib.types.bool;
-      default = cfg.enable;
-      defaultText = lib.literalExpression "config.agents.computerUse.enable";
-      description = "Install Peekaboo macOS UI automation CLI via Homebrew formula";
-    };
   };
 
   # ------------------------------------------------------------------------------------------------
   # Config
   # ------------------------------------------------------------------------------------------------
-  config = lib.mkIf anyEnabled {
+  config = lib.mkIf cfg.cuaDriver.enable {
     assertions = [
       {
         assertion = config.homebrew.enable or false;
@@ -45,9 +37,6 @@ in
       }
     ];
 
-    homebrew = {
-      casks = lib.mkIf cfg.cuaDriver.enable [ "cuadriver" ];
-      brews = lib.mkIf cfg.peekaboo.enable [ "peekaboo" ];
-    };
+    homebrew.casks = [ "cuadriver" ];
   };
 }

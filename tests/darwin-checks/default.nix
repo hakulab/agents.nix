@@ -22,11 +22,6 @@ let
       homebrew = {
         enable = lib.mkEnableOption "Homebrew";
 
-        brews = lib.mkOption {
-          type = lib.types.listOf lib.types.str;
-          default = [ ];
-        };
-
         casks = lib.mkOption {
           type = lib.types.listOf lib.types.str;
           default = [ ];
@@ -69,25 +64,16 @@ let
   computerUseCuaOnlyCfg = evalDarwin {
     homebrew.enable = true;
     agents.computerUse = {
-      enable = true;
-      peekaboo.enable = false;
-    };
-  };
-
-  computerUsePeekabooOnlyCfg = evalDarwin {
-    homebrew.enable = true;
-    agents.computerUse = {
       enable = false;
-      peekaboo.enable = true;
+      cuaDriver.enable = true;
     };
   };
 
-  computerUseNoneEnabledCfg = evalDarwin {
+  computerUseDisabledCfg = evalDarwin {
     homebrew.enable = false;
     agents.computerUse = {
       enable = true;
       cuaDriver.enable = false;
-      peekaboo.enable = false;
     };
   };
 
@@ -118,52 +104,33 @@ in
   darwin-modules = check "darwin-modules" [
     {
       name = "darwinModules.default is a no-op when nothing is enabled";
-      ok =
-        defaultCfg.homebrew.casks == [ ]
-        && defaultCfg.homebrew.brews == [ ]
-        && lib.all (a: a.assertion) defaultCfg.assertions;
+      ok = defaultCfg.homebrew.casks == [ ] && lib.all (a: a.assertion) defaultCfg.assertions;
     }
     {
       name = "importing darwinModules.default alongside individual modules deduplicates cleanly";
-      ok =
-        deduplicatedCfg.homebrew.casks == [ ]
-        && deduplicatedCfg.homebrew.brews == [ ]
-        && lib.all (a: a.assertion) deduplicatedCfg.assertions;
+      ok = deduplicatedCfg.homebrew.casks == [ ] && lib.all (a: a.assertion) deduplicatedCfg.assertions;
     }
     {
       name = "agents.agy.desktop installs the antigravity cask";
-      ok =
-        agyCfg.homebrew.casks == [ "antigravity" ]
-        && agyCfg.homebrew.brews == [ ]
-        && lib.all (a: a.assertion) agyCfg.assertions;
+      ok = agyCfg.homebrew.casks == [ "antigravity" ] && lib.all (a: a.assertion) agyCfg.assertions;
     }
     {
-      name = "agents.computerUse installs cuadriver cask and peekaboo formula by default";
+      name = "agents.computerUse installs cuadriver cask by default";
       ok =
         computerUseCfg.homebrew.casks == [ "cuadriver" ]
-        && computerUseCfg.homebrew.brews == [ "peekaboo" ]
         && lib.all (a: a.assertion) computerUseCfg.assertions;
     }
     {
-      name = "agents.computerUse allows disabling peekaboo independently";
+      name = "agents.computerUse allows enabling cuaDriver independently";
       ok =
         computerUseCuaOnlyCfg.homebrew.casks == [ "cuadriver" ]
-        && computerUseCuaOnlyCfg.homebrew.brews == [ ]
         && lib.all (a: a.assertion) computerUseCuaOnlyCfg.assertions;
     }
     {
-      name = "agents.computerUse allows enabling peekaboo independently";
+      name = "agents.computerUse with cuaDriver disabled is a no-op without Homebrew";
       ok =
-        computerUsePeekabooOnlyCfg.homebrew.casks == [ ]
-        && computerUsePeekabooOnlyCfg.homebrew.brews == [ "peekaboo" ]
-        && lib.all (a: a.assertion) computerUsePeekabooOnlyCfg.assertions;
-    }
-    {
-      name = "agents.computerUse with both sub-options disabled is a no-op without Homebrew";
-      ok =
-        computerUseNoneEnabledCfg.homebrew.casks == [ ]
-        && computerUseNoneEnabledCfg.homebrew.brews == [ ]
-        && lib.all (a: a.assertion) computerUseNoneEnabledCfg.assertions;
+        computerUseDisabledCfg.homebrew.casks == [ ]
+        && lib.all (a: a.assertion) computerUseDisabledCfg.assertions;
     }
     {
       name = "agents.desktopApps installs chatgpt and grok-build-app casks";
@@ -172,7 +139,6 @@ in
           "chatgpt"
           "grok-build-app"
         ]
-        && desktopAppsCfg.homebrew.brews == [ ]
         && lib.all (a: a.assertion) desktopAppsCfg.assertions;
     }
     {
