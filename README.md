@@ -8,7 +8,7 @@ Declarative Nix, Home Manager, and nix-darwin modules for coding agents, MCP ser
 
 ## Quickstart
 
-Add `agents-nix` to your flake inputs, import `agents-nix.homeManagerModules.default` (or an individual module from `homeManagerModules`), and enable the clients you use. Every assistant and peripheral tool is disabled by default, and every individual module imports `homeManagerModules.shared` with deduplication. On macOS with nix-darwin, import `agents-nix.darwinModules.default` (or an individual module from `darwinModules`) alongside `homebrew.enable = true` to manage desktop apps and computer-use tools declaratively.
+Add `agents-nix` to your flake inputs, import `agents-nix.homeManagerModules.default` (or an individual module from `homeManagerModules`), and enable the clients you use. Every assistant and peripheral tool is disabled by default, and every individual module imports `homeManagerModules.shared` with deduplication. On macOS with nix-darwin, import `agents-nix.darwinModules.default` alongside `homebrew.enable = true` to manage desktop apps and computer-use tools declaratively.
 
 ```nix
 {

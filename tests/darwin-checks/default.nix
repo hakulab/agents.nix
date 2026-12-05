@@ -39,65 +39,28 @@ let
 
   evalDarwin = evalDarwinWith [ darwinModules.default ];
 
-  hasFailedAssertion =
-    expectedMessage: cfg: lib.any (a: !a.assertion && a.message == expectedMessage) cfg.assertions;
-
   defaultCfg = evalDarwin { };
 
   deduplicatedCfg = evalDarwinWith [
     darwinModules.default
-    darwinModules.agy
-    darwinModules.computer-use
-    darwinModules.desktop-apps
+    darwinModules.default
   ] { };
 
-  agyCfg = evalDarwin {
+  allEnabledCfg = evalDarwin {
     homebrew.enable = true;
-    agents.agy.desktop.enable = true;
-  };
-
-  computerUseCfg = evalDarwin {
-    homebrew.enable = true;
-    agents.computerUse.enable = true;
-  };
-
-  computerUseCuaOnlyCfg = evalDarwin {
-    homebrew.enable = true;
-    agents.computerUse = {
-      enable = false;
-      cuaDriver.enable = true;
+    agents = {
+      agy.desktop.enable = true;
+      computerUse.enable = true;
+      desktopApps = {
+        chatgpt.enable = true;
+        grokBuild.enable = true;
+      };
     };
   };
 
-  computerUseDisabledCfg = evalDarwin {
-    homebrew.enable = false;
-    agents.computerUse = {
-      enable = true;
-      cuaDriver.enable = false;
-    };
-  };
-
-  desktopAppsCfg = evalDarwin {
-    homebrew.enable = true;
-    agents.desktopApps = {
-      chatgpt.enable = true;
-      grokBuild.enable = true;
-    };
-  };
-
-  agyNoHomebrewCfg = evalDarwin {
-    homebrew.enable = false;
-    agents.agy.desktop.enable = true;
-  };
-
-  computerUseNoHomebrewCfg = evalDarwin {
+  noHomebrewCfg = evalDarwin {
     homebrew.enable = false;
     agents.computerUse.enable = true;
-  };
-
-  desktopAppsNoHomebrewCfg = evalDarwin {
-    homebrew.enable = false;
-    agents.desktopApps.grokBuild.enable = true;
   };
 in
 {
@@ -107,51 +70,25 @@ in
       ok = defaultCfg.homebrew.casks == [ ] && lib.all (a: a.assertion) defaultCfg.assertions;
     }
     {
-      name = "importing darwinModules.default alongside individual modules deduplicates cleanly";
+      name = "importing darwinModules.default twice deduplicates cleanly";
       ok = deduplicatedCfg.homebrew.casks == [ ] && lib.all (a: a.assertion) deduplicatedCfg.assertions;
     }
     {
-      name = "agents.agy.desktop installs the antigravity cask";
-      ok = agyCfg.homebrew.casks == [ "antigravity" ] && lib.all (a: a.assertion) agyCfg.assertions;
-    }
-    {
-      name = "agents.computerUse installs cuadriver cask by default";
+      name = "enabling darwin module flags installs the expected Homebrew casks";
       ok =
-        computerUseCfg.homebrew.casks == [ "cuadriver" ]
-        && lib.all (a: a.assertion) computerUseCfg.assertions;
-    }
-    {
-      name = "agents.computerUse allows enabling cuaDriver independently";
-      ok =
-        computerUseCuaOnlyCfg.homebrew.casks == [ "cuadriver" ]
-        && lib.all (a: a.assertion) computerUseCuaOnlyCfg.assertions;
-    }
-    {
-      name = "agents.computerUse with cuaDriver disabled is a no-op without Homebrew";
-      ok =
-        computerUseDisabledCfg.homebrew.casks == [ ]
-        && lib.all (a: a.assertion) computerUseDisabledCfg.assertions;
-    }
-    {
-      name = "agents.desktopApps installs chatgpt and grok-build-app casks";
-      ok =
-        desktopAppsCfg.homebrew.casks == [
+        allEnabledCfg.homebrew.casks == [
+          "antigravity"
+          "cuadriver"
           "chatgpt"
           "grok-build-app"
         ]
-        && lib.all (a: a.assertion) desktopAppsCfg.assertions;
+        && lib.all (a: a.assertion) allEnabledCfg.assertions;
     }
     {
-      name = "enabled darwin modules fail assertion when homebrew.enable is false";
-      ok =
-        let
-          agyMsg = "agents.agy.desktop requires homebrew.enable = true";
-          computerUseMsg = "agents.computerUse requires homebrew.enable = true";
-          desktopAppsMsg = "agents.desktopApps requires homebrew.enable = true";
-        in
-        hasFailedAssertion agyMsg agyNoHomebrewCfg
-        && hasFailedAssertion computerUseMsg computerUseNoHomebrewCfg
-        && hasFailedAssertion desktopAppsMsg desktopAppsNoHomebrewCfg;
+      name = "enabling a darwin module flag fails assertion when homebrew.enable is false";
+      ok = lib.any (
+        a: !a.assertion && a.message == "agents.nix Darwin modules require homebrew.enable = true"
+      ) noHomebrewCfg.assertions;
     }
   ];
 }

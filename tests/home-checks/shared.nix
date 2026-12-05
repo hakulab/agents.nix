@@ -179,15 +179,8 @@ let
     };
   };
 
-  cuaDriverDefaultCfg = evalHome {
+  cuaDriverCfg = evalHome {
     agents.mcp.presets.cuaDriver.enable = true;
-  };
-
-  cuaDriverCustomCfg = evalHome {
-    agents.mcp.presets.cuaDriver = {
-      enable = true;
-      executable = "/opt/custom/cua-driver";
-    };
   };
 
   # ------------------------------------------------------------------------------------------------
@@ -381,35 +374,25 @@ check "home-shared" [
     ok = throws invalidHttpCfg.assertions;
   }
   {
-    name = "cuaDriver preset configures direct stdio MCP server with default and custom executable";
+    name = "cuaDriver preset configures direct stdio MCP server";
     ok =
       let
-        defaultServer = cuaDriverDefaultCfg.agents.mcp.servers.cuaDriver;
-        customServer = cuaDriverCustomCfg.agents.mcp.servers.cuaDriver;
-        defaultResolvedMcp = cuaDriverDefaultCfg.agents.resolved.mcp;
-        customResolvedMcp = cuaDriverCustomCfg.agents.resolved.mcp;
+        server = cuaDriverCfg.agents.mcp.servers.cuaDriver;
+        resolvedMcp = cuaDriverCfg.agents.resolved.mcp;
       in
-      defaultServer.displayName == "CuaDriver"
-      && defaultServer.type == "stdio"
-      && defaultServer.runtime == "direct"
-      && defaultServer.setup == ''export PATH="''${PATH:+$PATH:}/opt/homebrew/bin:/usr/local/bin"''
+      server.displayName == "CuaDriver"
+      && server.type == "stdio"
+      && server.runtime == "direct"
+      && server.setup == ''export PATH="''${PATH:+$PATH:}/opt/homebrew/bin:/usr/local/bin"''
       &&
-        defaultServer.command == [
+        server.command == [
           "cua-driver"
           "mcp"
         ]
-      && lib.elem "cuaDriver" defaultResolvedMcp.enabledServerNames
-      && defaultResolvedMcp.servers.cuaDriver.type == "stdio"
-      && lib.hasSuffix "/bin/cuaDriver-mcp" defaultResolvedMcp.servers.cuaDriver.command
-      && lib.all (a: a.assertion) cuaDriverDefaultCfg.assertions
-      &&
-        customServer.command == [
-          "/opt/custom/cua-driver"
-          "mcp"
-        ]
-      && lib.elem "cuaDriver" customResolvedMcp.enabledServerNames
-      && lib.hasSuffix "/bin/cuaDriver-mcp" customResolvedMcp.servers.cuaDriver.command
-      && lib.all (a: a.assertion) cuaDriverCustomCfg.assertions;
+      && lib.elem "cuaDriver" resolvedMcp.enabledServerNames
+      && resolvedMcp.servers.cuaDriver.type == "stdio"
+      && lib.hasSuffix "/bin/cuaDriver-mcp" resolvedMcp.servers.cuaDriver.command
+      && lib.all (a: a.assertion) cuaDriverCfg.assertions;
   }
 
   # ------------------------------------------------------------------------------------------------

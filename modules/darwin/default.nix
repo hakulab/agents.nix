@@ -7,22 +7,55 @@
 }:
 
 let
-  mkDarwinModule = name: module: {
-    _class = "darwin";
-    _file = "${self}/flake.nix#darwinModules.${name}";
-    key = "${self}/flake.nix#darwinModules.${name}";
-    imports = [ module ];
-  };
+  darwinModule =
+    {
+      config,
+      lib,
+      ...
+    }:
+    let
+      cfg = config.agents;
 
-  individualDarwinModules = {
-    agy = mkDarwinModule "agy" (import ./agy.nix);
-    computer-use = mkDarwinModule "computer-use" (import ./computer-use.nix);
-    desktop-apps = mkDarwinModule "desktop-apps" (import ./desktop-apps.nix);
-  };
+      casks =
+        lib.optional cfg.agy.desktop.enable "antigravity"
+        ++ lib.optional cfg.computerUse.enable "cuadriver"
+        ++ lib.optional cfg.desktopApps.chatgpt.enable "chatgpt"
+        ++ lib.optional cfg.desktopApps.grokBuild.enable "grok-build-app";
+    in
+    {
+      # --------------------------------------------------------------------------------------------
+      # Options
+      # --------------------------------------------------------------------------------------------
+      options.agents = {
+        agy.desktop.enable = lib.mkEnableOption "Antigravity Desktop app (Homebrew cask)";
+        computerUse.enable = lib.mkEnableOption "CuaDriver macOS computer-use app (Homebrew cask)";
+
+        desktopApps = {
+          chatgpt.enable = lib.mkEnableOption "ChatGPT desktop app (Homebrew cask)";
+          grokBuild.enable = lib.mkEnableOption "Grok Build (formerly Cursor) desktop editor (Homebrew cask)";
+        };
+      };
+
+      # --------------------------------------------------------------------------------------------
+      # Config
+      # --------------------------------------------------------------------------------------------
+      config = lib.mkIf (casks != [ ]) {
+        assertions = [
+          {
+            assertion = config.homebrew.enable or false;
+            message = "agents.nix Darwin modules require homebrew.enable = true";
+          }
+        ];
+
+        homebrew.casks = casks;
+      };
+    };
 in
-individualDarwinModules
-// {
-  default = mkDarwinModule "default" {
-    imports = builtins.attrValues individualDarwinModules;
+{
+  default = {
+    _class = "darwin";
+    _file = "${self}/flake.nix#darwinModules.default";
+    key = "${self}/flake.nix#darwinModules.default";
+    imports = [ darwinModule ];
   };
 }

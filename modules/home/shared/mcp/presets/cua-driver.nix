@@ -21,12 +21,6 @@ in
   # ------------------------------------------------------------------------------------------------
   options.agents.mcp.presets.cuaDriver = {
     enable = lib.mkEnableOption "CuaDriver MCP server preset";
-
-    executable = lib.mkOption {
-      type = lib.types.str;
-      default = "cua-driver";
-      description = "Executable name or path for CuaDriver";
-    };
   };
 
   # ------------------------------------------------------------------------------------------------
@@ -37,7 +31,7 @@ in
       displayName = lib.mkDefault agentsLib.mcp.presetDisplayNames.cuaDriver;
       type = lib.mkDefault "stdio";
       command = lib.mkDefault [
-        p.executable
+        "cua-driver"
         "mcp"
       ];
       setup = lib.mkDefault ''export PATH="''${PATH:+$PATH:}/opt/homebrew/bin:/usr/local/bin"'';
