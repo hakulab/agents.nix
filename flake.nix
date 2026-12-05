@@ -87,6 +87,10 @@
         ) ./scripts/lib;
       };
 
+      darwinModules = import ./modules/darwin {
+        inherit self;
+      };
+
       homeManagerModules = import ./modules/home {
         inherit
           self
@@ -104,7 +108,7 @@
     in
     {
       lib = agentsLib;
-      inherit homeManagerModules;
+      inherit darwinModules homeManagerModules;
 
       overlays.default =
         final: _:
@@ -155,6 +159,12 @@
           inherit pkgs;
           inherit (nixpkgs) lib;
           inherit agentsLib;
+        };
+
+        darwinChecks = import ./tests/darwin-checks {
+          inherit pkgs;
+          inherit (nixpkgs) lib;
+          inherit darwinModules;
         };
 
         homeChecks = import ./tests/home-checks {
@@ -218,6 +228,7 @@
         checks =
           packages
           // libChecks
+          // darwinChecks
           // homeChecks
           // {
             nu-tests = nuTests;
