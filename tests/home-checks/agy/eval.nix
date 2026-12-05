@@ -16,6 +16,7 @@ let
     extraHeadersCfg
     optedOutCfg
     customStatuslineModelCfg
+    desktopEnabledCfg
     hooksWorkmuxCfg
     ;
 in
@@ -129,5 +130,11 @@ check "home-agy" [
         catalog = customStatuslineModelCfg.agents.resolved.modelCatalog.models;
       in
       models.custom == "Custom" && models.gemini-4-neon == catalog.gemini-4-neon.name;
+  }
+  {
+    name = "agy desktop activation is wired when enabled and omitted when disabled";
+    ok =
+      desktopEnabledCfg.home.activation ? agyMutableConfig
+      && !(optedOutCfg.home.activation ? agyMutableConfig);
   }
 ]

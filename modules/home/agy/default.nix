@@ -3,9 +3,11 @@
 # ==================================================================================================
 
 {
+  devkit,
   llm-agents,
   statusline,
   agentsLib,
+  nuModules,
   repoRoot,
   sharedModule,
 }:
@@ -20,6 +22,10 @@
 let
   cfg = config.agents.agy;
   inherit (config.agents) providers resolved;
+  configDir = resolved.configDirs.agy;
+  dk = devkit.lib.mkLib pkgs;
+  json = pkgs.formats.json { };
+  scriptsDir = repoRoot + "/scripts";
   system = pkgs.stdenv.hostPlatform.system;
 
   isSupportedProfile =
@@ -137,6 +143,20 @@ in
       description = "Antigravity CLI MCP servers";
     };
 
+    desktop = {
+      enable = lib.mkOption {
+        type = lib.types.bool;
+        default = pkgs.stdenv.isDarwin;
+        description = "Sync Antigravity CLI permissions and sandbox settings to Antigravity Desktop";
+      };
+
+      userSettings = lib.mkOption {
+        type = lib.types.attrsOf lib.types.anything;
+        default = { };
+        description = "Overrides recursively merged onto managed Antigravity Desktop userSettings";
+      };
+    };
+
     statusline = {
       enable = lib.mkOption {
         type = lib.types.bool;
@@ -188,8 +208,12 @@ in
       };
 
       hooks = import ./hooks {
-        inherit pkgs lib resolved;
-        scriptsDir = repoRoot + "/scripts";
+        inherit
+          pkgs
+          lib
+          resolved
+          scriptsDir
+          ;
         hooksCfg = cfg.hooks;
       };
 
@@ -220,6 +244,21 @@ in
           ]
           ++ agentsLib.proxy.mkProxyWrapArgs config.agents.proxy;
       };
+      desktopUserSettings = lib.recursiveUpdate {
+        inherit (permissionSettings) enableTerminalSandbox;
+        globalPermissionGrants = permissionSettings.permissions;
+      } cfg.desktop.userSettings;
+
+      activateConfig = dk.writeNuApplication {
+        name = "activate-agy-config";
+        text = builtins.readFile (scriptsDir + "/agy/activate-config.nu");
+        runtimeInputs = [ pkgs.coreutils ];
+        libDirs = [ nuModules ];
+        flags.config = json.generate "activate-agy-config.json" {
+          inherit configDir;
+          userSettings = desktopUserSettings;
+        };
+      };
     in
     lib.mkIf cfg.enable (
       lib.mkMerge [
@@ -245,7 +284,16 @@ in
             };
           };
 
-          home.file = agents.homeFiles // hooks.homeFiles;
+          home = {
+            file = agents.homeFiles // hooks.homeFiles;
+
+            activation = lib.mkIf cfg.desktop.enable {
+              agyMutableConfig = lib.hm.dag.entryAfter [ "writeBoundary" ] ''
+                run ${lib.getExe activateConfig}
+              '';
+            };
+          };
+
           xdg.dataFile = hooks.dataFiles;
         }
       ]
