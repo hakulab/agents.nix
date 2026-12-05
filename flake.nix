@@ -154,48 +154,6 @@
           inherit pkgs dk;
           playwrightDriver = playwrightDriverFor system;
         };
-
-        libChecks = import ./tests/lib-checks {
-          inherit pkgs;
-          inherit (nixpkgs) lib;
-          inherit agentsLib;
-        };
-
-        darwinChecks = import ./tests/darwin-checks {
-          inherit pkgs;
-          inherit (nixpkgs) lib;
-          inherit darwinModules;
-        };
-
-        homeChecks = import ./tests/home-checks {
-          inherit pkgs;
-          inherit (nixpkgs) lib;
-          inherit (dk) nushell;
-          inherit home-manager homeManagerModules;
-          mkCodexModelCatalog = import ./modules/home/codex/models.nix;
-          darwinPkgs = nixpkgs.legacyPackages.aarch64-darwin;
-        };
-
-        nuTests = dk.nuTests {
-          src = ./.;
-          runtimeInputs = [
-            pkgs.direnv
-            pkgs.git
-            pkgs.nixfmt
-            pkgs.prek
-          ];
-          libDirs = nuLibDirs;
-        };
-
-        tsTests =
-          pkgs.runCommand "ts-tests"
-            {
-              nativeBuildInputs = [ pkgs.bun ];
-            }
-            ''
-              bun test ${./scripts/omp}/file-formatter.test.ts
-              touch "$out"
-            '';
       in
       {
         # ------------------------------------------------------------------------------------------
@@ -227,12 +185,19 @@
         # ------------------------------------------------------------------------------------------
         checks =
           packages
-          // libChecks
-          // darwinChecks
-          // homeChecks
-          // {
-            nu-tests = nuTests;
-            ts-tests = tsTests;
+          // import ./tests {
+            inherit pkgs;
+            inherit (nixpkgs) lib;
+            inherit
+              dk
+              home-manager
+              agentsLib
+              darwinModules
+              homeManagerModules
+              nuLibDirs
+              ;
+            darwinPkgs = nixpkgs.legacyPackages.aarch64-darwin;
+            repoRoot = ./.;
           };
 
         # ------------------------------------------------------------------------------------------
