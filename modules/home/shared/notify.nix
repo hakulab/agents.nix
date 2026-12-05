@@ -42,7 +42,7 @@ let
       "TOASTY_BIN"
       (lib.getExe' toasty "toasty.exe")
     ]
-    ++ lib.optionals pkgs.stdenv.isLinux [
+    ++ lib.optionals pkgs.stdenv.hostPlatform.isLinux [
       "--set-default"
       "NOTIFY_SEND_BIN"
       (lib.getExe pkgs.libnotify)

@@ -280,10 +280,7 @@ let
 
   readProfile =
     cfg: stateDir: name:
-    builtins.fromJSON (
-      builtins.unsafeDiscardStringContext
-        cfg.home.file."${stateDir}/profiles/${name}.config.toml".source.value
-    );
+    cfg.home.file."${stateDir}/profiles/${name}.config.toml".source.value;
 in
 {
   inherit

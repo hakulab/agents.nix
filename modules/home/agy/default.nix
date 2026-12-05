@@ -147,7 +147,7 @@ in
         bin = "agy";
         wrapArgs =
           profiles.wrapArgs
-          ++ lib.optionals pkgs.stdenv.isLinux [
+          ++ lib.optionals pkgs.stdenv.hostPlatform.isLinux [
             "--suffix"
             "PATH"
             ":"
