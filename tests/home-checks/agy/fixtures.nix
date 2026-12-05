@@ -343,6 +343,10 @@ let
       instructions.extraSections = "Project guidance.";
     };
   };
+
+  # ------------------------------------------------------------------------------------------------
+  # Desktop activation
+  # ------------------------------------------------------------------------------------------------
   desktopEnabledCfg = evalHomeWith [ homeManagerModules.agy ] {
     agents.agy = {
       enable = true;

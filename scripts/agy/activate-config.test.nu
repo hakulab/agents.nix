@@ -25,6 +25,7 @@ def "test activation creates config.json when missing" [] {
       deny: ["read_file(/secrets/key)"]
     }
   }
+
   {
     configDir: $config_dir
     userSettings: $managed
@@ -39,7 +40,7 @@ def "test activation creates config.json when missing" [] {
   }
 }
 
-def "test activation preserves plugins, UI preferences, and user permission grants idempotently" [] {
+def "test activation preserves plugins, preferences, and user grants idempotently" [] {
   let dir = (mktemp --directory | path expand --strict)
   let target = ($dir | path join "config.json")
   let config_file = ($dir | path join "activation.json")
@@ -62,6 +63,7 @@ def "test activation preserves plugins, UI preferences, and user permission gran
   }
   | to json
   | save $target
+
   {
     configDir: $dir
     userSettings: {

@@ -244,6 +244,7 @@ in
           ]
           ++ agentsLib.proxy.mkProxyWrapArgs config.agents.proxy;
       };
+
       desktopUserSettings = lib.recursiveUpdate {
         inherit (permissionSettings) enableTerminalSandbox;
         globalPermissionGrants = permissionSettings.permissions;
