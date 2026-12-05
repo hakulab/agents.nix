@@ -70,7 +70,7 @@ let
   };
 
   # ------------------------------------------------------------------------------------------------
-  # Role normalization and options helper
+  # Role normalization
   # ------------------------------------------------------------------------------------------------
   defaultDefinitions = import ./definitions.nix {
     inherit lib assetsDir promptFragments;

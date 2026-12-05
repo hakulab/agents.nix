@@ -72,8 +72,6 @@ let
     builtins.attrValues referencedProviders
   );
 
-  providerExtraEnvFiles = { };
-
   # ------------------------------------------------------------------------------------------------
   # Profile assembly
   # ------------------------------------------------------------------------------------------------
@@ -185,5 +183,5 @@ in
       CODEX_CA_CERTIFICATE = builtins.head caCertFiles;
     };
 
-  envFiles = providerExtraEnvFiles;
+  envFiles = { };
 }

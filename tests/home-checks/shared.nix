@@ -29,6 +29,7 @@ let
 
         Extra guidance.
       '';
+
       roles.definitions = {
         reviewer.claude.color = "blue";
         custom-role = {
@@ -266,7 +267,10 @@ check "home-shared" [
   {
     name = "instructions render @docsDir@ without leftover placeholders";
     ok =
-      lib.hasInfix "${defaultCfg.xdg.dataHome}/agents-nix/instructions/code-design.md" defaultResolved.instructions
+      let
+        expectedDoc = "${defaultCfg.xdg.dataHome}/agents-nix/instructions/code-design.md";
+      in
+      lib.hasInfix expectedDoc defaultResolved.instructions
       && !(lib.hasInfix "@docsDir@" defaultResolved.instructions)
       && !(lib.hasInfix "@devkitSource@" defaultResolved.instructions)
       && lib.all (a: a.assertion) defaultCfg.assertions;
