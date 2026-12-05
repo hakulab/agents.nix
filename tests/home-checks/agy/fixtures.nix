@@ -353,7 +353,11 @@ let
       package = stubAgy;
       desktop = {
         enable = true;
-        userSettings.customDesktopSetting = true;
+        userSettings.themeMode = "THEME_MODE_DARK";
+        plugins.swarm.enabled = true;
+        extraConfig.customSection = {
+          enabled = true;
+        };
       };
     };
   };

@@ -18,32 +18,29 @@ def merge-permission-grants [current: record, managed: record]: nothing -> recor
   }
 }
 
-# Apply managed userSettings while preserving Antigravity Desktop's mutable user state.
+# Apply managed Antigravity Desktop configuration while preserving mutable user state.
 def main [
-  --config: path # Wrapper-supplied JSON with the config directory and managed userSettings
+  --config: path # Wrapper-supplied JSON with the config directory and managed config payload
 ] {
-  let config = (open $config)
-  ^install -d -m 0700 $config.configDir
-  let config_dir = ($config.configDir | path expand --strict)
+  let payload = (open $config)
+  ^install -d -m 0700 $payload.configDir
+  let config_dir = ($payload.configDir | path expand --strict)
   let target = ($config_dir | path join "config.json")
 
   let current = (open-record $target)
-  let current_user_settings = ($current | get -o userSettings | default {})
+  let managed = ($payload | get -o config | default {})
 
-  mut user_settings = (
-    $current_user_settings
-    | merge deep --strategy overwrite $config.userSettings
+  mut updated = (
+    $current
+    | merge deep --strategy overwrite $managed
   )
 
-  let managed_grants = ($config.userSettings | get -o globalPermissionGrants)
+  let managed_grants = ($managed | get -o userSettings.globalPermissionGrants)
   if ($managed_grants != null) and ($managed_grants | describe | str starts-with "record") {
-    let current_grants = ($current_user_settings | get -o globalPermissionGrants | default {})
-    $user_settings = (
-      $user_settings
-      | upsert globalPermissionGrants (merge-permission-grants $current_grants $managed_grants)
-    )
+    let current_grants = ($current | get -o userSettings.globalPermissionGrants | default {})
+    let merged_grants = (merge-permission-grants $current_grants $managed_grants)
+    $updated = ($updated | upsert userSettings.globalPermissionGrants $merged_grants)
   }
 
-  let updated = ($current | upsert userSettings $user_settings)
   save-atomic ($updated | to json) $target
 }

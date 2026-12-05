@@ -15,42 +15,47 @@ def "test activation creates config.json when missing" [] {
   let config_dir = ($dir | path join "config")
   let config_file = ($dir | path join "activation.json")
   let managed = {
-    enableTerminalSandbox: true
-    globalPermissionGrants: {
-      allow: [
-        "command(git status)"
-        "read_file(/docs)"
-      ]
-      ask: []
-      deny: ["read_file(/secrets/key)"]
+    plugins: {
+      swarm: {enabled: true}
+    }
+    userSettings: {
+      permissionPreset: "AGENT_PERMISSION_PRESET_TURBO"
+      enableTerminalSandbox: false
+      nonWorkspaceFileAccessPolicy: "AGENT_SETTING_POLICY_ALLOW"
+      globalPermissionGrants: {
+        allow: [
+          "command(git status)"
+          "read_file(/docs)"
+        ]
+        ask: []
+        deny: ["read_file(/secrets/key)"]
+      }
     }
   }
 
   {
     configDir: $config_dir
-    userSettings: $managed
+    config: $managed
   }
   | to json
   | save $config_file
 
   let run = run-script $SCRIPT --config $config_file
   assert equal $run.exit_code 0 $run.stderr
-  assert equal (open ($config_dir | path join "config.json")) {
-    userSettings: $managed
-  }
+  assert equal (open ($config_dir | path join "config.json")) $managed
 }
 
-def "test activation preserves plugins, preferences, and user grants idempotently" [] {
+def "test activation merges plugins and preserves preferences and user grants idempotently" [] {
   let dir = (mktemp --directory | path expand --strict)
   let target = ($dir | path join "config.json")
   let config_file = ($dir | path join "activation.json")
   {
     plugins: {
-      swarm: {enabled: true}
+      existing: {enabled: true}
     }
     userSettings: {
-      theme: "dark"
-      enableTerminalSandbox: false
+      fontSize: 14
+      enableTerminalSandbox: true
       globalPermissionGrants: {
         allow: [
           "command(user-tool)"
@@ -66,16 +71,21 @@ def "test activation preserves plugins, preferences, and user grants idempotentl
 
   {
     configDir: $dir
-    userSettings: {
-      enableTerminalSandbox: true
-      customFlag: "on"
-      globalPermissionGrants: {
-        allow: [
-          "command(git status)"
-          "command(rg)"
-        ]
-        ask: []
-        deny: ["read_file(/managed/secret)"]
+    config: {
+      plugins: {
+        swarm: {enabled: true}
+      }
+      userSettings: {
+        enableTerminalSandbox: false
+        themeMode: "THEME_MODE_INHERIT"
+        globalPermissionGrants: {
+          allow: [
+            "command(git status)"
+            "command(rg)"
+          ]
+          ask: []
+          deny: ["read_file(/managed/secret)"]
+        }
       }
     }
   }
@@ -90,12 +100,13 @@ def "test activation preserves plugins, preferences, and user grants idempotentl
 
   assert equal (open $target) {
     plugins: {
+      existing: {enabled: true}
       swarm: {enabled: true}
     }
     userSettings: {
-      theme: "dark"
-      enableTerminalSandbox: true
-      customFlag: "on"
+      fontSize: 14
+      enableTerminalSandbox: false
+      themeMode: "THEME_MODE_INHERIT"
       globalPermissionGrants: {
         allow: [
           "command(user-tool)"

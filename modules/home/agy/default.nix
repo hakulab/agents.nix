@@ -147,13 +147,32 @@ in
       enable = lib.mkOption {
         type = lib.types.bool;
         default = pkgs.stdenv.isDarwin;
-        description = "Sync Antigravity CLI permissions and sandbox settings to Antigravity Desktop";
+        description = "Provision Antigravity Desktop configuration in ~/.gemini/config/config.json";
       };
 
       userSettings = lib.mkOption {
         type = lib.types.attrsOf lib.types.anything;
         default = { };
-        description = "Overrides recursively merged onto managed Antigravity Desktop userSettings";
+        description = "Overrides recursively merged onto default Antigravity Desktop userSettings";
+      };
+
+      plugins = lib.mkOption {
+        type = lib.types.attrsOf (
+          lib.types.submodule {
+            options.enabled = lib.mkOption {
+              type = lib.types.bool;
+              description = "Whether this Antigravity Desktop plugin is enabled";
+            };
+          }
+        );
+        default = { };
+        description = "Antigravity Desktop plugin enablement table merged into config.json";
+      };
+
+      extraConfig = lib.mkOption {
+        type = lib.types.attrsOf lib.types.anything;
+        default = { };
+        description = "Additional top-level fields recursively merged into config.json";
       };
     };
 
@@ -245,10 +264,20 @@ in
           ++ agentsLib.proxy.mkProxyWrapArgs config.agents.proxy;
       };
 
-      desktopUserSettings = lib.recursiveUpdate {
-        inherit (permissionSettings) enableTerminalSandbox;
-        globalPermissionGrants = permissionSettings.permissions;
-      } cfg.desktop.userSettings;
+      desktopDefaults = import ./desktop.nix {
+        inherit permissionSettings;
+      };
+
+      desktopUserSettings = lib.recursiveUpdate desktopDefaults cfg.desktop.userSettings;
+
+      desktopConfig = lib.recursiveUpdate (
+        {
+          userSettings = desktopUserSettings;
+        }
+        // lib.optionalAttrs (cfg.desktop.plugins != { }) {
+          inherit (cfg.desktop) plugins;
+        }
+      ) cfg.desktop.extraConfig;
 
       activateConfig = dk.writeNuApplication {
         name = "activate-agy-config";
@@ -257,7 +286,7 @@ in
         libDirs = [ nuModules ];
         flags.config = json.generate "activate-agy-config.json" {
           inherit configDir;
-          userSettings = desktopUserSettings;
+          config = desktopConfig;
         };
       };
     in
