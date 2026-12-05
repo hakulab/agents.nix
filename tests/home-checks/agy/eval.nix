@@ -41,7 +41,6 @@ check "home-agy" [
         ]
       && !(managedCfg.home.file ? ".gemini/antigravity-cli/settings.json");
   }
-
   {
     name = "agy rejects provider extraHeaders with an eval-time assertion";
     ok = throws extraHeadersCfg.assertions;
@@ -138,7 +137,6 @@ check "home-agy" [
       && models."gemini/gemini-4-hydrogen" == expectedName
       && !optedOutCfg.programs.statusline.enable;
   }
-
   {
     name = "setting custom statusline models alongside agy preserves catalog entries";
     ok =

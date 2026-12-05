@@ -36,7 +36,6 @@ let
         };
 
         codex.enable = true;
-
         agy.enable = true;
         omp.enable = true;
 
@@ -109,7 +108,10 @@ check "home-default" [
       && combinedCfg.agents.acp.codexAdapter.executable != null
       && combinedCfg.agents.acp.agyAdapter.enable
       && lib.count (pkg: pkg == agyPkg) combinedCfg.home.packages == 1
-      && combinedCfg.programs.activity-report.settings.excluded_dirs == [ "/[^/]+__worktrees/workmux-" ]
+      &&
+        combinedCfg.programs.activity-report.settings.excluded_dirs == [
+          "/[^/]+__worktrees/workmux-"
+        ]
       && lib.all (a: a.assertion) combinedCfg.assertions;
   }
 
@@ -120,17 +122,19 @@ check "home-default" [
     name = "workmux integrates with Claude Code, OMP, and Antigravity CLI when enabled together";
     ok =
       let
-        agyHooks = builtins.fromJSON (
-          builtins.unsafeDiscardStringContext combinedCfg.home.file.".gemini/config/hooks.json".source.value
-        );
+        hooksSource = combinedCfg.home.file.".gemini/config/hooks.json".source.value;
+        agyHooks = builtins.fromJSON (builtins.unsafeDiscardStringContext hooksSource);
       in
       combinedCfg.home.file ? ".omp/agent/extensions/workmux-status.ts" && agyHooks ? workmux;
   }
   {
     name = "workmux installs Codex status hooks by default when both modules are enabled";
     ok =
-      hasHookCommand "workmux register-agent" combinedCfg.agents.codex.finalSettings.hooks.SessionStart
-      && hasHookCommand "workmux set-window-status done" combinedCfg.agents.codex.finalSettings.hooks.Stop;
+      let
+        codexHooks = combinedCfg.agents.codex.finalSettings.hooks;
+      in
+      hasHookCommand "workmux register-agent" codexHooks.SessionStart
+      && hasHookCommand "workmux set-window-status done" codexHooks.Stop;
   }
   {
     name = "codex without workmux enabled does not receive Workmux status hooks";

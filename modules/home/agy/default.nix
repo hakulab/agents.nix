@@ -165,14 +165,10 @@ in
   # ------------------------------------------------------------------------------------------------
   config =
     let
-<<<<<<< HEAD
       # --------------------------------------------------------------------------------------------
       # Submodule assembly
       # --------------------------------------------------------------------------------------------
-      enabledServers = resolved.mcp.computeEnabledServers cfg.mcp;
-=======
       enabledServers = resolved.mcp.enabledServerNames;
->>>>>>> 37b8ad0 (refactor(modules): prune internal cross-module plumbing options)
 
       permissionSettings = import ./permissions.nix {
         inherit
