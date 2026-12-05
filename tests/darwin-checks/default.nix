@@ -95,8 +95,7 @@ let
     homebrew.enable = true;
     agents.desktopApps = {
       chatgpt.enable = true;
-      cursor.enable = true;
-      grok.enable = true;
+      grokBuild.enable = true;
     };
   };
 
@@ -112,7 +111,7 @@ let
 
   desktopAppsNoHomebrewCfg = evalDarwin {
     homebrew.enable = false;
-    agents.desktopApps.cursor.enable = true;
+    agents.desktopApps.grokBuild.enable = true;
   };
 in
 {
@@ -167,11 +166,10 @@ in
         && lib.all (a: a.assertion) computerUseNoneEnabledCfg.assertions;
     }
     {
-      name = "agents.desktopApps installs chatgpt, cursor, and grok-build-app casks";
+      name = "agents.desktopApps installs chatgpt and grok-build-app casks";
       ok =
         desktopAppsCfg.homebrew.casks == [
           "chatgpt"
-          "cursor"
           "grok-build-app"
         ]
         && desktopAppsCfg.homebrew.brews == [ ]
