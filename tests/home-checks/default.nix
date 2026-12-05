@@ -74,6 +74,10 @@ in
     inherit lib harness;
   };
 
+  home-shared-artifacts = import ./shared-artifacts.nix {
+    inherit harness;
+  };
+
   inherit (claudeCodeChecks) home-claude-code home-claude-code-artifacts;
   inherit (codexChecks) home-codex home-codex-artifacts;
   inherit (agyChecks) home-agy home-agy-artifacts;

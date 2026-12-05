@@ -179,6 +179,17 @@ let
     };
   };
 
+  cuaDriverDefaultCfg = evalHome {
+    agents.mcp.presets.cuaDriver.enable = true;
+  };
+
+  cuaDriverCustomCfg = evalHome {
+    agents.mcp.presets.cuaDriver = {
+      enable = true;
+      executable = "/opt/custom/cua-driver";
+    };
+  };
+
   # ------------------------------------------------------------------------------------------------
   # modelCall, hooks, and trustedScripts
   # ------------------------------------------------------------------------------------------------
@@ -368,6 +379,37 @@ check "home-shared" [
   {
     name = "HTTP server without url fails module assertion";
     ok = throws invalidHttpCfg.assertions;
+  }
+  {
+    name = "cuaDriver preset configures direct stdio MCP server with default and custom executable";
+    ok =
+      let
+        defaultServer = cuaDriverDefaultCfg.agents.mcp.servers.cuaDriver;
+        customServer = cuaDriverCustomCfg.agents.mcp.servers.cuaDriver;
+        defaultResolvedMcp = cuaDriverDefaultCfg.agents.resolved.mcp;
+        customResolvedMcp = cuaDriverCustomCfg.agents.resolved.mcp;
+      in
+      defaultServer.displayName == "CuaDriver"
+      && defaultServer.type == "stdio"
+      && defaultServer.runtime == "direct"
+      && defaultServer.setup == ''export PATH="$PATH:/opt/homebrew/bin:/usr/local/bin"''
+      &&
+        defaultServer.command == [
+          "cua-driver"
+          "mcp"
+        ]
+      && lib.elem "cuaDriver" defaultResolvedMcp.enabledServerNames
+      && defaultResolvedMcp.servers.cuaDriver.type == "stdio"
+      && lib.hasSuffix "/bin/cuaDriver-mcp" defaultResolvedMcp.servers.cuaDriver.command
+      && lib.all (a: a.assertion) cuaDriverDefaultCfg.assertions
+      &&
+        customServer.command == [
+          "/opt/custom/cua-driver"
+          "mcp"
+        ]
+      && lib.elem "cuaDriver" customResolvedMcp.enabledServerNames
+      && lib.hasSuffix "/bin/cuaDriver-mcp" customResolvedMcp.servers.cuaDriver.command
+      && lib.all (a: a.assertion) cuaDriverCustomCfg.assertions;
   }
 
   # ------------------------------------------------------------------------------------------------
