@@ -55,26 +55,27 @@ flowchart TD
 
 ## Recommended stack
 
-| Layer           | Tools                                                           | Role                                                    |
-| --------------- | --------------------------------------------------------------- | ------------------------------------------------------- |
-| Agent harnesses | [Claude Code], [Codex], [Oh My Pi] (`omp`), Antigravity (`agy`) | Multi-harness CLI agents packaged via [llm-agents.nix]  |
-| Delegation      | Role subagents, Agent Teams, [acpx] (ACP)                       | Parallel role fan-out and cross-harness dispatch        |
-| Workspaces & UI | [Workmux], [tmux], [T3 Code], [ccusage]                         | Isolated Git worktrees, session GUI, and spend tracking |
-| Execution       | [MCP] ([GitLab MCP], [GitHub MCP], [Exa MCP])                   | Uniform forge, search, and external API reach           |
-| Guardrails      | Skills ([hakulab/plugins]), pre-commit and harness hooks        | Reusable workflows, lint gates, and permission checks   |
+| Layer           | Tools                                                             | Role                                                    |
+| --------------- | ----------------------------------------------------------------- | ------------------------------------------------------- |
+| Agent harnesses | [Claude Code], [Codex], [Oh My Pi] (`omp`), [Antigravity] (`agy`) | Multi-harness CLI agents packaged via [llm-agents.nix]  |
+| Delegation      | Role subagents, Agent Teams, [acpx] (ACP)                         | Parallel role fan-out and cross-harness dispatch        |
+| Workspaces & UI | [Workmux], [tmux], [T3 Code], [ccusage]                           | Isolated Git worktrees, session GUI, and spend tracking |
+| Execution       | [MCP] ([GitLab MCP], [GitHub MCP], [Exa MCP])                     | Uniform forge, search, and external API reach           |
+| Guardrails      | Skills ([hakulab/plugins]), pre-commit and harness hooks          | Reusable workflows, lint gates, and permission checks   |
 
 ## Model tiering
 
-| Tier     | Roles                                                                              | Effort & gate                                           |
-| -------- | ---------------------------------------------------------------------------------- | ------------------------------------------------------- |
-| Flagship | `coordinator`, `architect`, `reviewer`, `debugger`, `tester`, `usability-reviewer` | High effort for planning, design, review, and debugging |
-| Standard | `implementer`                                                                      | Bounded edits paired with flagship review               |
-| Mini     | `researcher`, `operator`                                                           | Fast read-only lookups and approved operations          |
-| Prose    | `doc-writer`                                                                       | Dedicated prose model (or flagship) for docs and copy   |
+| Tier     | Roles                                                                                           | Effort & gate                                                                      |
+| -------- | ----------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------- |
+| Flagship | Coordinator (main session), `architect`, `reviewer`, `debugger`, `tester`, `usability-reviewer` | High effort for planning, design, review, debugging, testing, and usability review |
+| Standard | `implementer`                                                                                   | Bounded edits paired with flagship review                                          |
+| Mini     | `researcher`, `operator`                                                                        | Fast read-only lookups and approved operations                                     |
+| Prose    | `doc-writer`                                                                                    | Dedicated prose model (or flagship) for docs and copy                              |
 
 [Claude Code]: https://github.com/anthropics/claude-code
 [Codex]: https://github.com/openai/codex
 [Oh My Pi]: https://github.com/can1357/oh-my-pi
+[Antigravity]: https://antigravity.google/
 [llm-agents.nix]: https://github.com/numtide/llm-agents.nix
 [acpx]: https://github.com/openclaw/acpx
 [Workmux]: https://github.com/raine/workmux
