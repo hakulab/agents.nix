@@ -9,16 +9,16 @@
 
 pkgs.buildNpmPackage rec {
   pname = "mcp-server-gitlab";
-  version = "3.1.0";
+  version = "3.1.2";
 
   src = pkgs.fetchFromGitHub {
     owner = "zereight";
     repo = "gitlab-mcp";
     rev = "v${version}";
-    hash = "sha256-AUTkTCpB35JxMori7xXYPMhhT5CzNwcwes5czFrFdBY=";
+    hash = "sha256-N1x6G70khmJ0Mm4e+NGtzUySry9YcTtQAijgHJVKBvw=";
   };
 
-  npmDepsHash = "sha256-THo+89bDALqFfYXAPILRn+aTLOmo5RDMAPl1EaMbWHo=";
+  npmDepsHash = "sha256-+pRehKG/8KjIVtqroWiEs6djs/Ym2Qw/njM1u1/oO80=";
   nodejs = pkgs.nodejs_26;
 
   meta = {
