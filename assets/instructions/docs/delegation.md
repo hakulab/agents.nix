@@ -1,6 +1,6 @@
 # Delegation
 
-Rules for multi-agent coordination, ownership, review gates, waiting, and model selection. For tmux session naming, cross-repository sessions, Workmux placement, and interactive pane submission, see [Terminals and Workmux](terminals-and-workmux.md).
+Rules for multi-agent coordination, ownership, review gates, waiting, and model selection. For tmux session naming, cross-repository sessions, Workmux workers, and interactive pane submission, see [Terminals and Workmux](terminals-and-workmux.md).
 
 ## Coordinating Work
 
