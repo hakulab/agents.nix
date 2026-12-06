@@ -77,6 +77,10 @@ nixConfig = {
 
 For NixOS or nix-darwin, place the same settings under `nix.settings` according to your host's trust policy.
 
+## Documentation
+
+See [`docs/agent-company.md`](docs/agent-company.md) for the multi-agent architecture, recommended stack, and model tiering overview.
+
 ## Development
 
 See [`AGENTS.md`](AGENTS.md) for contributor rules and verification commands, and [`RELEASING.md`](RELEASING.md) for the release contract.
