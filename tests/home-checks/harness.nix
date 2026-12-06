@@ -13,7 +13,7 @@
 let
   baseHarness = import ../lib.nix { inherit pkgs lib; };
 
-  homeDirectory = if pkgs.stdenv.isDarwin then "/Users/tester" else "/home/tester";
+  homeDirectory = if pkgs.stdenv.hostPlatform.isDarwin then "/Users/tester" else "/home/tester";
 
   mkStub = name: pkgs.writeShellScriptBin name "exit 0";
 
@@ -50,7 +50,8 @@ let
   evalModulesWith =
     {
       evalPkgs ? pkgs,
-      evalHomeDirectory ? if evalPkgs.stdenv.isDarwin then "/Users/tester" else "/home/tester",
+      evalHomeDirectory ?
+        if evalPkgs.stdenv.hostPlatform.isDarwin then "/Users/tester" else "/home/tester",
       modules,
     }:
     (home-manager.lib.homeManagerConfiguration {
@@ -60,7 +61,7 @@ let
           home = {
             username = "tester";
             homeDirectory = evalHomeDirectory;
-            stateVersion = "26.05";
+            stateVersion = "26.11";
           };
         }
       ]

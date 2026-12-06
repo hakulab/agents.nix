@@ -168,7 +168,7 @@ let
     };
   };
 
-  mcpConfig = cfg: builtins.fromJSON cfg.home.file.".omp/agent/mcp.json".source.value;
+  mcpConfig = cfg: cfg.home.file.".omp/agent/mcp.json".source.value;
 in
 {
   inherit

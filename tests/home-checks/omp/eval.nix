@@ -51,9 +51,7 @@ check "home-omp" [
     ok =
       let
         stateDir = "${combinedCfg.xdg.stateHome}/omp";
-        profile =
-          builtins.fromJSON
-            combinedCfg.home.file."${stateDir}/profiles/work-claude.config.yml".source.value;
+        profile = combinedCfg.home.file."${stateDir}/profiles/work-claude.config.yml".source.value;
       in
       profile.modelRoles.flagship == "my-gateway-anthropic/gw/claude-opus-5-5:high"
       && profile.modelRoles.prose == "my-gateway-google/google/gemini-4-neon:high"

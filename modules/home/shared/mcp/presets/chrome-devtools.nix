@@ -37,7 +37,7 @@ in
         [ "chrome-devtools-mcp" ]
         ++ lib.optional (chromiumPackage != null) "--executable-path=${lib.getExe chromiumPackage}"
         ++ [ "--isolated" ]
-        ++ lib.optional (!pkgs.stdenv.isDarwin) "--headless"
+        ++ lib.optional (!pkgs.stdenv.hostPlatform.isDarwin) "--headless"
       );
     };
   };

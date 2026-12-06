@@ -65,7 +65,7 @@ check "home-ccusage" [
     name = "ccusage derives channelBilledCost for active channels, merges overrides, and omits empty config";
     ok =
       let
-        ccusageJson = builtins.fromJSON derivedCfg.xdg.configFile."claude/ccusage.json".source.value;
+        ccusageJson = derivedCfg.xdg.configFile."claude/ccusage.json".source.value;
         overrides = ccusageJson.claude.defaults.pricingOverrides;
       in
       ccusageJson.antigravity.defaults.pricingOverrides == overrides

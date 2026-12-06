@@ -90,10 +90,7 @@ check "home-agy" [
     name = "workmux installs agy status hooks and AGENTS.md includes shared instructions";
     ok =
       let
-        hooksJson = builtins.fromJSON (
-          builtins.unsafeDiscardStringContext
-            hooksWorkmuxCfg.home.file.".gemini/config/hooks.json".source.value
-        );
+        hooksJson = hooksWorkmuxCfg.home.file.".gemini/config/hooks.json".source.value;
         workmuxGroup = hooksJson.workmux;
         firstCmd = entries: (builtins.head entries).command;
         agentsMd = hooksWorkmuxCfg.home.file.".gemini/AGENTS.md".text;
