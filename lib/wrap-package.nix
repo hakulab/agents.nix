@@ -35,19 +35,31 @@ let
       ''export ${esc varName}="$(${lib.getExe' pkgs.coreutils "cat"} ${esc file})"''
     ]) envFiles
   );
+
+  allArgs = wrapArgs ++ envVarArgs ++ envFileArgs;
 in
-pkgs.symlinkJoin {
+pkgs.buildEnv {
   inherit name;
   paths = [ pkg ];
+  # Listing "/bin" makes $out/bin a real directory for postBuild while other entries stay shallow.
+  pathsToLink = [
+    "/"
+    "/bin"
+  ];
   nativeBuildInputs = [
     pkgs.makeWrapper
   ];
   postBuild = ''
-    # Renaming a shell launcher can change the argv[0] it forwards.
+    # Wrap the source binary directly because renaming a shell launcher (as wrapProgram does) can
+    # change the argv[0] it forwards.
     rm "$out/bin/"${esc bin}
-    makeWrapper ${esc (lib.getExe' pkg bin)} "$out/bin/"${esc bin} \
-      ${lib.escapeShellArgs (wrapArgs ++ envVarArgs ++ envFileArgs)}
+    makeWrapper ${esc (lib.getExe' pkg bin)} "$out/bin/"${esc bin}${
+      lib.optionalString (allArgs != [ ]) " \\\n  ${lib.escapeShellArgs allArgs}"
+    }
   '';
 
-  meta.mainProgram = bin;
+  meta = builtins.removeAttrs (pkg.meta or { }) [ "outputsToInstall" ] // {
+    mainProgram = bin;
+  };
+  passthru = pkg.passthru or { };
 }
