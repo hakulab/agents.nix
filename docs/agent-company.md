@@ -26,7 +26,7 @@ flowchart TD
             coord_b["<b>Coordinator</b><br/>Main session"]
             res_b["<b>Researcher</b><br/>Role subagent"]
             op_b["<b>Operator</b><br/>Role subagent"]
-            acpx_b["<b>acpx delegate</b><br/>Codex · OMP"]
+            acpx_b["<b>acpx delegate</b><br/>Claude · Codex · agy"]
 
             coord_b --> res_b
             coord_b --> op_b
