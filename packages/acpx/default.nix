@@ -21,8 +21,8 @@ pkgs.stdenvNoCC.mkDerivation (finalAttrs: {
   pnpmDeps = pkgs.fetchPnpmDeps {
     inherit (finalAttrs) pname version src;
     inherit (pkgs) pnpm;
-    fetcherVersion = 4;
-    hash = "sha256-O1Fo3p5ezvLjybkcF70ZAGs0xfr0ElGyGOjsug94s+c=";
+    fetcherVersion = 5;
+    hash = "sha256-p80vi5pyM+CdZig25giHX4K0ieGeQgyMAKgvQtqGb/Q=";
   };
 
   nativeBuildInputs = [
