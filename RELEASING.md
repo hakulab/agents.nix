@@ -16,5 +16,5 @@ Within a minor version, stable releases keep all exported flake outputs in [`fla
 Draft release notes with devkit's shared changelog generator, update `CHANGELOG.md`, and run the [verification commands](AGENTS.md#verification). Mark breaking changes to the stability surface with `!` in the conventional commit title.
 
 ```bash
-nix run github:hakulab/devkit/v4#changelog -- vX.Y.Z
+nix run github:hakulab/devkit/v5#changelog -- vX.Y.Z
 ```
