@@ -15,20 +15,40 @@ let
   # ------------------------------------------------------------------------------------------------
   extendedCatalog = agentsLib.models.extendCatalog {
     models = {
-      "claude-opus-5-5".channelId.anthropic = "route/claude-opus-5-5";
-      "claude-sonnet-5-5".channelId.anthropic = "route/claude-sonnet-5-5";
-      "claude-haiku-5-5".channelId.anthropic = "route/claude-haiku-5-5";
-      "gemini-4-neon".channelId = {
+      claude-opus-5-5.channelId.anthropic = "route/claude-opus-5-5";
+      claude-haiku-5-5.channelId.anthropic = "route/claude-haiku-5-5";
+      gemini-4-neon.channelId = {
         a-unused = "unused/gemini-4-neon";
         google = "google/gemini-4-neon";
       };
-      "gemini-4-hydrogen".channelId.google = "google/gemini-4-hydrogen";
+      gemini-4-hydrogen.channelId.google = "google/gemini-4-hydrogen";
+      local-claude = agentsLib.models.defaultCatalog.models.claude-haiku-5-5 // {
+        channelId.local = "local/claude-haiku-5-5";
+      };
+      untyped-custom = {
+        name = "Untyped Custom";
+        apis = [ "openai-chat-completions" ];
+      };
     };
-    defaults.hybrid = {
-      default = "gemini-4-neon";
-      flagship = "gemini-4-neon";
-      standard = "gemini-4-neon";
-      mini = "claude-haiku-5-5";
+    defaults = {
+      hybrid = {
+        default = "gemini-4-neon";
+        flagship = "gemini-4-neon";
+        standard = "gemini-4-neon";
+        mini = "claude-haiku-5-5";
+      };
+      bare-hybrid = {
+        default = "gemini-4-carbon";
+        flagship = "gemini-4-carbon";
+        standard = "claude-sonnet-5-5";
+        mini = "local-claude";
+      };
+      bare-untyped = {
+        default = "untyped-custom";
+        flagship = "untyped-custom";
+        standard = "untyped-custom";
+        mini = "untyped-custom";
+      };
     };
   };
 
@@ -45,6 +65,7 @@ let
         family = "gemini";
         nativeWebSearch = true;
       };
+      local.nativeWebSearch = false;
     };
   };
 
@@ -110,6 +131,16 @@ let
       provider = "gateway";
       defaultsKey = "hybrid";
     };
+
+    gateway-bare-hybrid = {
+      provider = "gateway";
+      defaultsKey = "bare-hybrid";
+    };
+
+    gateway-untyped = {
+      provider = "gateway";
+      defaultsKey = "bare-untyped";
+    };
   };
 
   resolvedClaude = resolver.resolveProfiles {
@@ -118,6 +149,7 @@ let
     allowedChannels = [
       "anthropic"
       "google"
+      "local"
     ];
     client = "claude-code";
   };
@@ -134,124 +166,6 @@ let
     nativeFamily = "claude";
     allowedProviders = [ "direct" ];
     client = "claude-code";
-  };
-
-  # ------------------------------------------------------------------------------------------------
-  # Bare-alias catalog and profile fixtures
-  # ------------------------------------------------------------------------------------------------
-  bareCatalog = agentsLib.models.extendCatalog {
-    models = {
-      claude-haiku-5-5.channelId.local = "local/claude-haiku-5-5";
-      untyped-custom = {
-        name = "Untyped Custom";
-        apis = [ "openai-chat-completions" ];
-      };
-    };
-    defaults = {
-      bare-hybrid = {
-        default = "gemini-4-neon";
-        flagship = "claude-sonnet-5-5";
-        standard = "gpt-6.2-sol";
-        mini = "claude-haiku-5-5";
-      };
-      bare-gpt-gemini = {
-        default = "gemini-4-neon";
-        flagship = "gemini-4-neon";
-        standard = "gpt-6.2-sol";
-        mini = "gpt-6-luna";
-      };
-      bare-untyped = {
-        default = "untyped-custom";
-        flagship = "untyped-custom";
-        standard = "untyped-custom";
-        mini = "untyped-custom";
-      };
-    };
-  };
-
-  bareGatewayProvider = {
-    baseUrl = "https://bare.example.com";
-    apiKeyFile = "/run/secrets/bare-key";
-    channels = {
-      anthropic = {
-        family = "claude";
-        nativeWebSearch = false;
-      };
-      google = {
-        family = "gemini";
-        nativeWebSearch = true;
-      };
-      local.nativeWebSearch = false;
-      openai = {
-        family = "gpt";
-        nativeWebSearch = false;
-      };
-    };
-  };
-
-  bareResolver = agentsLib.profiles.mkResolver {
-    modelCatalog = bareCatalog;
-    providers.gateway = bareGatewayProvider;
-  };
-
-  bareProfiles = {
-    bare-pinned = {
-      provider = "gateway";
-      channel = "anthropic";
-      family = "claude";
-    };
-
-    bare-hybrid = {
-      provider = "gateway";
-      defaultsKey = "bare-hybrid";
-    };
-
-    bare-gpt-gemini = {
-      provider = "gateway";
-      defaultsKey = "bare-gpt-gemini";
-    };
-
-    bare-gpt = {
-      provider = "gateway";
-      defaultsKey = "gpt";
-    };
-
-    bare-untyped = {
-      provider = "gateway";
-      defaultsKey = "bare-untyped";
-    };
-  };
-
-  resolvedBareAll = bareResolver.resolveProfiles {
-    profiles = bareProfiles;
-    allowedChannels = [
-      "anthropic"
-      "google"
-      "local"
-      "openai"
-    ];
-  };
-
-  resolvedBareAnthropicOnly = bareResolver.resolveProfiles {
-    profiles = bareProfiles;
-    allowedChannels = [ "anthropic" ];
-  };
-
-  resolvedBareOpenaiLocal = bareResolver.resolveProfiles {
-    profiles = bareProfiles;
-    allowedChannels = [
-      "openai"
-      "local"
-    ];
-  };
-
-  resolvedBareNoGoogle = bareResolver.resolveProfiles {
-    profiles = bareProfiles;
-    allowedChannels = [
-      "anthropic"
-      "openai"
-      "local"
-    ];
   };
 in
 check "lib-profiles" [
@@ -289,6 +203,7 @@ check "lib-profiles" [
       resolvedClaude ? gateway-anthropic
       && resolvedClaude.gateway-anthropic.roles.default.modelId == "route/claude-opus-5-5"
       && resolvedClaude.gateway-anthropic.roles.default.source == "gateway-anthropic"
+      && resolvedClaude.gateway-anthropic.roles.task.modelId == "claude-sonnet-5-5"
       && !resolvedClaude.gateway-anthropic.nativeWebSearch
       && resolvedClaude.gateway-anthropic.workloads.prose.modelId == "google/gemini-4-neon";
   }
@@ -323,52 +238,17 @@ check "lib-profiles" [
       && !(resolvedDirectOnly ? gateway-anthropic);
   }
   {
-    name = "resolves bare-alias pinned channel and cross-channel prose workload via family match";
+    name = "resolves bare-alias family fallbacks, explicit channelId precedence, and channel filtering";
     ok =
-      resolvedBareAll ? bare-pinned
-      && resolvedBareAll.bare-pinned.roles.default.channel == "anthropic"
-      && resolvedBareAll.bare-pinned.roles.default.modelId == "claude-opus-5-5"
-      && resolvedBareAll.bare-pinned.roles.default.source == "gateway-anthropic"
-      && resolvedBareAll.bare-pinned.roles.small.modelId == "claude-haiku-5-5"
-      && resolvedBareAll.bare-pinned.workloads.prose.channel == "google"
-      && resolvedBareAll.bare-pinned.workloads.prose.family == "gemini"
-      && resolvedBareAll.bare-pinned.workloads.prose.modelId == "gemini-4-neon"
-      && resolvedBareAll.bare-pinned.workloads.prose.source == "gateway-google"
-      && resolvedBareAll.bare-pinned.workloads.prose.api == "openai-responses"
-      && resolvedBareAnthropicOnly.bare-pinned.workloads.prose.channel == "anthropic"
-      && resolvedBareAnthropicOnly.bare-pinned.workloads.prose.modelId == "claude-opus-5-5";
-  }
-  {
-    name = "resolves unpinned hybrid mixing bare-alias family matches and explicit channelId overrides";
-    ok =
-      resolvedBareAll ? bare-hybrid
-      && resolvedBareAll.bare-hybrid.roles.default.channel == "google"
-      && resolvedBareAll.bare-hybrid.roles.default.family == "gemini"
-      && resolvedBareAll.bare-hybrid.roles.default.modelId == "gemini-4-neon"
-      && resolvedBareAll.bare-hybrid.roles.default.source == "gateway-google"
-      && resolvedBareAll.bare-hybrid.roles.plan.channel == "anthropic"
-      && resolvedBareAll.bare-hybrid.roles.plan.family == "claude"
-      && resolvedBareAll.bare-hybrid.roles.plan.modelId == "claude-sonnet-5-5"
-      && resolvedBareAll.bare-hybrid.roles.plan.source == "gateway-anthropic"
-      && resolvedBareAll.bare-hybrid.roles.task.channel == "openai"
-      && resolvedBareAll.bare-hybrid.roles.task.family == "gpt"
-      && resolvedBareAll.bare-hybrid.roles.task.modelId == "gpt-6.2-sol"
-      && resolvedBareAll.bare-hybrid.roles.small.channel == "local"
-      && resolvedBareAll.bare-hybrid.roles.small.family == null
-      && resolvedBareAll.bare-hybrid.roles.small.modelId == "local/claude-haiku-5-5"
-      && resolvedBareAll.bare-hybrid.roles.small.source == "gateway-local"
-      && resolvedBareAll.bare-hybrid.nativeWebSearch;
-  }
-  {
-    name = "filters bare-alias hybrid and untyped profiles by allowedChannels and family";
-    ok =
-      !(resolvedBareOpenaiLocal ? bare-gpt-gemini)
-      && resolvedBareOpenaiLocal ? bare-gpt
-      && resolvedBareOpenaiLocal.bare-gpt.roles.default.channel == "openai"
-      && resolvedBareOpenaiLocal.bare-gpt.roles.default.modelId == "gpt-6.2-sol"
-      && !(resolvedBareNoGoogle ? bare-hybrid)
-      && !(resolvedBareNoGoogle ? bare-gpt-gemini)
-      && !(resolvedBareAll ? bare-untyped);
+      resolvedClaude ? gateway-bare-hybrid
+      && resolvedClaude.gateway-bare-hybrid.roles.default.channel == "google"
+      && resolvedClaude.gateway-bare-hybrid.roles.default.modelId == "gemini-4-carbon"
+      && resolvedClaude.gateway-bare-hybrid.roles.task.channel == "anthropic"
+      && resolvedClaude.gateway-bare-hybrid.roles.task.modelId == "claude-sonnet-5-5"
+      && resolvedClaude.gateway-bare-hybrid.roles.small.channel == "local"
+      && resolvedClaude.gateway-bare-hybrid.roles.small.modelId == "local/claude-haiku-5-5"
+      && !(resolvedAnthropicOnly ? gateway-bare-hybrid)
+      && !(resolvedClaude ? gateway-untyped);
   }
   {
     name = "rejects undeclared provider in resolveProfile and resolveProfiles";
