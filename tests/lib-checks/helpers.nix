@@ -69,14 +69,18 @@ check "lib-helpers" [
     ok =
       let
         catalog = agentsLib.models.extendCatalog {
-          models."gemini-4-hydrogen".channelId = {
-            alpha = "alpha/gemini-4-hydrogen";
-            beta = "beta/gemini-4-hydrogen";
+          models = {
+            gemini-4-hydrogen.channelId = {
+              alpha = "alpha/gemini-4-hydrogen";
+              beta = "beta/gemini-4-hydrogen";
+            };
+            gemini-4-neon.channelId.inactive = "inactive/gemini-4-neon";
           };
         };
       in
       agentsLib.models.modelIdFor [ "beta" ] catalog "gemini-4-hydrogen" == "beta/gemini-4-hydrogen"
       && agentsLib.models.modelIdFor [ ] catalog "gemini-4-hydrogen" == "alpha/gemini-4-hydrogen"
+      && agentsLib.models.modelIdFor [ "active" ] catalog "gemini-4-neon" == "gemini-4-neon"
       && agentsLib.models.modelIdFor [ "beta" ] catalog "claude-opus-5-5" == "claude-opus-5-5";
   }
   {

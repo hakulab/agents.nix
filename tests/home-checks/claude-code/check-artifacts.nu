@@ -139,6 +139,11 @@ def check-profiles [profiles: record] {
   let custom_env = open --raw ($profiles.custom | path join "env.sh")
   let custom = open (referenced-path $custom_env "claude-code-settings-custom.json")
   assert equal $custom.permissions.deny ["WebSearch"]
+
+  let identity_env = open --raw ($profiles.identity | path join "env.sh")
+  let identity = open (referenced-path $identity_env "claude-code-settings-identity-anthropic.json")
+  assert ("modelOverrides" not-in $identity)
+  assert equal $identity.modelSettings.claude-sonnet-5-5.autoCompactWindow 400000
 }
 
 # --------------------------------------------------------------------------------------------------

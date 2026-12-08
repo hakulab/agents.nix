@@ -11,6 +11,7 @@ let
   # Family capabilities
   # ------------------------------------------------------------------------------------------------
   claudeCommon = {
+    family = "claude";
     vendor = "anthropic";
     apis = [ "anthropic-messages" ];
 
@@ -37,6 +38,7 @@ let
   };
 
   gptCommon = {
+    family = "gpt";
     vendor = "openai";
     apis = [ "openai-responses" ];
 
@@ -63,6 +65,7 @@ let
   };
 
   geminiCommon = {
+    family = "gemini";
     vendor = "google";
     apis = [
       "openai-chat-completions"
@@ -260,7 +263,7 @@ let
     in
     if selected != [ ] then
       modelChannelIds.${lib.head selected}
-    else if allChannels != [ ] then
+    else if channels == [ ] && allChannels != [ ] then
       lib.head allChannels
     else
       key;

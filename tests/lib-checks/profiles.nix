@@ -135,6 +135,124 @@ let
     allowedProviders = [ "direct" ];
     client = "claude-code";
   };
+
+  # ------------------------------------------------------------------------------------------------
+  # Bare-alias catalog and profile fixtures
+  # ------------------------------------------------------------------------------------------------
+  bareCatalog = agentsLib.models.extendCatalog {
+    models = {
+      claude-haiku-5-5.channelId.local = "local/claude-haiku-5-5";
+      untyped-custom = {
+        name = "Untyped Custom";
+        apis = [ "openai-chat-completions" ];
+      };
+    };
+    defaults = {
+      bare-hybrid = {
+        default = "gemini-4-neon";
+        flagship = "claude-sonnet-5-5";
+        standard = "gpt-6.2-sol";
+        mini = "claude-haiku-5-5";
+      };
+      bare-gpt-gemini = {
+        default = "gemini-4-neon";
+        flagship = "gemini-4-neon";
+        standard = "gpt-6.2-sol";
+        mini = "gpt-6-luna";
+      };
+      bare-untyped = {
+        default = "untyped-custom";
+        flagship = "untyped-custom";
+        standard = "untyped-custom";
+        mini = "untyped-custom";
+      };
+    };
+  };
+
+  bareGatewayProvider = {
+    baseUrl = "https://bare.example.com";
+    apiKeyFile = "/run/secrets/bare-key";
+    channels = {
+      anthropic = {
+        family = "claude";
+        nativeWebSearch = false;
+      };
+      google = {
+        family = "gemini";
+        nativeWebSearch = true;
+      };
+      local.nativeWebSearch = false;
+      openai = {
+        family = "gpt";
+        nativeWebSearch = false;
+      };
+    };
+  };
+
+  bareResolver = agentsLib.profiles.mkResolver {
+    modelCatalog = bareCatalog;
+    providers.gateway = bareGatewayProvider;
+  };
+
+  bareProfiles = {
+    bare-pinned = {
+      provider = "gateway";
+      channel = "anthropic";
+      family = "claude";
+    };
+
+    bare-hybrid = {
+      provider = "gateway";
+      defaultsKey = "bare-hybrid";
+    };
+
+    bare-gpt-gemini = {
+      provider = "gateway";
+      defaultsKey = "bare-gpt-gemini";
+    };
+
+    bare-gpt = {
+      provider = "gateway";
+      defaultsKey = "gpt";
+    };
+
+    bare-untyped = {
+      provider = "gateway";
+      defaultsKey = "bare-untyped";
+    };
+  };
+
+  resolvedBareAll = bareResolver.resolveProfiles {
+    profiles = bareProfiles;
+    allowedChannels = [
+      "anthropic"
+      "google"
+      "local"
+      "openai"
+    ];
+  };
+
+  resolvedBareAnthropicOnly = bareResolver.resolveProfiles {
+    profiles = bareProfiles;
+    allowedChannels = [ "anthropic" ];
+  };
+
+  resolvedBareOpenaiLocal = bareResolver.resolveProfiles {
+    profiles = bareProfiles;
+    allowedChannels = [
+      "openai"
+      "local"
+    ];
+  };
+
+  resolvedBareNoGoogle = bareResolver.resolveProfiles {
+    profiles = bareProfiles;
+    allowedChannels = [
+      "anthropic"
+      "openai"
+      "local"
+    ];
+  };
 in
 check "lib-profiles" [
   {
@@ -203,6 +321,54 @@ check "lib-profiles" [
       && resolvedDirectOnly ? official
       && resolvedDirectOnly ? direct-claude
       && !(resolvedDirectOnly ? gateway-anthropic);
+  }
+  {
+    name = "resolves bare-alias pinned channel and cross-channel prose workload via family match";
+    ok =
+      resolvedBareAll ? bare-pinned
+      && resolvedBareAll.bare-pinned.roles.default.channel == "anthropic"
+      && resolvedBareAll.bare-pinned.roles.default.modelId == "claude-opus-5-5"
+      && resolvedBareAll.bare-pinned.roles.default.source == "gateway-anthropic"
+      && resolvedBareAll.bare-pinned.roles.small.modelId == "claude-haiku-5-5"
+      && resolvedBareAll.bare-pinned.workloads.prose.channel == "google"
+      && resolvedBareAll.bare-pinned.workloads.prose.family == "gemini"
+      && resolvedBareAll.bare-pinned.workloads.prose.modelId == "gemini-4-neon"
+      && resolvedBareAll.bare-pinned.workloads.prose.source == "gateway-google"
+      && resolvedBareAll.bare-pinned.workloads.prose.api == "openai-responses"
+      && resolvedBareAnthropicOnly.bare-pinned.workloads.prose.channel == "anthropic"
+      && resolvedBareAnthropicOnly.bare-pinned.workloads.prose.modelId == "claude-opus-5-5";
+  }
+  {
+    name = "resolves unpinned hybrid mixing bare-alias family matches and explicit channelId overrides";
+    ok =
+      resolvedBareAll ? bare-hybrid
+      && resolvedBareAll.bare-hybrid.roles.default.channel == "google"
+      && resolvedBareAll.bare-hybrid.roles.default.family == "gemini"
+      && resolvedBareAll.bare-hybrid.roles.default.modelId == "gemini-4-neon"
+      && resolvedBareAll.bare-hybrid.roles.default.source == "gateway-google"
+      && resolvedBareAll.bare-hybrid.roles.plan.channel == "anthropic"
+      && resolvedBareAll.bare-hybrid.roles.plan.family == "claude"
+      && resolvedBareAll.bare-hybrid.roles.plan.modelId == "claude-sonnet-5-5"
+      && resolvedBareAll.bare-hybrid.roles.plan.source == "gateway-anthropic"
+      && resolvedBareAll.bare-hybrid.roles.task.channel == "openai"
+      && resolvedBareAll.bare-hybrid.roles.task.family == "gpt"
+      && resolvedBareAll.bare-hybrid.roles.task.modelId == "gpt-6.2-sol"
+      && resolvedBareAll.bare-hybrid.roles.small.channel == "local"
+      && resolvedBareAll.bare-hybrid.roles.small.family == null
+      && resolvedBareAll.bare-hybrid.roles.small.modelId == "local/claude-haiku-5-5"
+      && resolvedBareAll.bare-hybrid.roles.small.source == "gateway-local"
+      && resolvedBareAll.bare-hybrid.nativeWebSearch;
+  }
+  {
+    name = "filters bare-alias hybrid and untyped profiles by allowedChannels and family";
+    ok =
+      !(resolvedBareOpenaiLocal ? bare-gpt-gemini)
+      && resolvedBareOpenaiLocal ? bare-gpt
+      && resolvedBareOpenaiLocal.bare-gpt.roles.default.channel == "openai"
+      && resolvedBareOpenaiLocal.bare-gpt.roles.default.modelId == "gpt-6.2-sol"
+      && !(resolvedBareNoGoogle ? bare-hybrid)
+      && !(resolvedBareNoGoogle ? bare-gpt-gemini)
+      && !(resolvedBareAll ? bare-untyped);
   }
   {
     name = "rejects undeclared provider in resolveProfile and resolveProfiles";

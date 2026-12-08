@@ -24,7 +24,7 @@ let
   # Profile assembly
   # ------------------------------------------------------------------------------------------------
   anthropicModels = lib.filterAttrs (
-    _: model: (model.channelId or { }) ? anthropic
+    id: model: (model.channelId or { }) ? anthropic && model.channelId.anthropic != id
   ) resolved.modelCatalog.models;
 
   # Claude Code recognizes catalog keys, and `modelOverrides` maps them to provider IDs.

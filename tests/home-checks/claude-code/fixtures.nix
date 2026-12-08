@@ -161,6 +161,17 @@ let
       ]
       {
         agents = {
+          models.catalog.claude-opus-5-5.channelId.anthropic = "claude-opus-5-5";
+
+          providers.identity-gateway = {
+            baseUrl = "https://identity.example.test";
+            apiKeyFile = "/run/secrets/identity-key";
+            channels.anthropic = {
+              family = "claude";
+              nativeWebSearch = false;
+            };
+          };
+
           mcp = {
             disabledServers = [ "deepwiki" ];
             presets = {
@@ -180,6 +191,13 @@ let
             custom = {
               provider = null;
               family = "claude";
+              clients = [ "claude-code" ];
+            };
+
+            identity-anthropic = {
+              provider = "identity-gateway";
+              family = "claude";
+              channel = "anthropic";
               clients = [ "claude-code" ];
             };
           };

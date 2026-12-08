@@ -62,16 +62,16 @@ let
   );
 
   derivedPricingOverrides = lib.concatMapAttrs (
-    _: model:
+    modelKey: model:
     lib.concatMapAttrs (
-      channel: channelId:
-      lib.optionalAttrs (lib.elem channel activeChannels && (model.channelBilledCost or { }) ? ${channel})
-        (
-          lib.genAttrs (agentsLib.models.channelIds channelId) (
-            _: mkPricingOverride model.channelBilledCost.${channel}
-          )
-        )
-    ) (model.channelId or { })
+      channel: cost:
+      let
+        channelId = (model.channelId or { }).${channel} or modelKey;
+      in
+      lib.optionalAttrs (lib.elem channel activeChannels) (
+        lib.genAttrs (agentsLib.models.channelIds channelId) (_: mkPricingOverride cost)
+      )
+    ) (model.channelBilledCost or { })
   ) config.agents.resolved.modelCatalog.models;
 
   effectivePricingOverrides = lib.recursiveUpdate derivedPricingOverrides cfg.pricingOverrides;
