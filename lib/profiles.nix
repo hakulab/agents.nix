@@ -18,14 +18,20 @@ let
     else
       provider.clientApiKeyFiles.${client} or provider.apiKeyFile or null;
 
-  modelChannels = model: builtins.attrNames (model.channelId or { });
-
   selectModelChannel =
     providerChannels: channelAllowed: model:
     let
-      channels = lib.filter (ch: providerChannels ? ${ch} && channelAllowed ch) (modelChannels model);
+      family = model.family or null;
+      explicitChannels = lib.filter (ch: providerChannels ? ${ch}) (
+        builtins.attrNames (model.channelId or { })
+      );
+      familyChannels = lib.optionals (family != null) (
+        lib.filter (ch: (providerChannels.${ch}.family or null) == family) (
+          builtins.attrNames providerChannels
+        )
+      );
     in
-    if channels == [ ] then null else lib.head channels;
+    lib.findFirst channelAllowed null (explicitChannels ++ familyChannels);
 
   # ------------------------------------------------------------------------------------------------
   # Profile resolver
@@ -276,7 +282,7 @@ let
                     let
                       model = modelCatalog.models.${modelKey};
                     in
-                    modelChannels model == [ ] || selectModelChannel providerChannels channelAllowed model != null
+                    selectModelChannel providerChannels channelAllowed model != null
                   ) (builtins.attrValues tierModels);
             in
             builtins.seq provider (clientAllowed && providerAllowed && tierChannelsAllowed);

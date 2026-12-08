@@ -27,6 +27,7 @@ mkArtifactCheck {
       alternate = profileDir fullCfg "gw-alt";
       oauth = profileDir fullCfg "official-token";
       custom = profileDir edgeCasesCfg "custom";
+      identity = profileDir edgeCasesCfg "identity-anthropic";
     };
   };
 }
