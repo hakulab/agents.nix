@@ -12,7 +12,9 @@
     name: assertions:
     let
       failed = lib.filter (item: !item.ok) assertions;
-      message = lib.concatMapStringsSep "\n" (item: "  - ${item.name}") failed;
+      message = lib.concatMapStringsSep "\n" (
+        item: "  - ${item.name}${lib.optionalString (item ? detail) ": ${item.detail}"}"
+      ) failed;
     in
     if failed != [ ] then
       throw "check `${name}` failed:\n${message}"

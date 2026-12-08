@@ -27,9 +27,7 @@ let
   homeChecks = import ./home-checks {
     inherit pkgs lib;
     inherit (dk) nushell;
-    inherit home-manager homeManagerModules;
-    mkCodexModelCatalog = import ../modules/home/codex/models.nix;
-    inherit darwinPkgs;
+    inherit home-manager homeManagerModules darwinPkgs;
   };
 
   nuTests = dk.nuTests {

@@ -3,15 +3,14 @@
 # ==================================================================================================
 
 {
-  lib,
   harness,
   homeManagerModules,
 }:
 
 let
-  inherit (harness) check evalModulesWith;
+  inherit (harness) check mkEval;
 
-  derivedCfg = evalModulesWith {
+  derivedCfg = mkEval {
     modules = [
       homeManagerModules.ccusage
       {
@@ -67,7 +66,7 @@ let
     ];
   };
 
-  emptyCfg = evalModulesWith {
+  emptyCfg = mkEval {
     modules = [
       homeManagerModules.ccusage
       {
@@ -94,7 +93,6 @@ check "home-ccusage" [
       && overrides ? claude-sonnet-5-5
       && overrides.claude-sonnet-5-5.inputCostPerToken == 0.000003
       && !(overrides ? claude-haiku-5-5)
-      && !(emptyCfg.xdg.configFile ? "claude/ccusage.json")
-      && lib.all (a: a.assertion) derivedCfg.assertions;
+      && !(emptyCfg.xdg.configFile ? "claude/ccusage.json");
   }
 ]

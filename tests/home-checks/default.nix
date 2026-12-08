@@ -8,7 +8,6 @@
   nushell,
   home-manager,
   homeManagerModules,
-  mkCodexModelCatalog,
   darwinPkgs,
 }:
 
@@ -19,8 +18,11 @@ let
       lib
       nushell
       home-manager
-      homeManagerModules
       ;
+  };
+
+  sharedChecks = import ./shared.nix {
+    inherit lib harness homeManagerModules;
   };
 
   claudeCodeChecks = import ./claude-code {
@@ -28,13 +30,7 @@ let
   };
 
   codexChecks = import ./codex {
-    inherit
-      pkgs
-      lib
-      harness
-      homeManagerModules
-      mkCodexModelCatalog
-      ;
+    inherit lib harness homeManagerModules;
   };
 
   agyChecks = import ./agy {
@@ -54,8 +50,27 @@ let
       homeManagerModules
       ;
   };
+in
+{
+  home-default = import ./bundle.nix {
+    inherit lib harness homeManagerModules;
+  };
 
-  toolChecks = import ./tools {
+  inherit (sharedChecks) home-shared home-shared-artifacts;
+  inherit (claudeCodeChecks) home-claude-code home-claude-code-artifacts;
+  inherit (codexChecks) home-codex home-codex-artifacts;
+  inherit (agyChecks) home-agy home-agy-artifacts;
+  inherit (ompChecks) home-omp home-omp-artifacts;
+
+  home-activity-report = import ./tools/activity-report.nix {
+    inherit harness homeManagerModules;
+  };
+
+  home-ccusage = import ./tools/ccusage.nix {
+    inherit harness homeManagerModules;
+  };
+
+  home-t3code = import ./tools/t3code.nix {
     inherit
       pkgs
       lib
@@ -64,23 +79,4 @@ let
       darwinPkgs
       ;
   };
-in
-{
-  home-default = import ./bundle.nix {
-    inherit lib harness homeManagerModules;
-  };
-
-  home-shared = import ./shared.nix {
-    inherit lib harness;
-  };
-
-  home-shared-artifacts = import ./shared-artifacts.nix {
-    inherit harness;
-  };
-
-  inherit (claudeCodeChecks) home-claude-code home-claude-code-artifacts;
-  inherit (codexChecks) home-codex home-codex-artifacts;
-  inherit (agyChecks) home-agy home-agy-artifacts;
-  inherit (ompChecks) home-omp home-omp-artifacts;
-  inherit (toolChecks) home-activity-report home-ccusage home-t3code;
 }

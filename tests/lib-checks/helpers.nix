@@ -6,11 +6,19 @@
   lib,
   agentsLib,
   harness,
-  evalOptionSet,
 }:
 
 let
   inherit (harness) check throws;
+
+  evalOptionSet =
+    options: cfg:
+    (lib.evalModules {
+      modules = [
+        { inherit options; }
+        cfg
+      ];
+    }).config;
 
   # ------------------------------------------------------------------------------------------------
   # Proxy fixtures

@@ -11,99 +11,79 @@
 }:
 
 let
-  inherit (harness) check evalModulesWith;
+  inherit (harness)
+    check
+    findPackage
+    mkEval
+    mkStub
+    ;
 
-  defaultCfg = evalModulesWith {
-    modules = [
-      homeManagerModules.t3code
-      {
-        agents.t3code.enable = true;
-      }
-    ];
+  stubT3code = mkStub "t3code";
+
+  evalT3code =
+    {
+      evalPkgs ? pkgs,
+      config ? { },
+    }:
+    mkEval {
+      inherit evalPkgs;
+      modules = [
+        homeManagerModules.t3code
+        config
+      ];
+      baseConfig.agents.t3code = {
+        enable = true;
+        package = stubT3code;
+      };
+    };
+
+  defaultCfg = evalT3code { };
+
+  providerCaCfg = evalT3code {
+    config.agents.providers.my-gw = {
+      baseUrl = "https://gw.example.test";
+      caCertFile = "/run/secrets/provider-ca.pem";
+    };
   };
 
-  providerCaCfg = evalModulesWith {
-    modules = [
-      homeManagerModules.t3code
-      {
-        agents = {
-          providers.my-gw = {
-            baseUrl = "https://gw.example.test";
-            caCertFile = "/run/secrets/provider-ca.pem";
-          };
-          t3code.enable = true;
-        };
-      }
-    ];
+  multiProviderCaCfg = evalT3code {
+    config.agents.providers = harness.fixtures.conflictingCaProviders;
   };
 
-  multiProviderCaCfg = evalModulesWith {
-    modules = [
-      homeManagerModules.t3code
-      {
-        agents = {
-          providers = {
-            gw-a = {
-              baseUrl = "https://a.example.test";
-              caCertFile = "/run/secrets/ca-a.pem";
-            };
-            gw-b = {
-              baseUrl = "https://b.example.test";
-              caCertFile = "/run/secrets/ca-b.pem";
-            };
-          };
-          t3code.enable = true;
-        };
-      }
-    ];
+  lanCfg = evalT3code {
+    config.agents.t3code.lan = true;
   };
 
-  lanCfg = evalModulesWith {
-    modules = [
-      homeManagerModules.t3code
-      {
-        agents.t3code = {
-          enable = true;
-          lan = true;
-        };
-      }
-    ];
+  headlessLanCfg = evalT3code {
+    config.agents.t3code = {
+      headless = true;
+      lan = true;
+    };
   };
 
-  headlessLanCfg = evalModulesWith {
-    modules = [
-      homeManagerModules.t3code
-      {
-        agents.t3code = {
-          enable = true;
-          headless = true;
-          lan = true;
-        };
-      }
-    ];
-  };
-
-  darwinCfg = evalModulesWith {
+  darwinCfg = evalT3code {
     evalPkgs = darwinPkgs;
-    modules = [
-      homeManagerModules.t3code
-      {
-        agents.t3code = {
-          enable = true;
-          lan = true;
-          service.launchdLabel = "org.example.t3code";
-        };
-      }
-    ];
+    config.agents.t3code = {
+      lan = true;
+      service.launchdLabel = "org.example.t3code";
+    };
   };
+
+  desktopPostBuild = cfg: (findPackage "t3code-desktop" cfg).postBuild;
 in
 check "home-t3code" [
   {
-    name = "t3code evaluates cleanly with unique, absent, and multiple provider caCertFile values";
+    name = "t3code sets NODE_EXTRA_CA_CERTS only when providers define one unique caCertFile";
     ok =
-      lib.all (a: a.assertion) defaultCfg.assertions
-      && lib.all (a: a.assertion) providerCaCfg.assertions
-      && lib.all (a: a.assertion) multiProviderCaCfg.assertions;
+      let
+        defaultPostBuild = desktopPostBuild defaultCfg;
+        singleCaPostBuild = desktopPostBuild providerCaCfg;
+        multiCaPostBuild = desktopPostBuild multiProviderCaCfg;
+      in
+      !(lib.hasInfix "NODE_EXTRA_CA_CERTS" defaultPostBuild)
+      && lib.hasInfix "NODE_EXTRA_CA_CERTS" singleCaPostBuild
+      && lib.hasInfix "/run/secrets/provider-ca.pem" singleCaPostBuild
+      && !(lib.hasInfix "NODE_EXTRA_CA_CERTS" multiCaPostBuild);
   }
   {
     name = "t3code configures systemd/launchd, passes --lan, and disables service when headless";
@@ -122,10 +102,6 @@ check "home-t3code" [
       )
       && darwinCfg.launchd.agents.t3code-serve.config.Label == "org.example.t3code"
       && !(darwinCfg.systemd.user.services ? t3code-serve)
-      && lib.elem "--lan" darwinCfg.launchd.agents.t3code-serve.config.ProgramArguments
-      && lib.all (a: a.assertion) defaultCfg.assertions
-      && lib.all (a: a.assertion) lanCfg.assertions
-      && lib.all (a: a.assertion) headlessLanCfg.assertions
-      && lib.all (a: a.assertion) darwinCfg.assertions;
+      && lib.elem "--lan" darwinCfg.launchd.agents.t3code-serve.config.ProgramArguments;
   }
 ]

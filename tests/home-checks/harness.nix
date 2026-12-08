@@ -7,13 +7,15 @@
   lib,
   nushell,
   home-manager,
-  homeManagerModules,
 }:
 
 let
   baseHarness = import ../lib.nix { inherit pkgs lib; };
 
-  homeDirectory = if pkgs.stdenv.hostPlatform.isDarwin then "/Users/tester" else "/home/tester";
+  homeDirectoryFor =
+    evalPkgs: if evalPkgs.stdenv.hostPlatform.isDarwin then "/Users/tester" else "/home/tester";
+
+  homeDirectory = homeDirectoryFor pkgs;
 
   mkStub = name: pkgs.writeShellScriptBin name "exit 0";
 
@@ -23,7 +25,11 @@ let
     echo "echo ok" > "$out/scripts/check.sh"
   '';
 
-  hasPackageNamed = name: cfg: lib.any (pkg: lib.getName pkg == name) cfg.home.packages;
+  findPackage =
+    name: cfg:
+    lib.findFirst (
+      pkg: lib.getName pkg == name || (pkg.meta.mainProgram or null) == name
+    ) null cfg.home.packages;
 
   mkArtifactCheck =
     {
@@ -47,32 +53,121 @@ let
         touch "$out"
       '';
 
-  evalModulesWith =
+  baseHomeModule = evalPkgs: {
+    home = {
+      username = "tester";
+      homeDirectory = homeDirectoryFor evalPkgs;
+      stateVersion = "26.11";
+    };
+  };
+
+  mkEval =
     {
       evalPkgs ? pkgs,
-      evalHomeDirectory ?
-        if evalPkgs.stdenv.hostPlatform.isDarwin then "/Users/tester" else "/home/tester",
-      modules,
+      modules ? [ ],
+      baseConfig ? { },
     }:
     (home-manager.lib.homeManagerConfiguration {
       pkgs = evalPkgs;
       modules = [
-        {
-          home = {
-            username = "tester";
-            homeDirectory = evalHomeDirectory;
-            stateVersion = "26.11";
-          };
-        }
+        (baseHomeModule evalPkgs)
+        baseConfig
       ]
       ++ modules;
     }).config;
 
-  evalModules = modules: evalModulesWith { inherit modules; };
+  mkFailedAssertions =
+    {
+      modules ? [ ],
+      baseConfig ? { },
+    }:
+    let
+      extendedLib = import "${home-manager}/modules/lib/stdlib-extended.nix" pkgs.lib;
+      hmModules = import "${home-manager}/modules/modules.nix" {
+        inherit pkgs;
+        lib = extendedLib;
+        check = true;
+        useNixpkgsModule = false;
+      };
+      evaluated = extendedLib.evalModules {
+        modules = [
+          (baseHomeModule pkgs)
+          baseConfig
+        ]
+        ++ modules
+        ++ hmModules;
+        class = "homeManager";
+        specialArgs = {
+          modulesPath = "${home-manager}/modules";
+        };
+      };
+    in
+    map (a: a.message) (builtins.filter (a: !a.assertion) evaluated.config.assertions);
 
-  evalHomeWith = modules: extraModule: evalModules (modules ++ [ extraModule ]);
+  assertionChecks =
+    {
+      modules ? [ ],
+      baseConfig ? { },
+    }:
+    map (
+      case:
+      let
+        failed = mkFailedAssertions {
+          modules = modules ++ [ case.config ];
+          inherit baseConfig;
+        };
+      in
+      {
+        inherit (case) name;
+        ok = lib.any (lib.hasInfix case.expected) failed;
+        detail =
+          if failed == [ ] then
+            "no assertions failed (expected substring: ${case.expected})"
+          else
+            "failed assertions: ${lib.concatStringsSep "; " failed}";
+      }
+    );
 
-  evalHome = evalHomeWith [ homeManagerModules.shared ];
+  conflictingCaProviders = {
+    gw-a = {
+      baseUrl = "https://gw-a.example.test";
+      caCertFile = "/run/secrets/ca-a.pem";
+    };
+    gw-b = {
+      baseUrl = "https://gw-b.example.test";
+      caCertFile = "/run/secrets/ca-b.pem";
+    };
+  };
+
+  fixtures = {
+    mkHttpMcp = displayName: url: {
+      type = "http";
+      inherit displayName url;
+    };
+
+    uniformDefaults = model: {
+      default = model;
+      flagship = model;
+      standard = model;
+      mini = model;
+    };
+
+    inherit conflictingCaProviders;
+
+    conflictingCaAgents = family: {
+      providers = conflictingCaProviders;
+      profiles = {
+        prof-a = {
+          provider = "gw-a";
+          inherit family;
+        };
+        prof-b = {
+          provider = "gw-b";
+          inherit family;
+        };
+      };
+    };
+  };
 in
 baseHarness
 // {
@@ -80,11 +175,10 @@ baseHarness
     homeDirectory
     mkStub
     sampleSkill
-    hasPackageNamed
+    findPackage
     mkArtifactCheck
-    evalModulesWith
-    evalModules
-    evalHomeWith
-    evalHome
+    mkEval
+    assertionChecks
+    fixtures
     ;
 }

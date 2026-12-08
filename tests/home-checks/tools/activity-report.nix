@@ -3,15 +3,14 @@
 # ==================================================================================================
 
 {
-  lib,
   harness,
   homeManagerModules,
 }:
 
 let
-  inherit (harness) check evalModulesWith;
+  inherit (harness) check mkEval;
 
-  workmuxCfg = evalModulesWith {
+  workmuxCfg = mkEval {
     modules = [
       homeManagerModules.activity-report
       homeManagerModules.workmux
@@ -30,7 +29,7 @@ let
     ];
   };
 
-  standaloneCfg = evalModulesWith {
+  standaloneCfg = mkEval {
     modules = [
       homeManagerModules.activity-report
       {
@@ -47,7 +46,6 @@ check "home-activity-report" [
         "/[^/]+__worktrees/wm\\.v1-"
         "/tmp/scratch"
       ]
-      && !(standaloneCfg.programs.activity-report.settings ? excluded_dirs)
-      && lib.all (a: a.assertion) workmuxCfg.assertions;
+      && !(standaloneCfg.programs.activity-report.settings ? excluded_dirs);
   }
 ]

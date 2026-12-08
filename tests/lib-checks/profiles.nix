@@ -120,6 +120,13 @@ let
       proseModel = "gemini-4-hydrogen";
     };
 
+    gateway-bare-prose = {
+      provider = "gateway";
+      channel = "anthropic";
+      family = "claude";
+      proseModel = "gemini-4-carbon";
+    };
+
     gateway-unknown-prose = {
       provider = "gateway";
       channel = "anthropic";
@@ -249,6 +256,17 @@ check "lib-profiles" [
       && resolvedClaude.gateway-bare-hybrid.roles.small.modelId == "local/claude-haiku-5-5"
       && !(resolvedAnthropicOnly ? gateway-bare-hybrid)
       && !(resolvedClaude ? gateway-untyped);
+  }
+  {
+    name = "resolves bare-alias cross-channel prose via family match with fallback";
+    ok =
+      resolvedClaude.gateway-bare-prose.workloads.prose.channel == "google"
+      && resolvedClaude.gateway-bare-prose.workloads.prose.family == "gemini"
+      && resolvedClaude.gateway-bare-prose.workloads.prose.modelId == "gemini-4-carbon"
+      && resolvedClaude.gateway-bare-prose.workloads.prose.source == "gateway-google"
+      && resolvedClaude.gateway-bare-prose.workloads.prose.api == "openai-responses"
+      && resolvedAnthropicOnly.gateway-bare-prose.workloads.prose.channel == "anthropic"
+      && resolvedAnthropicOnly.gateway-bare-prose.workloads.prose.modelId == "route/claude-opus-5-5";
   }
   {
     name = "rejects undeclared provider in resolveProfile and resolveProfiles";
