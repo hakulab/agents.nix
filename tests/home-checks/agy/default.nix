@@ -22,20 +22,10 @@ let
   inherit (harness.fixtures) mkHttpMcp uniformDefaults;
 
   stubAgy = pkgs.writeShellScriptBin "agy" ''
-    set -euo pipefail
-
-    if [[ -z "''${GEMINI_API_KEY-}" ]]; then
-      key_status=""
-    elif [[ "''${GEMINI_API_KEY-}" == "fixture-key" ]]; then
-      key_status="fixture-key"
-    else
-      key_status="unexpected-key"
-    fi
-
     printf '%s\n' \
       "''${HTTPS_PROXY-}" \
       "''${NO_PROXY-}" \
-      "$key_status" \
+      "''${GEMINI_API_KEY-}" \
       "''${GOOGLE_GEMINI_BASE_URL-}" \
       "''${AGY_ADC_AUTH-}" \
       "$@"
