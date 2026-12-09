@@ -43,9 +43,9 @@ let
         catalog = {
           "gpt-6.2-astra".channelId.openai = "openai/gpt-6.2-astra";
           "gpt-6.2-sol".channelId.openai = "openai/gpt-6.2-sol";
-          gpt-6-luna.channelId.openai = "openai/gpt-6-luna";
+          "gpt-6-luna".channelId.openai = "openai/gpt-6-luna";
 
-          local-coder = {
+          "local-coder" = {
             name = "Local Coder";
             vendor = "local";
             apis = [ "openai-responses" ];
