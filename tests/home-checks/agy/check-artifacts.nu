@@ -45,7 +45,7 @@ def main [] {
   ]
 
   # ------------------------------------------------------------------------------------------------
-  # Official profile wrapper and permissions
+  # Official profile wrapper
   # ------------------------------------------------------------------------------------------------
   $env.GEMINI_API_KEY = "stale"
   $env.GOOGLE_GEMINI_BASE_URL = "https://stale.example.test"

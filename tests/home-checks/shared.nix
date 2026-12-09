@@ -69,7 +69,7 @@ let
   };
 
   # ------------------------------------------------------------------------------------------------
-  # Providers, profiles, and Anthropic env generation
+  # Providers and profiles
   # ------------------------------------------------------------------------------------------------
   profilesCfg = evalShared {
     agents = {
@@ -112,7 +112,7 @@ let
   };
 
   # ------------------------------------------------------------------------------------------------
-  # MCP guards and permissions
+  # MCP
   # ------------------------------------------------------------------------------------------------
   mcpCfg = evalShared {
     agents.mcp = {
@@ -157,7 +157,7 @@ let
   };
 
   # ------------------------------------------------------------------------------------------------
-  # modelCall, hooks, and trustedScripts
+  # Hooks and model calls
   # ------------------------------------------------------------------------------------------------
   modelCallProvider = {
     baseUrl = "https://gateway.example.test";
@@ -256,7 +256,7 @@ in
       }
 
       # --------------------------------------------------------------------------------------------
-      # Providers, profiles, and mkEnvLines
+      # Providers and profiles
       # --------------------------------------------------------------------------------------------
       {
         name = "resolveProfiles filters by client, merges channelIds, and applies familyApis";
@@ -302,7 +302,7 @@ in
       }
 
       # --------------------------------------------------------------------------------------------
-      # MCP displayName, HTTP, and permission guards
+      # MCP
       # --------------------------------------------------------------------------------------------
       {
         name = "enabledServerNames removes globally disabled servers and folds only enabled permissions";
@@ -334,7 +334,7 @@ in
       }
 
       # --------------------------------------------------------------------------------------------
-      # modelCall inheritance, hooks gating, and trustedScripts
+      # Hooks and model calls
       # --------------------------------------------------------------------------------------------
       {
         name = "modelCall gates commentGate hook and prose-polish skill while trustedScripts restricts allowlist";

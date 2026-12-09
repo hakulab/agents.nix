@@ -56,7 +56,7 @@ let
   acpConfig = cfg: cfg.home.file.".acpx/config.json".source;
 
   # ------------------------------------------------------------------------------------------------
-  # Managed CLI, customizations, auth profiles, proxy, desktop, and default ACP
+  # Managed configuration
   # ------------------------------------------------------------------------------------------------
   managedConfig = {
     agents = {
@@ -191,7 +191,7 @@ let
   missingKeyProfile = mkProfileWrapper "missing-key" { };
 
   # ------------------------------------------------------------------------------------------------
-  # ACP opt-out, fallback, explicit executable, statusline, and Workmux hooks
+  # ACP variants
   # ------------------------------------------------------------------------------------------------
   optedOutCfg = evalAcpWith [
     homeManagerModules.agy
@@ -205,15 +205,6 @@ let
       agents.acp.agyAdapter.enable = false;
     }
   ];
-
-  customStatuslineModelCfg = evalAgy {
-    agents.agy = {
-      enable = true;
-      package = stubAgy;
-    };
-
-    programs.statusline.settings.models.custom = "Custom";
-  };
 
   fallbackCfg = evalAcpWith [
     {
@@ -238,6 +229,18 @@ let
       };
     }
   ];
+
+  # ------------------------------------------------------------------------------------------------
+  # Statusline and Workmux
+  # ------------------------------------------------------------------------------------------------
+  customStatuslineModelCfg = evalAgy {
+    agents.agy = {
+      enable = true;
+      package = stubAgy;
+    };
+
+    programs.statusline.settings.models.custom = "Custom";
+  };
 
   hooksWorkmuxCfg = mkEval {
     modules = [

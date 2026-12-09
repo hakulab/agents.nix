@@ -89,7 +89,7 @@ let
   };
 
   # ------------------------------------------------------------------------------------------------
-  # MCP guard and negative fixtures
+  # Negative fixtures
   # ------------------------------------------------------------------------------------------------
   namespaceCfg =
     primaryName: secondaryName: disabledServers:

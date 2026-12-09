@@ -93,7 +93,7 @@ check "home-default" [
   }
 
   # ------------------------------------------------------------------------------------------------
-  # Combined multi-assistant and tool evaluation
+  # Combined bundle
   # ------------------------------------------------------------------------------------------------
   {
     name = "enabling all assistants and tools together evaluates cleanly without conflicts";
