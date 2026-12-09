@@ -4,7 +4,7 @@
 
 | When the change touches | Read                                                                      |
 | ----------------------- | ------------------------------------------------------------------------- |
-| CI or a workflow        | [devkit's CI guide](https://github.com/hakulab/devkit/blob/v5/docs/ci.md) |
+| CI or a workflow        | [devkit's CI guide](https://github.com/hakulab/devkit/blob/v6/docs/ci.md) |
 | A manual dependency pin | [Pinned Versions](.agents/skills/pinned-versions/SKILL.md)                |
 | A release               | [RELEASING.md](RELEASING.md)                                              |
 
