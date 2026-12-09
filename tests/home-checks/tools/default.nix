@@ -12,11 +12,11 @@
 
 {
   home-activity-report = import ./activity-report.nix {
-    inherit lib harness homeManagerModules;
+    inherit harness homeManagerModules;
   };
 
   home-ccusage = import ./ccusage.nix {
-    inherit lib harness homeManagerModules;
+    inherit harness homeManagerModules;
   };
 
   home-t3code = import ./t3code.nix {

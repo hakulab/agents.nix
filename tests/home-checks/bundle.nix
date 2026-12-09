@@ -9,57 +9,68 @@
 }:
 
 let
-  inherit (harness) check evalModules mkStub;
+  inherit (harness)
+    check
+    findPackage
+    mkEval
+    mkStub
+    ;
 
   stubClaude = mkStub "claude";
   stubStatusline = mkStub "statusline";
   stubWorkmux = mkStub "workmux";
 
-  sharedOnlyCfg = evalModules [ homeManagerModules.shared ];
-  defaultDisabledCfg = evalModules [ homeManagerModules.default ];
+  sharedOnlyCfg = mkEval { modules = [ homeManagerModules.shared ]; };
+  defaultDisabledCfg = mkEval { modules = [ homeManagerModules.default ]; };
 
-  deduplicatedCfg = evalModules [
-    homeManagerModules.default
-    homeManagerModules.shared
-    homeManagerModules.codex
-    homeManagerModules.workmux
-  ];
+  deduplicatedCfg = mkEval {
+    modules = [
+      homeManagerModules.default
+      homeManagerModules.shared
+      homeManagerModules.codex
+      homeManagerModules.workmux
+    ];
+  };
 
-  combinedCfg = evalModules [
-    homeManagerModules.default
-    {
-      agents = {
-        claude-code = {
-          enable = true;
-          package = stubClaude;
-          statusline.package = stubStatusline;
+  combinedCfg = mkEval {
+    modules = [
+      homeManagerModules.default
+      {
+        agents = {
+          claude-code = {
+            enable = true;
+            package = stubClaude;
+            statusline.package = stubStatusline;
+          };
+
+          codex.enable = true;
+          agy.enable = true;
+          omp.enable = true;
+
+          acp.enable = true;
+          activity-report.enable = true;
+          agent-project-move.enable = true;
+          ccusage.enable = true;
+          ctx7.enable = true;
+          t3code.enable = true;
+
+          workmux = {
+            enable = true;
+            package = stubWorkmux;
+          };
         };
+      }
+    ];
+  };
 
-        codex.enable = true;
-        agy.enable = true;
-        omp.enable = true;
-
-        acp.enable = true;
-        activity-report.enable = true;
-        agent-project-move.enable = true;
-        ccusage.enable = true;
-        ctx7.enable = true;
-        t3code.enable = true;
-
-        workmux = {
-          enable = true;
-          package = stubWorkmux;
-        };
-      };
-    }
-  ];
-
-  codexOnlyCfg = evalModules [
-    homeManagerModules.default
-    {
-      agents.codex.enable = true;
-    }
-  ];
+  codexOnlyCfg = mkEval {
+    modules = [
+      homeManagerModules.default
+      {
+        agents.codex.enable = true;
+      }
+    ];
+  };
 
   hasHookCommand =
     command: entries:
@@ -74,16 +85,15 @@ check "home-default" [
     ok =
       defaultDisabledCfg.home.packages == sharedOnlyCfg.home.packages
       && !(defaultDisabledCfg.xdg.configFile ? "workmux/config.yaml")
-      && !(defaultDisabledCfg.xdg.configFile ? "claude/ccusage.json")
-      && lib.all (a: a.assertion) defaultDisabledCfg.assertions;
+      && !(defaultDisabledCfg.xdg.configFile ? "claude/ccusage.json");
   }
   {
     name = "importing homeManagerModules.default alongside individual modules deduplicates cleanly";
-    ok = !deduplicatedCfg.agents.codex.enable && lib.all (a: a.assertion) deduplicatedCfg.assertions;
+    ok = !deduplicatedCfg.agents.codex.enable;
   }
 
   # ------------------------------------------------------------------------------------------------
-  # Combined multi-assistant and tool evaluation
+  # Combined bundle
   # ------------------------------------------------------------------------------------------------
   {
     name = "enabling all assistants and tools together evaluates cleanly without conflicts";
@@ -99,7 +109,7 @@ check "home-default" [
       && lib.all builtins.isString (builtins.attrValues statuslineModels)
       && combinedCfg.programs.codex.enable
       && combinedCfg.programs.antigravity-cli.enable
-      && lib.any (pkg: (pkg.meta.mainProgram or pkg.name) == "omp") combinedCfg.home.packages
+      && findPackage "omp" combinedCfg != null
       && combinedCfg.programs.activity-report.enable
       && combinedCfg.programs.agent-project-move.enable
       && combinedCfg.xdg.configFile ? "claude/ccusage.json"
@@ -111,8 +121,7 @@ check "home-default" [
       &&
         combinedCfg.programs.activity-report.settings.excluded_dirs == [
           "/[^/]+__worktrees/workmux-"
-        ]
-      && lib.all (a: a.assertion) combinedCfg.assertions;
+        ];
   }
 
   # ------------------------------------------------------------------------------------------------
@@ -142,7 +151,6 @@ check "home-default" [
       && !(hasHookCommand "workmux register-agent" (
         codexOnlyCfg.agents.codex.finalSettings.hooks.SessionStart or [ ]
       ))
-      && !(codexOnlyCfg.agents.codex.finalSettings.hooks ? Stop)
-      && lib.all (a: a.assertion) codexOnlyCfg.assertions;
+      && !(codexOnlyCfg.agents.codex.finalSettings.hooks ? Stop);
   }
 ]

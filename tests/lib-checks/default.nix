@@ -10,15 +10,6 @@
 
 let
   harness = import ../lib.nix { inherit pkgs lib; };
-
-  evalOptionSet =
-    options: cfg:
-    (lib.evalModules {
-      modules = [
-        { inherit options; }
-        cfg
-      ];
-    }).config;
 in
 {
   lib-helpers = import ./helpers.nix {
@@ -26,7 +17,6 @@ in
       lib
       agentsLib
       harness
-      evalOptionSet
       ;
   };
 

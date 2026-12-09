@@ -127,9 +127,9 @@ def check-profiles [profiles: record] {
   let architect = $profiles.gateway | path join "agents/architect.md"
   let reviewer = $profiles.gateway | path join "agents/reviewer.md"
   let implementer = $profiles.gateway | path join "agents/implementer.md"
-  ^test -f $architect
-  ^test -f $reviewer
-  ^test -f $implementer
+  assert ($architect | path exists)
+  assert ($reviewer | path exists)
+  assert ($implementer | path exists)
   assert ("name: reviewer" in (open --raw $reviewer | lines))
 
   let gateway = open (referenced-path $gateway_env "claude-code-settings-gw-claude.json")

@@ -10,7 +10,10 @@ def main [] {
 
   let profile = open $artifacts.workClaudeProfile
   assert equal $profile.modelRoles.flagship "my-gateway-anthropic/gw/claude-opus-5-5:high"
+  assert equal $profile.modelRoles.prose "my-gateway-google/google/gemini-4-neon:high"
+  assert equal $profile.modelRoles.plan "@flagship"
   assert equal $profile.compaction.enabled true
+  assert equal $profile.compaction.modelThresholds."my-gateway-anthropic/gw/claude-opus-5-5" 400000
 
   let models_path = (
     $artifacts.modelsActivation

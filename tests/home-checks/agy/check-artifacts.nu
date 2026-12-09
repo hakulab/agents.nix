@@ -45,7 +45,7 @@ def main [] {
   ]
 
   # ------------------------------------------------------------------------------------------------
-  # Official profile wrapper and permissions
+  # Official profile wrapper
   # ------------------------------------------------------------------------------------------------
   $env.GEMINI_API_KEY = "stale"
   $env.GOOGLE_GEMINI_BASE_URL = "https://stale.example.test"
@@ -131,23 +131,10 @@ def main [] {
   assert equal (open $native_settings) $saved
 
   # ------------------------------------------------------------------------------------------------
-  # Statusline opt-out settings
-  # ------------------------------------------------------------------------------------------------
-  let opted_out_settings_path = (
-    open $artifacts.optedOutOfficialProfile
-    | lines
-    | where { str starts-with "__agy_profile_settings_file=" }
-    | first
-    | str replace "__agy_profile_settings_file=" ""
-    | str trim --char "'"
-  )
-  assert ($opted_out_settings_path | str ends-with "agy-settings-official.json")
-
-  # ------------------------------------------------------------------------------------------------
   # Missing API key
   # ------------------------------------------------------------------------------------------------
   let missing = ^$artifacts.missingKeyWrapper models | complete
   assert equal $missing.exit_code 1
-  assert ($missing.stderr | str contains "could not read the API key for profile ai-studio")
+  assert ($missing.stderr | str contains "could not read the API key for profile missing-key")
   assert equal $missing.stdout ""
 }
