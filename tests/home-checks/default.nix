@@ -50,6 +50,16 @@ let
       homeManagerModules
       ;
   };
+
+  toolChecks = import ./tools {
+    inherit
+      pkgs
+      lib
+      harness
+      homeManagerModules
+      darwinPkgs
+      ;
+  };
 in
 {
   home-default = import ./bundle.nix {
@@ -61,22 +71,5 @@ in
   inherit (codexChecks) home-codex home-codex-artifacts;
   inherit (agyChecks) home-agy home-agy-artifacts;
   inherit (ompChecks) home-omp home-omp-artifacts;
-
-  home-activity-report = import ./tools/activity-report.nix {
-    inherit harness homeManagerModules;
-  };
-
-  home-ccusage = import ./tools/ccusage.nix {
-    inherit harness homeManagerModules;
-  };
-
-  home-t3code = import ./tools/t3code.nix {
-    inherit
-      pkgs
-      lib
-      harness
-      homeManagerModules
-      darwinPkgs
-      ;
-  };
+  inherit (toolChecks) home-activity-report home-ccusage home-t3code;
 }
