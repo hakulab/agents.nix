@@ -155,7 +155,7 @@ let
         contextWindow = 922000;
       };
 
-      gpt-6-luna = gptCommon // {
+      "gpt-6-luna" = gptCommon // {
         name = "GPT-6 Luna";
 
         thinking = gptCommon.thinking // {
