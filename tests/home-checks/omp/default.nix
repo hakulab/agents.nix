@@ -20,6 +20,9 @@ let
     ;
   inherit (harness.fixtures) conflictingCaAgents mkHttpMcp;
 
+  # ------------------------------------------------------------------------------------------------
+  # Helpers
+  # ------------------------------------------------------------------------------------------------
   stubOmp = pkgs.writeShellScriptBin "omp" ''
     set -euo pipefail
     printf '%s\n' "$@"

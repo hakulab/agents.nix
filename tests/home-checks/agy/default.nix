@@ -21,6 +21,9 @@ let
     ;
   inherit (harness.fixtures) mkHttpMcp uniformDefaults;
 
+  # ------------------------------------------------------------------------------------------------
+  # Helpers
+  # ------------------------------------------------------------------------------------------------
   stubAgy = pkgs.writeShellScriptBin "agy" ''
     printf '%s\n' \
       "''${HTTPS_PROXY-}" \
