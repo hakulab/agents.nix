@@ -9,6 +9,8 @@ Before editing documentation, identify what specifically needs correction or rem
 - Describe current, implemented behavior and usage. Put change summaries, the reasons behind editorial choices, and comparisons with removed or rejected approaches in commit or PR / MR descriptions, unless migration instructions need them or a design document records a rejected alternative whose reason still constrains the current design.
 - Focus on why and how to use the feature. Give readers what they need to decide or act, and omit incidental details or facts already clear from the code.
 - For an agent-facing procedure, use prose for steps whose commands the reader can derive. Reserve code blocks for text the reader should copy verbatim, and omit guidance for rare one-off tasks.
+- Link to a readable source of truth when it already states exact defaults, keeping documentation focused on concepts and non-obvious behavior so defaults never drift.
+- Replace dense prose describing visual layouts, state machines, or multi-step flows with the lightest visual aid that makes the structure immediate: a preview image or a Mermaid diagram.
 
 ## Rule Placement
 
