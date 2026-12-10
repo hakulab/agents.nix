@@ -16,7 +16,7 @@ Avoid:
 
 Worth keeping:
 
-- **The meaning of a cryptic flag, literal, or API quirk** that would otherwise require external documentation, such as what a flag does to a squash merge or why a unit is `oneshot`.
+- **The meaning of a cryptic flag, literal, or API quirk** that would otherwise require external documentation.
 - **A short reason naming an external behavior the code must match**, such as `# Mirrors Claude Code` or `// Matches git's exit codes`, which records a compatibility constraint however brief. A provenance comment that says only where the code came from, without constraining how it may change, belongs in the PR / MR description.
 - **A Nushell comment directly above a `def`**, which Nushell renders as the command's `--help` text.
 - **A label naming the construct matched by a non-obvious regex.** Restating the pattern in words is the one case where WHAT earns its place, since nobody reads `[=*_-]{4,}\s*$` as "a run of rule characters to end of line" without stepping through the pattern.

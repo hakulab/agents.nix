@@ -23,7 +23,7 @@ Each ban states its reason because a bare rule gets satisfied on the surface whi
 
    - **Arrows (`→`, `↔`) and comparison operators (`≤`, `≥`, `≠`)**, as required by the punctuation rules.
 
-7. **Orphaned last word**: in hard-wrapped text such as a code comment, a final line holding one short word means the wording is too long by a hair. Tighten the wording until it fits in one fewer line. Moving the break earlier only relocates the problem.
+7. **Orphaned last word**: in hard-wrapped text, a final line holding one short word means the wording is too long by a hair. Tighten the wording until it fits in one fewer line. Moving the break earlier only relocates the problem.
 
 8. **Absolutist claims about correctness**: "bug-free", "production-ready", "fully verified", "guaranteed", "bulletproof". State what you checked and how, then let the reader judge, since these words assert a completeness no test run establishes.
 
