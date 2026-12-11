@@ -142,6 +142,20 @@ let
         ];
       };
     };
+
+    ox = {
+      driver = "acpRegistry";
+      displayName = "Oxide Code";
+      enabled = true;
+      config = {
+        source = "local";
+        agentId = "";
+        commandPath = "ox";
+        commandArgs = [
+          "acp"
+        ];
+      };
+    };
   };
 
   activateConfig = dk.writeNuApplication {

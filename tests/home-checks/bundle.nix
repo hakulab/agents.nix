@@ -17,6 +17,7 @@ let
     ;
 
   stubClaude = mkStub "claude";
+  stubOx = mkStub "ox";
   stubStatusline = mkStub "statusline";
   stubWorkmux = mkStub "workmux";
 
@@ -46,6 +47,10 @@ let
           codex.enable = true;
           agy.enable = true;
           omp.enable = true;
+          oxide-code = {
+            enable = true;
+            package = stubOx;
+          };
 
           acp.enable = true;
           activity-report.enable = true;
@@ -85,7 +90,8 @@ check "home-default" [
     ok =
       defaultDisabledCfg.home.packages == sharedOnlyCfg.home.packages
       && !(defaultDisabledCfg.xdg.configFile ? "workmux/config.yaml")
-      && !(defaultDisabledCfg.xdg.configFile ? "claude/ccusage.json");
+      && !(defaultDisabledCfg.xdg.configFile ? "claude/ccusage.json")
+      && !(defaultDisabledCfg.xdg.configFile ? "ox/config.toml");
   }
   {
     name = "importing homeManagerModules.default alongside individual modules deduplicates cleanly";
@@ -110,6 +116,8 @@ check "home-default" [
       && combinedCfg.programs.codex.enable
       && combinedCfg.programs.antigravity-cli.enable
       && findPackage "omp" combinedCfg != null
+      && findPackage "ox" combinedCfg == stubOx
+      && combinedCfg.xdg.configFile ? "ox/config.toml"
       && combinedCfg.programs.activity-report.enable
       && combinedCfg.programs.agent-project-move.enable
       && combinedCfg.xdg.configFile ? "claude/ccusage.json"
@@ -117,7 +125,9 @@ check "home-default" [
       && combinedCfg.agents.acp.claudeAdapter.executable != null
       && combinedCfg.agents.acp.codexAdapter.executable != null
       && combinedCfg.agents.acp.agyAdapter.enable
+      && combinedCfg.agents.acp.oxideCodeAdapter.enable
       && lib.count (pkg: pkg == agyPkg) combinedCfg.home.packages == 1
+      && lib.count (pkg: pkg == stubOx) combinedCfg.home.packages == 1
       &&
         combinedCfg.programs.activity-report.settings.excluded_dirs == [
           "/[^/]+__worktrees/workmux-"
