@@ -26,7 +26,7 @@ flowchart TD
             coord_b["<b>Coordinator</b><br/>Main session"]
             res_b["<b>Researcher</b><br/>Role subagent"]
             op_b["<b>Operator</b><br/>Role subagent"]
-            acpx_b["<b>acpx delegate</b><br/>Claude · Codex · agy · ox"]
+            acpx_b["<b>acpx delegate</b><br/>Claude · Codex · agy"]
 
             coord_b --> res_b
             coord_b --> op_b
@@ -55,13 +55,13 @@ flowchart TD
 
 ## Recommended stack
 
-| Layer           | Tools                                                                                  | Role                                                                    |
-| --------------- | -------------------------------------------------------------------------------------- | ----------------------------------------------------------------------- |
-| Agent harnesses | [Claude Code], [Codex], [Oh My Pi] (`omp`), [Antigravity] (`agy`), [Oxide Code] (`ox`) | Multi-harness CLI agents packaged via [llm-agents.nix] and [oxide-code] |
-| Delegation      | Role subagents, Agent Teams, [acpx] (ACP)                                              | Parallel role fan-out and cross-harness dispatch                        |
-| Workspaces & UI | [Workmux], [tmux], [T3 Code], [ccusage]                                                | Isolated Git worktrees, session GUI, and spend tracking                 |
-| Execution       | [MCP] ([GitLab MCP], [GitHub MCP], [Exa MCP])                                          | Uniform forge, search, and external API reach                           |
-| Guardrails      | Skills ([hakulab/plugins]), pre-commit and harness hooks                               | Reusable workflows, lint gates, and permission checks                   |
+| Layer           | Tools                                                             | Role                                                    |
+| --------------- | ----------------------------------------------------------------- | ------------------------------------------------------- |
+| Agent harnesses | [Claude Code], [Codex], [Oh My Pi] (`omp`), [Antigravity] (`agy`) | Multi-harness CLI agents packaged via [llm-agents.nix]  |
+| Delegation      | Role subagents, Agent Teams, [acpx] (ACP)                         | Parallel role fan-out and cross-harness dispatch        |
+| Workspaces & UI | [Workmux], [tmux], [T3 Code], [ccusage]                           | Isolated Git worktrees, session GUI, and spend tracking |
+| Execution       | [MCP] ([GitLab MCP], [GitHub MCP], [Exa MCP])                     | Uniform forge, search, and external API reach           |
+| Guardrails      | Skills ([hakulab/plugins]), pre-commit and harness hooks          | Reusable workflows, lint gates, and permission checks   |
 
 ## Model tiering
 
@@ -76,9 +76,7 @@ flowchart TD
 [Codex]: https://github.com/openai/codex
 [Oh My Pi]: https://github.com/can1357/oh-my-pi
 [Antigravity]: https://antigravity.google/
-[Oxide Code]: https://github.com/hakulab/oxide-code
 [llm-agents.nix]: https://github.com/numtide/llm-agents.nix
-[oxide-code]: https://github.com/hakulab/oxide-code
 [acpx]: https://github.com/openclaw/acpx
 [Workmux]: https://github.com/raine/workmux
 [tmux]: https://tmux.github.io/
