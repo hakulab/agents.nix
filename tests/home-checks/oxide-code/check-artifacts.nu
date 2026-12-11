@@ -25,12 +25,7 @@ def main [] {
   # ------------------------------------------------------------------------------------------------
   let config = open $artifacts.configToml
   assert equal $config.default_model "work-claude"
-  assert equal $config.theme "acme"
-  assert equal $config.statusline {
-    enabled: true
-    show_cost: true
-    style: "minimal"
-  }
+  assert equal $config.statusline { enabled: true }
 
   let anthropic = $config.providers."my-gateway-anthropic"
   assert equal $anthropic {

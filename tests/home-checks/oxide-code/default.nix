@@ -95,27 +95,19 @@ let
         clients = [ "oxide-code" ];
       };
 
-      mcp.servers = {
-        local = {
-          displayName = "Local";
-          command = [ "example-mcp" ];
+      mcp = {
+        disabledServers = [ "excluded" ];
+        servers = {
+          local = {
+            displayName = "Local";
+            command = [ "example-mcp" ];
+          };
+          remote = mkHttpMcp "Remote" "https://mcp.example.test/mcp";
+          excluded = mkHttpMcp "Excluded" "https://excluded.example.test/mcp";
         };
-        remote = mkHttpMcp "Remote" "https://mcp.example.test/mcp";
-        excluded = mkHttpMcp "Excluded" "https://excluded.example.test/mcp";
       };
 
-      oxide-code = {
-        auth.defaultProfile = "work-claude";
-        mcp.disabledServers = [ "excluded" ];
-        statusline.settings = {
-          style = "compact";
-          show_cost = true;
-        };
-        settings = {
-          theme = "acme";
-          statusline.style = "minimal";
-        };
-      };
+      oxide-code.auth.defaultProfile = "work-claude";
     };
   };
 
@@ -196,13 +188,6 @@ in
           throws (invalidMcpNameCfg "").xdg.configFile."ox/mcp.toml".source
           && throws (invalidMcpNameCfg "bad__name").xdg.configFile."ox/mcp.toml".source
           && throws (invalidMcpNameCfg "bad:name").xdg.configFile."ox/mcp.toml".source;
-      }
-      {
-        name = "oxide-code.mcp.disabledServers leaves resolved.mcp.enabledServerNames intact";
-        ok =
-          lib.elem "excluded" combinedCfg.agents.resolved.mcp.enabledServerNames
-          && lib.elem "local" combinedCfg.agents.resolved.mcp.enabledServerNames
-          && lib.elem "remote" combinedCfg.agents.resolved.mcp.enabledServerNames;
       }
 
       # --------------------------------------------------------------------------------------------

@@ -29,11 +29,11 @@ let
 
   mcp = import ./mcp.nix {
     inherit lib resolved;
-    inherit (cfg.mcp) deferTools disabledServers;
+    enabledServers = resolved.mcp.enabledServerNames;
   };
 
-  generatedConfig = {
-    statusline = lib.recursiveUpdate { enabled = cfg.statusline.enable; } cfg.statusline.settings;
+  oxConfig = {
+    statusline.enabled = true;
   }
   // lib.optionalAttrs (cfg.auth.defaultProfile != null) {
     default_model = cfg.auth.defaultProfile;
@@ -47,8 +47,6 @@ let
   // lib.optionalAttrs (profiles.profilesConfig != { }) {
     profiles = profiles.profilesConfig;
   };
-
-  finalConfig = lib.recursiveUpdate generatedConfig cfg.settings;
 in
 {
   imports = [ sharedModule ];
@@ -73,38 +71,6 @@ in
         description = "Profile name from agents.profiles used to set default_model in config.toml";
       };
     };
-
-    mcp = {
-      deferTools = lib.mkOption {
-        type = lib.types.bool;
-        default = true;
-        description = "Defer loading MCP tool schemas until requested by the model";
-      };
-
-      disabledServers = agentsLib.mcp.mkDisabledServersOption {
-        description = "MCP servers to exclude from Oxide Code";
-      };
-    };
-
-    statusline = {
-      enable = lib.mkOption {
-        type = lib.types.bool;
-        default = true;
-        description = "Enable the built-in Oxide Code statusline plugin";
-      };
-
-      settings = lib.mkOption {
-        inherit (toml) type;
-        default = { };
-        description = "Additional settings recursively merged into [statusline] in config.toml";
-      };
-    };
-
-    settings = lib.mkOption {
-      inherit (toml) type;
-      default = { };
-      description = "Additional settings recursively merged into config.toml";
-    };
   };
 
   options.agents.resolved.clientProfiles.oxide-code = agentsLib.profiles.mkClientProfilesOption (
@@ -128,7 +94,7 @@ in
     home.packages = [ cfg.package ];
 
     xdg.configFile = {
-      "ox/config.toml".source = toml.generate "ox-config.toml" finalConfig;
+      "ox/config.toml".source = toml.generate "ox-config.toml" oxConfig;
     }
     // lib.optionalAttrs (mcp.serversConfig != { }) {
       "ox/mcp.toml".source = toml.generate "ox-mcp.toml" mcp.mcpConfig;

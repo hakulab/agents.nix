@@ -5,12 +5,10 @@
 {
   lib,
   resolved,
-  deferTools,
-  disabledServers,
+  enabledServers,
 }:
 
 let
-  selectedServers = lib.subtractLists disabledServers resolved.mcp.enabledServerNames;
   timeoutMs = resolved.mcp.timeouts.startup * 1000;
 
   # Omit CA cert and secret-file fields here because ox-plugin-mcp does not support them for HTTP
@@ -37,10 +35,10 @@ let
     else
       throw "oxide-code: unsupported MCP server type `${server.type}` for `${name}`";
 
-  serversConfig = builtins.listToAttrs (map mkEntry selectedServers);
+  serversConfig = builtins.listToAttrs (map mkEntry enabledServers);
 
   mcpConfig = {
-    defer_tools = deferTools;
+    defer_tools = true;
   }
   // lib.optionalAttrs (serversConfig != { }) {
     servers = serversConfig;
