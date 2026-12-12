@@ -3,7 +3,6 @@
 # ==================================================================================================
 
 {
-  pkgs,
   lib,
   harness,
   homeManagerModules,
@@ -222,47 +221,9 @@ let
   # ------------------------------------------------------------------------------------------------
   # Projected skill rules
   # ------------------------------------------------------------------------------------------------
-  globSkill = pkgs.runCommand "glob-skill" { } ''
-    mkdir -p "$out/references"
-    cat > "$out/SKILL.md" <<'EOF'
-    ---
-    name: nix-rules
-    description: Nix module conventions
-    on-files:
-      - "**/*.nix"
-    ---
-
-    # Nix Rules
-
-    Follow [the guide](references/guide.md#style), keep [escape](../secret.md) and [web](https://example.com).
-
-    ```markdown
-    [fenced](references/guide.md)
-    ```
-    EOF
-    printf '# Guide\n' > "$out/references/guide.md"
-  '';
-
-  alwaysSkill = pkgs.writeTextDir "SKILL.md" ''
-    ---
-    name: always-rules
-    description: Global workflow rules
-    activation: always
-    ---
-
-    # Global Rules
-
-    Verify changes before finishing.
-  '';
-
-  onDemandSkill = pkgs.writeTextDir "SKILL.md" ''
-    ---
-    name: manual-skill
-    description: Invoked manually
-    ---
-
-    # Manual Skill
-  '';
+  globSkill = ./fixtures/skills/nix-rules;
+  alwaysSkill = ./fixtures/skills/always-rules;
+  onDemandSkill = ./fixtures/skills/manual-skill;
 
   projectedSkillSources = {
     nix-rules = globSkill;

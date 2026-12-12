@@ -7,6 +7,8 @@
 # Antigravity, and Oh My Pi, rewriting relative links to absolute store paths.
 # ==================================================================================================
 
+use std-rfc/str
+
 # --------------------------------------------------------------------------------------------------
 # Frontmatter
 # --------------------------------------------------------------------------------------------------
@@ -14,16 +16,40 @@
 # Parse YAML frontmatter and body from a Markdown document, or return null if absent.
 def parse-frontmatter [content: string]: nothing -> oneof<record, nothing> {
   let doc_lines = ($content | lines)
-  if ($doc_lines | first) != "---" { return null }
-  let closing = ($doc_lines | enumerate | skip 1 | where item == "---" | first)
-  if $closing == null or $closing.index <= 1 { return null }
+  if ($doc_lines | first) != "---" {
+    return null
+  }
 
-  let parsed = ($doc_lines | slice 1..<$closing.index | str join "\n" | from yaml)
-  if not ($parsed | describe | str starts-with "record") { return null }
+  let closing = (
+    $doc_lines
+    | enumerate
+    | skip 1
+    | where item == "---"
+    | first
+  )
+  if $closing == null or $closing.index <= 1 {
+    return null
+  }
 
+  let parsed = (
+    $doc_lines
+    | slice 1..<$closing.index
+    | str join "\n"
+    | from yaml
+  )
+  if not ($parsed | describe | str starts-with "record") {
+    return null
+  }
+
+  let body = (
+    $doc_lines
+    | skip ($closing.index + 1)
+    | str join "\n"
+    | str trim --left --char "\n"
+  )
   {
     frontmatter: $parsed
-    body: ($doc_lines | skip ($closing.index + 1) | str join "\n" | str trim --left --char "\n")
+    body: $body
   }
 }
 
@@ -38,7 +64,9 @@ def extract-rule-spec [fm: record]: nothing -> oneof<record, nothing> {
   } else {
     []
   }
-  if not $always and ($globs | is-empty) { return null }
+  if not $always and ($globs | is-empty) {
+    return null
+  }
 
   let desc = if ($fm.description? | describe) == "string" { $fm.description | str trim } else { "" }
   {
@@ -70,7 +98,9 @@ def rewrite-relative-links [body: string, skill_dir: path]: nothing -> string {
     if not $in_fence {
       # Markdown inline link [label](url tail).
       for m in ($line | parse --regex '\[[^\]]*\]\((?<url>[^)\s#]+)(?<tail>[^)]*)\)') {
-        if ($m.url =~ '^[a-zA-Z][a-zA-Z0-9+.-]*:') or ($m.url | str starts-with "/") { continue }
+        if ($m.url =~ '^[a-zA-Z][a-zA-Z0-9+.-]*:') or ($m.url | str starts-with "/") {
+          continue
+        }
         let candidate = ($root | path join $m.url | path expand --no-symlink)
         if ($candidate | str starts-with $"($root)/") and ($candidate | path exists) {
           let old = $"\(($m.url)($m.tail)\)"
@@ -89,25 +119,35 @@ def rewrite-relative-links [body: string, skill_dir: path]: nothing -> string {
 def render-rule [harness: string, spec: record, body: string]: nothing -> string {
   let trimmed = ($body | str trim --right --char "\n")
   let normalized = if ($trimmed | is-empty) { "" } else { $"($trimmed)\n" }
-  if $harness == "claude" and $spec.mode == "always" { return $normalized }
+  if $harness == "claude" and $spec.mode == "always" {
+    return $normalized
+  }
 
   let base = match [$harness $spec.mode] {
-    ["claude" _] => { {paths: $spec.globs} }
-    ["agy" "always"] => { {trigger: "always_on"} }
+    ["claude" _] => {
+      {paths: $spec.globs}
+    }
+    ["agy" "always"] => {
+      {trigger: "always_on"}
+    }
     ["agy" _] => {
       {
         trigger: "glob"
         globs: ($spec.globs | str join ", ")
       }
     }
-    ["omp" "always"] => { {alwaysApply: true} }
+    ["omp" "always"] => {
+      {alwaysApply: true}
+    }
     ["omp" _] => {
       {
         globs: $spec.globs
         alwaysApply: false
       }
     }
-    _ => { error make {msg: $"Unsupported harness: ($harness)"} }
+    _ => {
+      error make {msg: $"Unsupported harness: ($harness)"}
+    }
   }
 
   let fm = if $harness != "claude" and ($spec.description | is-not-empty) {
@@ -115,7 +155,21 @@ def render-rule [harness: string, spec: record, body: string]: nothing -> string
   } else {
     $base
   }
-  $"---\n($fm | to yaml | str trim --right)\n---\n\n($normalized)"
+
+  {
+    yaml: ($fm | to yaml | str trim --right)
+    body: $normalized
+  }
+  | format pattern (
+    "
+    ---
+    {yaml}
+    ---
+
+    {body}
+    "
+    | str dedent
+  )
 }
 
 # --------------------------------------------------------------------------------------------------
@@ -133,12 +187,16 @@ def main [
   }
 
   let harnesses = ["claude" "agy" "omp"]
-  for harness in $harnesses { mkdir ($out | path join $harness) }
+  for harness in $harnesses {
+    mkdir ($out | path join $harness)
+  }
 
   for name in ($skills | columns | sort) {
     let skill_dir = ($skills | get $name)
     let skill_file = ($skill_dir | path join "SKILL.md")
-    if not ($skill_file | path exists) { continue }
+    if not ($skill_file | path exists) {
+      continue
+    }
 
     let content = try {
       open --raw $skill_file | into string
@@ -147,9 +205,13 @@ def main [
     }
 
     let parsed = (parse-frontmatter $content)
-    if $parsed == null { continue }
+    if $parsed == null {
+      continue
+    }
     let spec = (extract-rule-spec $parsed.frontmatter)
-    if $spec == null { continue }
+    if $spec == null {
+      continue
+    }
 
     let body = (rewrite-relative-links $parsed.body $skill_dir)
     for harness in $harnesses {

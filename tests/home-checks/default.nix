@@ -22,12 +22,7 @@ let
   };
 
   sharedChecks = import ./shared.nix {
-    inherit
-      pkgs
-      lib
-      harness
-      homeManagerModules
-      ;
+    inherit lib harness homeManagerModules;
   };
 
   claudeCodeChecks = import ./claude-code {
