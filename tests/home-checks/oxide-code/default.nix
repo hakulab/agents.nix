@@ -19,7 +19,12 @@ let
     sampleSkill
     throws
     ;
-  inherit (harness.fixtures) conflictingCaAgents mkHttpMcp;
+  inherit (harness.fixtures)
+    conflictingCaAgents
+    gatewayAgents
+    missingBaseUrlAgents
+    mkHttpMcp
+    ;
 
   # ------------------------------------------------------------------------------------------------
   # Helpers
@@ -64,35 +69,11 @@ let
   };
 
   combinedCfg = evalOx {
-    agents = {
-      models.catalog = {
-        claude-opus-5-5.channelId.anthropic = "gw/claude-opus-5-5";
-        claude-sonnet-5-5.channelId.anthropic = "gw/claude-sonnet-5-5";
-        claude-haiku-5-5.channelId.anthropic = "gw/claude-haiku-5-5";
-        gemini-4-neon.channelId.google = "google/gemini-4-neon";
-      };
-
+    agents = lib.recursiveUpdate gatewayAgents {
       providers.my-gateway = {
-        baseUrl = "https://gw.example.test";
-        apiUrls = {
-          anthropic-messages = "https://gw.example.test/anthropic";
-          openai-responses = "https://gw.example.test/openai";
-        };
-        apiKeyFile = "/run/secrets/gw-default";
         clientApiKeyFiles.oxide-code = "/run/secrets/gw-ox";
         caCertFile = "/run/secrets/gw-ca.pem";
         extraHeaders.x-tenant = "acme";
-        channels = {
-          anthropic.family = "claude";
-          google.family = "gemini";
-        };
-      };
-
-      profiles.work-claude = {
-        provider = "my-gateway";
-        family = "claude";
-        channel = "anthropic";
-        clients = [ "oxide-code" ];
       };
 
       mcp = {
@@ -132,15 +113,7 @@ let
   # ------------------------------------------------------------------------------------------------
   # Negative fixtures
   # ------------------------------------------------------------------------------------------------
-  missingBaseUrlCfg = evalOx {
-    agents = {
-      providers.no-url = { };
-      profiles.gw-gpt = {
-        provider = "no-url";
-        family = "gpt";
-      };
-    };
-  };
+  missingBaseUrlCfg = evalOx { agents = missingBaseUrlAgents; };
 
   invalidMcpNameCfg =
     displayName:

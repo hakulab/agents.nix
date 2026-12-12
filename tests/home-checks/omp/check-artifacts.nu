@@ -9,11 +9,11 @@ def main [] {
   let artifacts = $env.ARTIFACTS | from json
 
   let profile = open $artifacts.workClaudeProfile
-  assert equal $profile.modelRoles.flagship "my-gateway-anthropic/gw/claude-opus-5-5:high"
-  assert equal $profile.modelRoles.prose "my-gateway-google/google/gemini-4-neon:high"
+  assert equal $profile.modelRoles.flagship "my-gateway-anthropic/gw/primary:high"
+  assert equal $profile.modelRoles.prose "my-gateway-google/alt/writer:high"
   assert equal $profile.modelRoles.plan "@flagship"
   assert equal $profile.compaction.enabled true
-  assert equal $profile.compaction.modelThresholds."my-gateway-anthropic/gw/claude-opus-5-5" 400000
+  assert equal $profile.compaction.modelThresholds."my-gateway-anthropic/gw/primary" 400000
 
   let models_path = (
     $artifacts.modelsActivation
@@ -26,7 +26,7 @@ def main [] {
   assert equal $anthropic.auth "apiKey"
   assert ($anthropic.apiKey | str contains "/run/secrets/gw-omp")
   assert equal $anthropic.compat.supportsLongCacheRetention true
-  assert ("gw/claude-opus-5-5" in ($anthropic.models | get id))
+  assert ("gw/primary" in ($anthropic.models | get id))
 
   let switch_help = ^$artifacts.ompSwitch --help | complete
   assert equal $switch_help.exit_code 0 $switch_help.stderr
