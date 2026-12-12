@@ -55,6 +55,7 @@ def main [
     ^install -d -m 0700 $app_storage_dir_raw
     let app_storage_dir = ($app_storage_dir_raw | path expand --strict)
     let app_storage_target = ($app_storage_dir | path join "app_storage.json")
+
     let current_app_storage = (open-record $app_storage_target)
     let updated_app_storage = ($current_app_storage | merge $managed_app_storage)
     save-atomic ($updated_app_storage | to json) $app_storage_target

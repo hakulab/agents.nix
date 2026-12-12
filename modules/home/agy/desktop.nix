@@ -18,14 +18,15 @@
 let
   agyCfg = config.agents.agy;
   cfg = agyCfg.desktop;
+  dk = devkit.lib.mkLib pkgs;
+  json = pkgs.formats.json { };
+
   configDir = config.agents.resolved.configDirs.agy;
   appStorageDir =
     if pkgs.stdenv.hostPlatform.isDarwin then
       "${config.home.homeDirectory}/Library/Application Support/Antigravity"
     else
       "${config.xdg.configHome}/Antigravity";
-  dk = devkit.lib.mkLib pkgs;
-  json = pkgs.formats.json { };
 in
 {
   # ------------------------------------------------------------------------------------------------
@@ -78,6 +79,7 @@ in
         projectsSubtitleOptionV3 = "on";
         conversationDecorationPullRequests = "on";
         sidebar_auto_pin = "true";
+
         sendMessageShortcut = "modEnter";
         revertModalConversationOnly = "true";
         keepComputerAwake = "true";
@@ -91,12 +93,9 @@ in
         runtimeInputs = [ pkgs.coreutils ];
         libDirs = [ nuModules ];
         flags.config = json.generate "activate-agy-config.json" {
-          inherit
-            configDir
-            appStorageDir
-            appStorage
-            ;
+          inherit configDir;
           config = desktopConfig;
+          inherit appStorageDir appStorage;
         };
       };
     in

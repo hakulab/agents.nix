@@ -127,7 +127,9 @@ def "test activation creates and merges app storage while preserving unmanaged k
   let dir = (mktemp --directory | path expand --strict)
   let config_dir = ($dir | path join "config")
   let app_storage_dir = ($dir | path join "app-storage")
+  let app_storage_target = ($app_storage_dir | path join "app_storage.json")
   let config_file = ($dir | path join "activation.json")
+
   let managed_config = {
     userSettings: {
       conversationWidth: "CONVERSATION_WIDTH_WIDE"
@@ -135,6 +137,7 @@ def "test activation creates and merges app storage while preserving unmanaged k
       nativeMemoryEnabled: true
     }
   }
+
   let managed_app_storage = {
     projectsGroupBy: "project"
     sidebar_auto_pin: "true"
@@ -153,7 +156,6 @@ def "test activation creates and merges app storage while preserving unmanaged k
   let first = run-script $SCRIPT --config $config_file
   assert equal $first.exit_code 0 $first.stderr
   assert equal (open ($config_dir | path join "config.json")) $managed_config
-  let app_storage_target = ($app_storage_dir | path join "app_storage.json")
   assert equal (open $app_storage_target) $managed_app_storage
 
   {
@@ -181,6 +183,7 @@ def "test activation skips app storage when payload is empty" [] {
   let config_dir = ($dir | path join "config")
   let app_storage_dir = ($dir | path join "app-storage")
   let config_file = ($dir | path join "activation.json")
+
   let managed_config = {
     userSettings: {
       themeMode: "THEME_MODE_INHERIT"

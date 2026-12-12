@@ -211,8 +211,9 @@ in
         name = "codex desktop settings and chronicle feature are emitted when enabled and omitted when disabled";
         ok =
           let
-            disabledSettings = desktopDisabledCfg.agents.codex.finalSettings;
             inherit (fullSettings) desktop;
+            disabledSettings = desktopDisabledCfg.agents.codex.finalSettings;
+
             expectedSyncItems = {
               AGENTS_MD = "original";
               COMMANDS = "original";
