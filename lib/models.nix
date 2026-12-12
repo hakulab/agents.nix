@@ -92,6 +92,30 @@ let
     };
   };
 
+  localCommon = {
+    family = "local";
+    apis = [
+      "openai-chat-completions"
+      "openai-responses"
+    ];
+
+    input = [
+      "text"
+      "image"
+    ];
+
+    reasoning = true;
+    thinking = {
+      mode = "effort";
+      efforts = [
+        "low"
+        "high"
+        "max"
+      ];
+      defaultLevel = "high";
+    };
+  };
+
   # ------------------------------------------------------------------------------------------------
   # Default catalog
   # ------------------------------------------------------------------------------------------------
@@ -144,14 +168,35 @@ let
       # --------------------------------------------------------------------------------------------
       "gpt-6.3-astra" = gptCommon // {
         name = "GPT-6.3 Astra";
+
+        channelCost.openai = {
+          input = 8.0;
+          output = 40.0;
+          cacheRead = 0.4;
+          cacheWrite = 10.0;
+        };
       };
 
       "gpt-6.2-sol" = gptCommon // {
         name = "GPT-6.2 Sol";
+
+        channelCost.openai = {
+          input = 2.0;
+          output = 10.0;
+          cacheRead = 0.1;
+          cacheWrite = 2.5;
+        };
       };
 
       "gpt-6.1-terra" = gptCommon // {
         name = "GPT-6.1 Terra";
+
+        channelCost.openai = {
+          input = 1.0;
+          output = 5.0;
+          cacheRead = 0.05;
+          cacheWrite = 1.25;
+        };
       };
 
       "gpt-6-luna" = gptCommon // {
@@ -159,6 +204,13 @@ let
 
         thinking = gptCommon.thinking // {
           defaultLevel = "low";
+        };
+
+        channelCost.openai = {
+          input = 0.1;
+          output = 0.5;
+          cacheRead = 0.01;
+          cacheWrite = 0.125;
         };
       };
 
@@ -171,10 +223,70 @@ let
 
       gemini-4-neon = geminiCommon // {
         name = "Gemini 4 Neon";
+
+        channelCost.google = {
+          input = 3.0;
+          output = 15.0;
+          cacheRead = 0.15;
+          cacheWrite = 0.0833333333333333;
+        };
       };
 
       gemini-4-hydrogen = geminiCommon // {
         name = "Gemini 4 Hydrogen";
+
+        channelCost.google = {
+          input = 1.5;
+          output = 7.5;
+          cacheRead = 0.075;
+          cacheWrite = 0.0833333333333333;
+        };
+      };
+    };
+  };
+
+  # ------------------------------------------------------------------------------------------------
+  # Optional local catalog
+  # ------------------------------------------------------------------------------------------------
+  localCatalog = {
+    defaults.local = {
+      default = "kimi-k3.1-pro";
+      flagship = "kimi-k3.1-pro";
+      standard = "kimi-k3.1-pro";
+      mini = "deepseek-v4.1-flash";
+    };
+
+    models = {
+      "kimi-k3.1-pro" = localCommon // {
+        name = "Kimi K3.1 Pro";
+        vendor = "moonshot";
+
+        contextWindow = 409600;
+        maxTokens = 131072;
+        autoCompactTokens = 320000;
+
+        channelCost.local = {
+          input = 2.0;
+          output = 10.0;
+          cacheRead = 0.2;
+          cacheWrite = 0;
+        };
+      };
+
+      "deepseek-v4.1-flash" = localCommon // {
+        name = "DeepSeek V4.1 Flash 1017";
+        vendor = "deepseek";
+
+        contextWindow = 1048576;
+        maxTokens = 393216;
+        autoCompactTokens = 400000;
+
+        channelCost.local = {
+          input = 0.15;
+          output = 0.60;
+          cacheRead = 0.003;
+          cacheWrite = 0.15;
+        };
       };
     };
   };
@@ -301,6 +413,7 @@ in
 {
   inherit
     defaultCatalog
+    localCatalog
     workloadPolicy
     roleTiers
     familyApis

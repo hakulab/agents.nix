@@ -10,45 +10,35 @@
 let
   inherit (harness) check mkEval;
 
+  rates = {
+    input = 3;
+    output = 15;
+    cacheRead = 0.3;
+    cacheWrite = 3.75;
+  };
+
   derivedCfg = mkEval {
     modules = [
       homeManagerModules.ccusage
       {
         agents = {
           models.catalog = {
-            claude-opus-5-5 = {
+            routed = {
+              name = "Routed";
               channelId = {
-                gateway = "gw/claude-opus-5-5";
-                inactive = "unused/claude-opus-5-5";
+                gateway = "gw/alias";
+                inactive = "unused/alias";
               };
+              channelCost.gateway = rates;
               channelBilledCost = {
-                gateway = {
-                  input = 10;
-                  output = 50;
-                  cacheRead = 1;
-                  cacheWrite = 12;
-                };
-                inactive = {
-                  input = 99;
-                  output = 99;
-                  cacheRead = 99;
-                  cacheWrite = 99;
-                };
+                gateway.input = 0;
+                inactive = rates;
               };
             };
 
-            claude-sonnet-5-5.channelBilledCost.gateway = {
-              input = 3;
-              output = 15;
-              cacheRead = 0.3;
-              cacheWrite = 3.75;
-            };
-
-            claude-haiku-5-5.channelBilledCost.inactive = {
-              input = 1;
-              output = 5;
-              cacheRead = 0.1;
-              cacheWrite = 1.25;
+            plain = {
+              name = "Plain";
+              channelBilledCost.gateway = rates;
             };
           };
 
@@ -59,7 +49,7 @@ let
 
           ccusage = {
             enable = true;
-            pricingOverrides."gw/claude-opus-5-5".outputCostPerToken = 0.0001;
+            pricingOverrides."gw/alias".outputCostPerToken = 0.0001;
           };
         };
       }
@@ -77,22 +67,26 @@ let
 in
 check "home-ccusage" [
   {
-    name = "ccusage derives channelBilledCost for active channels, merges overrides, and omits empty config";
+    name = "ccusage emits active channel pricing with overrides and omits empty config";
     ok =
       let
+        routed = derivedCfg.agents.resolved.modelCatalog.models.routed;
         ccusageJson = derivedCfg.xdg.configFile."claude/ccusage.json".source.value;
         overrides = ccusageJson.claude.defaults.pricingOverrides;
       in
-      ccusageJson.antigravity.defaults.pricingOverrides == overrides
-      && overrides ? "gw/claude-opus-5-5"
-      && overrides ? claude-opus-5-5
-      && !(overrides ? "unused/claude-opus-5-5")
-      && overrides."gw/claude-opus-5-5".inputCostPerToken == 0.00001
-      && overrides."gw/claude-opus-5-5".outputCostPerToken == 0.0001
-      && overrides.claude-opus-5-5.outputCostPerToken == 0.00005
-      && overrides ? claude-sonnet-5-5
-      && overrides.claude-sonnet-5-5.inputCostPerToken == 0.000003
-      && !(overrides ? claude-haiku-5-5)
+      routed.channelCost.gateway == rates
+      && ccusageJson.antigravity.defaults.pricingOverrides == overrides
+      &&
+        builtins.attrNames overrides == [
+          "alias"
+          "gw/alias"
+          "plain"
+        ]
+      && overrides.alias.inputCostPerToken == 0
+      && overrides.alias.outputCostPerToken == 0.000015
+      && overrides."gw/alias".inputCostPerToken == 0
+      && overrides."gw/alias".outputCostPerToken == 0.0001
+      && overrides.plain.inputCostPerToken == 0.000003
       && !(emptyCfg.xdg.configFile ? "claude/ccusage.json");
   }
 ]

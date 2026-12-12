@@ -141,9 +141,19 @@ let
   # ------------------------------------------------------------------------------------------------
   # Resolved catalog and profile helpers
   # ------------------------------------------------------------------------------------------------
-  resolvedModelCatalog = agentsLib.models.extendCatalog {
+  modelCatalog = agentsLib.models.extendCatalog {
     models = cfg.models.catalog;
     inherit (cfg.models) defaults;
+  };
+
+  resolvedModelCatalog = modelCatalog // {
+    models = lib.mapAttrs (
+      _: model:
+      model
+      // lib.optionalAttrs (model ? channelCost) {
+        channelBilledCost = lib.recursiveUpdate model.channelCost (model.channelBilledCost or { });
+      }
+    ) modelCatalog.models;
   };
 
   resolvedWorkloadPolicy = lib.recursiveUpdate agentsLib.models.workloadPolicy cfg.models.workloadPolicy;

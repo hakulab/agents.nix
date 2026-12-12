@@ -27,6 +27,7 @@ hakulab
 imap
 ints
 journalctl
+Kimi
 localectl
 networkctl
 nixfmt
