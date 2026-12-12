@@ -141,9 +141,19 @@ let
   # ------------------------------------------------------------------------------------------------
   # Resolved catalog and profile helpers
   # ------------------------------------------------------------------------------------------------
-  resolvedModelCatalog = agentsLib.models.extendCatalog {
+  modelCatalog = agentsLib.models.extendCatalog {
     models = cfg.models.catalog;
     inherit (cfg.models) defaults;
+  };
+
+  resolvedModelCatalog = modelCatalog // {
+    models = lib.mapAttrs (
+      _: model:
+      model
+      // lib.optionalAttrs (model ? channelCost) {
+        channelBilledCost = lib.recursiveUpdate model.channelCost (model.channelBilledCost or { });
+      }
+    ) modelCatalog.models;
   };
 
   resolvedWorkloadPolicy = lib.recursiveUpdate agentsLib.models.workloadPolicy cfg.models.workloadPolicy;
@@ -192,7 +202,14 @@ in
       catalog = lib.mkOption {
         type = lib.types.attrsOf (lib.types.attrsOf lib.types.anything);
         default = { };
-        description = "Model definitions recursively merged onto the built-in catalog";
+        description = ''
+          Model definitions recursively merged onto the built-in catalog. Set channelCost to
+          reference rates in USD per million tokens. channelBilledCost defaults to those rates
+          and accepts overrides by channel and rate field.
+
+          The flake's lib.models.localCatalog exports optional local models. Set this option to
+          its models and agents.models.defaults.local to its defaults.local.
+        '';
       };
 
       defaults = lib.mkOption {

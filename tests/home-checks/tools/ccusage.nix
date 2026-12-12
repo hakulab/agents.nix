@@ -50,11 +50,19 @@ let
               cacheRead = 0.1;
               cacheWrite = 1.25;
             };
+
+            "gpt-6.3-astra" = {
+              channelCost.openai.output = 50;
+              channelBilledCost.openai.input = 0;
+            };
           };
 
           providers.my-gw = {
             baseUrl = "https://gw.example.test";
-            channels.gateway.family = "claude";
+            channels = {
+              gateway.family = "claude";
+              openai.family = "gpt";
+            };
           };
 
           ccusage = {
@@ -82,6 +90,7 @@ check "home-ccusage" [
       let
         ccusageJson = derivedCfg.xdg.configFile."claude/ccusage.json".source.value;
         overrides = ccusageJson.claude.defaults.pricingOverrides;
+        astra = derivedCfg.agents.resolved.modelCatalog.models."gpt-6.3-astra";
       in
       ccusageJson.antigravity.defaults.pricingOverrides == overrides
       && overrides ? "gw/claude-opus-5-5"
@@ -93,6 +102,14 @@ check "home-ccusage" [
       && overrides ? claude-sonnet-5-5
       && overrides.claude-sonnet-5-5.inputCostPerToken == 0.000003
       && !(overrides ? claude-haiku-5-5)
+      && astra.channelCost.openai.input == 8
+      &&
+        overrides."gpt-6.3-astra" == {
+          inputCostPerToken = 0;
+          outputCostPerToken = 0.00005;
+          cacheReadInputTokenCost = 0.4 / 1000000.0;
+          cacheCreationInputTokenCost = 0.00001;
+        }
       && !(emptyCfg.xdg.configFile ? "claude/ccusage.json");
   }
 ]
