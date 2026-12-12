@@ -20,7 +20,7 @@ def merge-permission-grants [current: record, managed: record]: nothing -> recor
 
 # Apply managed Antigravity Desktop configuration while preserving mutable user state.
 def main [
-  --config: path # Wrapper-supplied JSON with the config directory and managed config payload
+  --config: path # Wrapper-supplied JSON with config paths and managed payloads
 ] {
   let payload = (open $config)
   ^install -d -m 0700 $payload.configDir
@@ -43,4 +43,20 @@ def main [
   }
 
   save-atomic ($updated | to json) $target
+
+  let app_storage_dir_raw = ($payload | get -o appStorageDir)
+  let managed_app_storage = ($payload | get -o appStorage)
+  if (
+    ($app_storage_dir_raw != null)
+    and ($managed_app_storage != null)
+    and ($managed_app_storage | describe | str starts-with "record")
+    and ($managed_app_storage | is-not-empty)
+  ) {
+    ^install -d -m 0700 $app_storage_dir_raw
+    let app_storage_dir = ($app_storage_dir_raw | path expand --strict)
+    let app_storage_target = ($app_storage_dir | path join "app_storage.json")
+    let current_app_storage = (open-record $app_storage_target)
+    let updated_app_storage = ($current_app_storage | merge $managed_app_storage)
+    save-atomic ($updated_app_storage | to json) $app_storage_target
+  }
 }
