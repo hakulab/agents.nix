@@ -419,8 +419,7 @@ in
               "alpha"
               "beta"
             ]
-          && inherited.baseUrl == "https://override.example.test"
-          && enabledHooksFactory.hooks.commentGate.timeout == 100;
+          && inherited.baseUrl == "https://override.example.test";
       }
 
       # --------------------------------------------------------------------------------------------

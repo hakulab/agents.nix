@@ -34,10 +34,11 @@ let
     appearanceDarkCodeThemeId = "codex";
     codeFontSize = 14;
     sansFontSize = 14;
-    dock-icon-preference = "codex-system";
+    dock-icon-preference = "app-default";
     selected-avatar-id = "codex";
     avatar-overlay-pet-visible = false;
     usePointerCursors = true;
+    pagesFullWidth = false;
 
     composerEnterBehavior = "cmdAlways";
     followUpQueueMode = "steer";
@@ -53,27 +54,38 @@ let
     ];
 
     show-context-window-usage = true;
+    show-educational-tips = false;
     agent-usage-reset-enabled = true;
     notifications-sound = "default";
+    notifications-turn-mode = "unfocused";
 
     projectlessWorkspaceRoot = "${homeDir}/Codex";
-    hotkey-window-projectless-default-enabled = true;
     open-link-in-target-preference = "in-app-browser";
+    open-local-url-in-target-preference = "in-app-browser";
     browser-show-full-url = true;
     git-pull-request-merge-method = "squash";
+    git-create-pull-request-as-draft = false;
+    git-show-sidebar-pr-icons = true;
     worktree-upstream-refresh-mode = "best-effort";
+    worktree-auto-cleanup-enabled = true;
+    worktree-keep-count = 15;
 
     preventSleepWhileRunning = true;
     keepRemoteControlAwakeWhilePluggedIn = true;
+    autoInstallUpdatesWhenIdle = false;
 
     external-agent-import-sync-enabled = false;
     external-agent-import-sync-item-types = {
+      AGENTS_MD = "original";
+      COMMANDS = "original";
       CONFIG = "original";
       HOOKS = "original";
       MCP_SERVER_CONFIG = "original";
+      MEMORY = "original";
       PLUGINS = "original";
       SESSIONS = "original";
       SKILLS = "original";
+      SUBAGENTS = "original";
     };
   };
 in

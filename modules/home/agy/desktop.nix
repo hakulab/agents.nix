@@ -18,9 +18,15 @@
 let
   agyCfg = config.agents.agy;
   cfg = agyCfg.desktop;
-  configDir = config.agents.resolved.configDirs.agy;
   dk = devkit.lib.mkLib pkgs;
   json = pkgs.formats.json { };
+
+  configDir = config.agents.resolved.configDirs.agy;
+  appStorageDir =
+    if pkgs.stdenv.hostPlatform.isDarwin then
+      "${config.home.homeDirectory}/Library/Application Support/Antigravity"
+    else
+      "${config.xdg.configHome}/Antigravity";
 in
 {
   # ------------------------------------------------------------------------------------------------
@@ -29,7 +35,7 @@ in
   options.agents.agy.desktop.enable = lib.mkOption {
     type = lib.types.bool;
     default = pkgs.stdenv.hostPlatform.isDarwin;
-    description = "Provision Antigravity Desktop configuration in ~/.gemini/config/config.json";
+    description = "Provision Antigravity Desktop ~/.gemini/config/config.json and app_storage.json";
   };
 
   # ------------------------------------------------------------------------------------------------
@@ -51,15 +57,34 @@ in
           globalPermissionGrants = permissionSettings.permissions;
 
           themeMode = "THEME_MODE_INHERIT";
+          conversationWidth = "CONVERSATION_WIDTH_DEFAULT";
+          artifactWidth = "ARTIFACT_WIDTH_DEFAULT";
           contextUsageIndicatorEnabled = true;
           enableNotificationsForSpecialEvents = true;
           enableSoundsForSpecialEvents = true;
+          nativeMemoryEnabled = false;
           queuedMessageDeliveryStrategy = "MESSAGE_DELIVERY_STRATEGY_NEXT_INVOCATION";
           remoteControlEnabled = true;
           useAiCredits = false;
         };
 
         plugins.swarm.enabled = true;
+      };
+
+      appStorage = {
+        projectsGroupBy = "project";
+        projectsSortBy = "last_updated";
+        pinned_conversations_sort = "last_updated";
+        projectsFolderSortBy = "custom";
+        projectsSubtitleOptionV3 = "on";
+        conversationDecorationPullRequests = "on";
+        sidebar_auto_pin = "false";
+
+        sendMessageShortcut = "modEnter";
+        revertModalConversationOnly = "true";
+        keepComputerAwake = "false";
+        fileViewerWordWrap = "false";
+        reviewChangesIgnoreWhitespace = "false";
       };
 
       activateConfig = dk.writeNuApplication {
@@ -70,6 +95,7 @@ in
         flags.config = json.generate "activate-agy-config.json" {
           inherit configDir;
           config = desktopConfig;
+          inherit appStorageDir appStorage;
         };
       };
     in

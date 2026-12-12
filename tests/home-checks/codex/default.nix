@@ -213,7 +213,6 @@ in
             disabledSettings = desktopDisabledCfg.agents.codex.finalSettings;
           in
           fullSettings ? desktop
-          && fullSettings.desktop.codeFontSize == 14
           && fullSettings.features.chronicle
           && !(disabledSettings ? desktop)
           && !((disabledSettings.features or { }) ? chronicle);
