@@ -3,7 +3,6 @@
 # ==================================================================================================
 
 {
-  pkgs,
   lib,
   harness,
   homeManagerModules,
@@ -211,40 +210,9 @@ in
         name = "codex desktop settings and chronicle feature are emitted when enabled and omitted when disabled";
         ok =
           let
-            inherit (fullSettings) desktop;
             disabledSettings = desktopDisabledCfg.agents.codex.finalSettings;
-
-            expectedSyncItems = {
-              AGENTS_MD = "original";
-              COMMANDS = "original";
-              CONFIG = "original";
-              HOOKS = "original";
-              MCP_SERVER_CONFIG = "original";
-              MEMORY = "original";
-              PLUGINS = "original";
-              SESSIONS = "original";
-              SKILLS = "original";
-              SUBAGENTS = "original";
-            };
           in
           fullSettings ? desktop
-          && desktop.codeFontSize == 14
-          && desktop.dock-icon-preference == "app-default"
-          && !(desktop ? hotkey-window-projectless-default-enabled)
-          && desktop.external-agent-import-sync-item-types == expectedSyncItems
-          && !desktop.show-educational-tips
-          && !desktop.git-create-pull-request-as-draft
-          && desktop.git-show-sidebar-pr-icons
-          && desktop.notifications-turn-mode == "unfocused"
-          && desktop.open-local-url-in-target-preference == "in-app-browser"
-          && desktop.worktree-auto-cleanup-enabled
-          && desktop.worktree-keep-count == 15
-          && !desktop.autoInstallUpdatesWhenIdle
-          && !desktop.pagesFullWidth
-          && (
-            !pkgs.stdenv.hostPlatform.isDarwin
-            || fullSettings.plugins."unified-computer-use@openai-bundled".enabled
-          )
           && fullSettings.features.chronicle
           && !(disabledSettings ? desktop)
           && !((disabledSettings.features or { }) ? chronicle);

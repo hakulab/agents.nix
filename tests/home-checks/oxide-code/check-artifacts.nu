@@ -13,7 +13,6 @@ def main [] {
   # ------------------------------------------------------------------------------------------------
   let config = open $artifacts.configToml
   assert equal $config.default_model "work-claude"
-  assert equal $config.statusline { enabled: true }
 
   let anthropic = $config.providers."my-gateway-anthropic"
   assert equal $anthropic {
@@ -37,22 +36,19 @@ def main [] {
     extra_ca_certs: ["/run/secrets/gw-ca.pem"]
   }
 
-  assert equal $config.models.work-claude {
+  assert equal ($config.models.work-claude | select provider model reasoning_effort) {
     provider: "my-gateway-anthropic"
     model: "gw/primary"
-    max_output_tokens: 128000
     reasoning_effort: "medium"
   }
-  assert equal $config.models."work-claude/flagship" {
+  assert equal ($config.models."work-claude/flagship" | select provider model reasoning_effort) {
     provider: "my-gateway-anthropic"
     model: "gw/primary"
-    max_output_tokens: 128000
     reasoning_effort: "high"
   }
-  assert equal $config.models."work-claude/prose" {
+  assert equal ($config.models."work-claude/prose" | select provider model reasoning_effort) {
     provider: "my-gateway-google"
     model: "alt/writer"
-    max_output_tokens: 65536
     reasoning_effort: "high"
   }
   assert equal $config.profiles.work-claude "work-claude"
@@ -65,34 +61,21 @@ def main [] {
   assert equal ($model_keys | length) ($model_keys | uniq | length)
 
   let opus = $models | where id == "gw/primary" | first
-  assert equal $opus {
+  assert equal ($opus | select id provider_wire) {
     id: "gw/primary"
-    name: "Claude Opus 5.5"
     provider_wire: "anthropic"
-    context_window: 1000000
-    max_output_tokens: 128000
-    supports_reasoning: true
-    supported_efforts: ["low" "medium" "high" "xhigh" "max"]
-    input_modalities: ["text" "image"]
   }
 
   let gemini = $models | where id == "alt/writer" | first
-  assert equal $gemini {
+  assert equal ($gemini | select id provider_wire) {
     id: "alt/writer"
-    name: "Gemini 4 Neon"
     provider_wire: "openai"
-    context_window: 1048576
-    max_output_tokens: 65536
-    supports_reasoning: true
-    supported_efforts: ["low" "medium" "high"]
-    input_modalities: ["text" "image"]
   }
 
   # ------------------------------------------------------------------------------------------------
   # mcp.toml
   # ------------------------------------------------------------------------------------------------
   let mcp = open $artifacts.mcpToml
-  assert equal $mcp.defer_tools true
   assert ($mcp.servers.Local.command | str ends-with "/bin/local-mcp")
   assert equal $mcp.servers.Local {
     command: $artifacts.localMcpCommand

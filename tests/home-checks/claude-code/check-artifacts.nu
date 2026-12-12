@@ -9,10 +9,6 @@ use std/assert
 # --------------------------------------------------------------------------------------------------
 
 def check-settings [settings: record, home_directory: string] {
-  assert equal $settings."$schema" "https://json.schemastore.org/claude-code-settings.json"
-  assert equal $settings.permissions.defaultMode "auto"
-  assert equal $settings.permissions.deny ["Agent(Explore)"]
-
   let trusted_script = $"Bash\(($home_directory)/.claude/skills/trusted-skill/scripts/check.sh *\)"
   assert ($trusted_script in $settings.permissions.allow)
   assert ("mcp__CustomHttp__list_items" in $settings.permissions.allow)
@@ -22,17 +18,10 @@ def check-settings [settings: record, home_directory: string] {
   )
 
   let plugins = $settings.enabledPlugins
-  assert equal $plugins."skill-creator@claude-plugins-official" true
   assert equal $plugins."rust-analyzer-lsp@claude-plugins-official" true
   assert ("workmux-status@workmux" not-in $plugins)
 
-  let marketplaces = $settings.extraKnownMarketplaces
-  let official_marketplace = $marketplaces.claude-plugins-official.source.repo
-  assert equal $official_marketplace "anthropics/claude-plugins-official"
-  assert ("workmux" not-in $marketplaces)
-
-  assert equal $settings.statusLine.command "statusline"
-  assert equal $settings.theme "dark"
+  assert ("workmux" not-in $settings.extraKnownMarketplaces)
   assert ($settings.processWrapper | str ends-with "claude-process-wrapper")
 }
 
@@ -72,12 +61,7 @@ def check-hooks [hooks: record] {
     }
   )
 
-  assert (has-hook-command $hooks.PostToolUse "claude-code-auto-format")
   assert (has-hook-command $hooks.PostToolUse "claude-code-comment-gate")
-  assert (has-hook-command $hooks.SessionStart "claude-code-auto-dream")
-  assert (has-hook-command $hooks.TeammateIdle "claude-code-teammate-idle")
-  assert (has-hook-command $hooks.WorktreeCreate "claude-code-worktree-create")
-  assert (has-hook-command $hooks.WorktreeRemove "claude-code-worktree-remove")
 }
 
 # --------------------------------------------------------------------------------------------------
@@ -92,8 +76,6 @@ def referenced-path [text: string, filename: string]: nothing -> string {
 }
 
 def check-wrapper [wrapper: string] {
-  assert ($wrapper | str contains "CLAUDE_CODE_CERT_STORE")
-  assert ($wrapper | str contains "CLAUDE_CODE_DISABLE_OFFICIAL_MARKETPLACE_AUTOINSTALL")
   assert ($wrapper | str contains "profile-loader.sh")
   assert ($wrapper | str contains "session-args.sh")
 

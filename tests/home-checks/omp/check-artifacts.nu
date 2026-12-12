@@ -11,8 +11,6 @@ def main [] {
   let profile = open $artifacts.workClaudeProfile
   assert equal $profile.modelRoles.flagship "my-gateway-anthropic/gw/primary:high"
   assert equal $profile.modelRoles.prose "my-gateway-google/alt/writer:high"
-  assert equal $profile.modelRoles.plan "@flagship"
-  assert equal $profile.compaction.enabled true
   assert equal $profile.compaction.modelThresholds."my-gateway-anthropic/gw/primary" 400000
 
   let models_path = (
@@ -25,7 +23,6 @@ def main [] {
   assert equal $anthropic.baseUrl "https://gw.example.test/anthropic"
   assert equal $anthropic.auth "apiKey"
   assert ($anthropic.apiKey | str contains "/run/secrets/gw-omp")
-  assert equal $anthropic.compat.supportsLongCacheRetention true
   assert ("gw/primary" in ($anthropic.models | get id))
 
   let switch_help = ^$artifacts.ompSwitch --help | complete

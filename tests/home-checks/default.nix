@@ -30,12 +30,7 @@ let
   };
 
   codexChecks = import ./codex {
-    inherit
-      pkgs
-      lib
-      harness
-      homeManagerModules
-      ;
+    inherit lib harness homeManagerModules;
   };
 
   agyChecks = import ./agy {

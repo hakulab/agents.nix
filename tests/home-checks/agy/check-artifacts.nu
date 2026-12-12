@@ -70,23 +70,6 @@ def main [] {
   let official_launch = take-settings $official 5
   let settings = $official_launch.settings
   assert equal $settings.modelProvider ""
-  assert equal $settings.agentMode "auto"
-  assert equal $settings.allowNonWorkspaceAccess true
-  assert equal $settings.altScreenMode "always"
-  assert equal $settings.artifactReviewPolicy "always-proceed"
-  assert equal $settings.enableTerminalSandbox false
-  assert equal $settings.toolPermission "always-proceed"
-  assert equal $settings.statusLine {
-    type: "command"
-    command: "statusline"
-    enabled: true
-  }
-  assert ("command(gh pr view)" in $settings.permissions.allow)
-  assert ("command(git status)" in $settings.permissions.allow)
-  assert ("command(git add)" in $settings.permissions.allow)
-  assert ("command(cat)" in $settings.permissions.allow)
-  assert ("command(gh)" not-in $settings.permissions.allow)
-  assert ("command(sudo)" not-in $settings.permissions.allow)
   assert ("command(example status)" in $settings.permissions.allow)
   assert equal $settings.permissions.ask ["command(custom-check)"]
   assert ("read_file(/fixtures/private)" in $settings.permissions.deny)

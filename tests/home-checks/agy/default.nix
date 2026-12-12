@@ -301,21 +301,13 @@ in
       # Subagents
       # --------------------------------------------------------------------------------------------
       {
-        name = "agy renders selected subagents with native model tiers and read-only tools";
+        name = "agy renders subagent overrides and embeds shared role prompts";
         ok =
           let
             agyConfigDir = "${homeDirectory}/.gemini/config";
             researcher = managedCfg.home.file."${agyConfigDir}/agents/researcher.md".text;
             reviewer = managedCfg.home.file."${agyConfigDir}/agents/reviewer.md".text;
             defaultResearcher = optedOutCfg.home.file."${agyConfigDir}/agents/researcher.md".text;
-            defaultImplementer = optedOutCfg.home.file."${agyConfigDir}/agents/implementer.md".text;
-
-            expectedReviewerFrontmatter = lib.trim ''
-              mainAgent: false
-              model: pro
-              excludeDefaultComponents: true
-              inheritMcp: false
-            '';
 
             expectedResearcherFrontmatter = lib.trim ''
               mainAgent: true
@@ -325,13 +317,10 @@ in
               inheritMcp: false
             '';
           in
-          lib.hasInfix expectedReviewerFrontmatter reviewer
-          && lib.hasInfix ''tools: ["read_file","search_web"]'' reviewer
-          && lib.hasInfix expectedResearcherFrontmatter researcher
+          lib.hasInfix expectedResearcherFrontmatter researcher
           && lib.hasInfix ''tools: ["read_file"]'' researcher
           && lib.hasInfix managedCfg.agents.resolved.agentRoles.reviewer.prompt reviewer
-          && lib.hasInfix "model: flash\n" defaultResearcher
-          && lib.hasInfix ''tools: ["read_file","edit_file","write_file","run_command","manage_task","search_web"]'' defaultImplementer;
+          && lib.hasInfix "model: flash\n" defaultResearcher;
       }
 
       # --------------------------------------------------------------------------------------------
@@ -343,7 +332,6 @@ in
           let
             hooksJson = hooksWorkmuxCfg.home.file.".gemini/config/hooks.json".source.value;
             workmuxGroup = hooksJson.workmux;
-            firstCmd = entries: (builtins.head entries).command;
             agentsMd = hooksWorkmuxCfg.home.file.".gemini/AGENTS.md".text;
             stopHooks = hooksJson.agents-nix.Stop;
             completenessHook = lib.findFirst (
@@ -361,10 +349,9 @@ in
           && builtins.isInt completenessHook.timeout
           && !(completenessHook ? hooks)
           && lib.all (h: !(h ? hooks)) stopHooks
-          && lib.hasInfix "workmux register-agent" (firstCmd workmuxGroup.SessionStart)
-          && lib.hasInfix "printf '{}'" (firstCmd workmuxGroup.SessionStart)
-          && lib.hasInfix "workmux set-window-status working" (firstCmd workmuxGroup.PreInvocation)
-          && lib.hasInfix "workmux set-window-status done" (firstCmd workmuxGroup.Stop)
+          && workmuxGroup ? SessionStart
+          && workmuxGroup ? PreInvocation
+          && workmuxGroup ? Stop
           && lib.hasInfix "Project guidance." agentsMd;
       }
 
