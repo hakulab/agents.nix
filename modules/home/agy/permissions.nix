@@ -56,7 +56,8 @@ in
       ++ skillRules
       ++ map toMcp (forEnabledServers policy.mcpAllows)
       ++ pathRules
-      ++ lib.optional instructions.enable "read_file(${instructionsDir})";
+      ++ lib.optional instructions.enable "read_file(${instructionsDir})"
+      ++ map (path: "read_file(${path})") resolved.projectedSkillSources;
 
     ask = [ ];
 

@@ -109,6 +109,7 @@ in
         assetsDir
         devkitLib
         promptFragments
+        scriptsDir
         ;
     })
   ];
