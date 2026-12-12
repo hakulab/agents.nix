@@ -202,14 +202,7 @@ in
       catalog = lib.mkOption {
         type = lib.types.attrsOf (lib.types.attrsOf lib.types.anything);
         default = { };
-        description = ''
-          Model definitions recursively merged onto the built-in catalog. Set channelCost to
-          reference rates in USD per million tokens. channelBilledCost defaults to those rates
-          and accepts overrides by channel and rate field.
-
-          The flake's lib.models.localCatalog exports optional local models. Set this option to
-          its models and agents.models.defaults.local to its defaults.local.
-        '';
+        description = "Model definitions recursively merged onto the built-in catalog";
       };
 
       defaults = lib.mkOption {

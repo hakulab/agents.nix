@@ -92,25 +92,6 @@ check "lib-helpers" [
       && agentsLib.models.modelIdFor [ "beta" ] catalog "claude-opus-5-5" == "claude-opus-5-5";
   }
   {
-    name = "extendCatalog merges the optional local catalog without deriving billed rates";
-    ok =
-      let
-        inherit (agentsLib.models) defaultCatalog extendCatalog localCatalog;
-        catalog = extendCatalog {
-          base = extendCatalog localCatalog;
-          models."kimi-k3.1-pro".channelCost.local.output = 99;
-        };
-        kimi = catalog.models."kimi-k3.1-pro";
-      in
-      !(defaultCatalog.defaults ? local)
-      && !(defaultCatalog.models ? "kimi-k3.1-pro")
-      && catalog.defaults.local.default == "kimi-k3.1-pro"
-      && catalog.defaults.local.mini == "deepseek-v4.1-flash"
-      && kimi.channelCost.local.output == 99
-      && kimi.channelCost.local.input == 2
-      && !(kimi ? channelBilledCost);
-  }
-  {
     name = "prompts renderText, renderFile, mkPromptRenderer, and joinSections";
     ok =
       agentsLib.prompts.renderText { "@who@" = "world"; } "hello @who@" == "hello world"
