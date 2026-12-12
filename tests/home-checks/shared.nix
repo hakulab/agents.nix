@@ -15,6 +15,7 @@ let
     homeDirectory
     mkArtifactCheck
     mkEval
+    mkStub
     sampleSkill
     throws
     ;
@@ -216,6 +217,45 @@ let
     assistant = "claude-code";
     inherit toolClasses;
   };
+
+  # ------------------------------------------------------------------------------------------------
+  # Projected skill rules
+  # ------------------------------------------------------------------------------------------------
+  globSkill = ./fixtures/skills/nix-rules;
+  alwaysSkill = ./fixtures/skills/always-rules;
+  onDemandSkill = ./fixtures/skills/manual-skill;
+
+  projectedSkillSources = {
+    nix-rules = globSkill;
+    always-rules = alwaysSkill;
+    manual-skill = onDemandSkill;
+  };
+
+  disabledProjectRulesCfg = evalShared {
+    agents.skills = {
+      projectRules = false;
+      sources = projectedSkillSources;
+    };
+  };
+
+  projectedRulesBundleCfg = mkEval {
+    modules = [
+      homeManagerModules.default
+      {
+        agents = {
+          claude-code = {
+            enable = true;
+            package = mkStub "claude";
+            statusline.package = mkStub "statusline";
+          };
+          codex.enable = true;
+          agy.enable = true;
+          omp.enable = true;
+          skills.sources = projectedSkillSources;
+        };
+      }
+    ];
+  };
 in
 {
   home-shared = check "home-shared" (
@@ -382,6 +422,53 @@ in
           && inherited.baseUrl == "https://override.example.test"
           && enabledHooksFactory.hooks.commentGate.timeout == 100;
       }
+
+      # --------------------------------------------------------------------------------------------
+      # Projected skill rules
+      # --------------------------------------------------------------------------------------------
+      {
+        name = "projectRules defaults to true and gates projectedRules and projectedSkillSources";
+        ok =
+          defaultCfg.agents.skills.projectRules
+          && defaultResolved.projectedRules == null
+          && defaultResolved.projectedSkillSources == [ ]
+          && projectedRulesBundleCfg.agents.resolved.projectedRules != null
+          &&
+            lib.sort (a: b: a < b) projectedRulesBundleCfg.agents.resolved.projectedSkillSources
+            == lib.sort (a: b: a < b) [
+              "${alwaysSkill}"
+              "${globSkill}"
+              "${onDemandSkill}"
+            ]
+          && disabledProjectRulesCfg.agents.resolved.projectedRules == null
+          && disabledProjectRulesCfg.agents.resolved.projectedSkillSources == [ ];
+      }
+      {
+        name = "projected rules link recursively into Claude Code, Antigravity, and OMP but not Codex";
+        ok =
+          let
+            dirs = projectedRulesBundleCfg.agents.resolved.configDirs;
+            rules = projectedRulesBundleCfg.agents.resolved.projectedRules;
+            files = projectedRulesBundleCfg.home.file;
+          in
+          rules != null
+          && files."${dirs.claude}/rules/agents-nix".source == "${rules}/claude"
+          && files."${dirs.claude}/rules/agents-nix".recursive
+          && files."${dirs.agy}/rules/agents-nix".source == "${rules}/agy"
+          && files."${dirs.agy}/rules/agents-nix".recursive
+          && files."${dirs.omp}/rules/agents-nix".source == "${rules}/omp"
+          && files."${dirs.omp}/rules/agents-nix".recursive
+          && !(files ? "${dirs.codex}/rules/agents-nix");
+      }
+      {
+        name = "AGY permissions allow reading every projected skill source";
+        ok =
+          let
+            sources = projectedRulesBundleCfg.agents.resolved.projectedSkillSources;
+            agyAllows = projectedRulesBundleCfg.agents.agy.permissionSettings.permissions.allow;
+          in
+          sources != [ ] && lib.all (src: lib.elem "read_file(${src})" agyAllows) sources;
+      }
     ]
     ++ assertionChecks { modules = [ homeManagerModules.shared ]; } [
       {
@@ -414,6 +501,10 @@ in
 
     artifacts = {
       cuaWrapper = cuaDriverCfg.agents.resolved.mcp.servers.cuaDriver.command;
+      projectedRules = projectedRulesBundleCfg.agents.resolved.projectedRules;
+      globSkillSource = "${globSkill}";
+      claudeSettings = projectedRulesBundleCfg.home.file.".claude/settings.json".source;
+      projectedSkillSources = projectedRulesBundleCfg.agents.resolved.projectedSkillSources;
     };
   };
 }

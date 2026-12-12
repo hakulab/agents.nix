@@ -40,7 +40,8 @@ let
     ]) allows.paths
     ++ [
       "Read(/${instructionsDir}/**)"
-    ];
+    ]
+    ++ map (path: "Read(/${path}/**)") resolved.projectedSkillSources;
 
   # The built-in IDE server is outside the shared MCP registry.
   builtinRules = [

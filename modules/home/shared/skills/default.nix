@@ -7,6 +7,7 @@
   assetsDir,
   devkitLib,
   promptFragments,
+  scriptsDir,
 }:
 
 {
@@ -20,7 +21,9 @@ let
   cfg = config.agents;
   inherit (cfg) resolved;
   dk = devkitLib.mkLib pkgs;
+  json = pkgs.formats.json { };
   modelIdFor = agentsLib.models.modelIdFor cfg.modelCall.channels;
+  projectRulesScript = scriptsDir + "/skills/project-rules.nu";
 
   # ------------------------------------------------------------------------------------------------
   # Submodule types
@@ -91,6 +94,38 @@ let
         inherit recursive;
       }
     ) normalizedSkills;
+
+  # ------------------------------------------------------------------------------------------------
+  # Rule projection
+  # ------------------------------------------------------------------------------------------------
+  skillsManifest = json.generate "skills-manifest.json" (
+    lib.mapAttrs (_: entry: "${entry.source}") normalizedSkills
+  );
+
+  projectedRules =
+    if cfg.skills.projectRules && normalizedSkills != { } then
+      pkgs.runCommand "projected-skill-rules" { nativeBuildInputs = [ dk.nushell ]; } ''
+        nu --no-config-file ${projectRulesScript} \
+          --manifest ${skillsManifest} \
+          --out "$out"
+      ''
+    else
+      null;
+
+  projectedSkillSources =
+    if projectedRules != null then
+      lib.unique (lib.mapAttrsToList (_: entry: "${entry.source}") normalizedSkills)
+    else
+      [ ];
+
+  mkRuleFiles =
+    { directory, harness }:
+    lib.optionalAttrs (projectedRules != null) {
+      "${directory}/rules/agents-nix" = {
+        source = "${projectedRules}/${harness}";
+        recursive = true;
+      };
+    };
 in
 {
   # ------------------------------------------------------------------------------------------------
@@ -105,12 +140,32 @@ in
         default = { };
         description = "Skill directories installed into enabled assistant targets";
       };
+
+      projectRules = lib.mkOption {
+        type = lib.types.bool;
+        default = true;
+        description = "Project always-on and glob-scoped skills into harness rule files";
+      };
     };
 
-    resolved.mkSkillScriptPaths = lib.mkOption {
-      type = lib.types.anything;
-      internal = true;
-      readOnly = true;
+    resolved = {
+      mkSkillScriptPaths = lib.mkOption {
+        type = lib.types.anything;
+        internal = true;
+        readOnly = true;
+      };
+
+      projectedRules = lib.mkOption {
+        type = lib.types.nullOr lib.types.package;
+        internal = true;
+        readOnly = true;
+      };
+
+      projectedSkillSources = lib.mkOption {
+        type = lib.types.listOf lib.types.str;
+        internal = true;
+        readOnly = true;
+      };
     };
   };
 
@@ -128,19 +183,25 @@ in
         };
 
         resolved = {
-          inherit mkSkillScriptPaths;
+          inherit mkSkillScriptPaths projectedRules projectedSkillSources;
         };
       };
     }
 
     (lib.mkIf (config.agents.claude-code.enable or false) {
-      home.file = mkSkillFiles {
-        directory = "${resolved.configDirs.claude}/skills";
-        recursive = true;
-      };
+      home.file =
+        mkSkillFiles {
+          directory = "${resolved.configDirs.claude}/skills";
+          recursive = true;
+        }
+        // mkRuleFiles {
+          directory = resolved.configDirs.claude;
+          harness = "claude";
+        };
     })
 
     (lib.mkIf (config.agents.codex.enable or false) {
+      # Codex's rules/ directory holds Starlark execpolicy, so skill rules are not projected here.
       home.file = mkSkillFiles {
         directory = "${resolved.configDirs.codex}/skills";
         recursive = false;
@@ -148,17 +209,27 @@ in
     })
 
     (lib.mkIf (config.agents.omp.enable or false) {
-      home.file = mkSkillFiles {
-        directory = "${resolved.configDirs.omp}/skills";
-        recursive = true;
-      };
+      home.file =
+        mkSkillFiles {
+          directory = "${resolved.configDirs.omp}/skills";
+          recursive = true;
+        }
+        // mkRuleFiles {
+          directory = resolved.configDirs.omp;
+          harness = "omp";
+        };
     })
 
     (lib.mkIf (config.agents.agy.enable or false) {
-      home.file = mkSkillFiles {
-        directory = "${resolved.configDirs.agy}/skills";
-        recursive = false;
-      };
+      home.file =
+        mkSkillFiles {
+          directory = "${resolved.configDirs.agy}/skills";
+          recursive = false;
+        }
+        // mkRuleFiles {
+          directory = resolved.configDirs.agy;
+          harness = "agy";
+        };
     })
 
     (lib.mkIf (config.agents.oxide-code.enable or false) {
