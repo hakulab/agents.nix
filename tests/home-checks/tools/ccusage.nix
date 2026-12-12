@@ -70,10 +70,12 @@ check "home-ccusage" [
     name = "ccusage emits active channel pricing with overrides and omits empty config";
     ok =
       let
+        routed = derivedCfg.agents.resolved.modelCatalog.models.routed;
         ccusageJson = derivedCfg.xdg.configFile."claude/ccusage.json".source.value;
         overrides = ccusageJson.claude.defaults.pricingOverrides;
       in
-      ccusageJson.antigravity.defaults.pricingOverrides == overrides
+      routed.channelCost.gateway == rates
+      && ccusageJson.antigravity.defaults.pricingOverrides == overrides
       &&
         builtins.attrNames overrides == [
           "alias"
