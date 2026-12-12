@@ -26,8 +26,8 @@ def "test completeness core forwards modelCall request, parses verdicts, and rep
 
   let payload = (
     {
-      lastUserInput: "Update the module and run tests."
-      finalModelOutput: "I updated the module and can run tests if you want."
+      request: "Update the module and run tests."
+      reply: "I updated the module and can run tests if you want."
     }
     | to json
   )

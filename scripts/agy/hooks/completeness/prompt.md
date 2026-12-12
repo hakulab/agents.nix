@@ -1,3 +1,3 @@
-Decide whether Antigravity CLI may stop. Judge the assistant's visible reply in `finalModelOutput` against the user's request in `lastUserInput`. Use only these two fields.
+Decide whether Antigravity CLI may stop by comparing the assistant's visible `reply` with the user's `request`.
 
 @completeness@

@@ -8,26 +8,13 @@ def allow []: nothing -> string {
   {decision: "stop"} | to json --raw
 }
 
-def should-skip [input: record]: nothing -> bool {
-  let execution = ($input | get -o executionNum)
-  if (
-    ($input | get -o continuationActive) == true or
-    (($execution | describe) == "int" and $execution > 0)
-  ) {
-    return true
-  }
-
-  let err = ($input | get -o error)
-  if ($err | describe) == "string" and ($err | str trim | is-not-empty) {
-    return true
-  }
-
-  let reason = ($input | get -o terminationReason | default "")
-  if ($reason | is-not-empty) and $reason != "NO_TOOL_CALL" {
-    return true
-  }
-
-  ($input | get -o fullyIdle) == false
+def eligible [input: record]: nothing -> bool {
+  (
+    $input.fullyIdle? == true and
+    $input.terminationReason? == "NO_TOOL_CALL" and
+    $input.continuationActive? == false and
+    ($input.error? | default "") == ""
+  )
 }
 
 def nonblank-string [value: any]: nothing -> string {
@@ -38,29 +25,20 @@ def nonblank-string [value: any]: nothing -> string {
   }
 }
 
-def final-output [input: record]: nothing -> string {
-  let output = (nonblank-string ($input | get -o finalModelOutput))
-  if ($output | is-not-empty) { return $output }
-
-  let transcript = (nonblank-string ($input | get -o transcriptPath))
-  if ($transcript | is-empty) { return "" }
-
+def final-reply [transcript: string]: nothing -> string {
   # Earlier transcript entries can belong to a previous turn.
   let line = (^tail -n 1 -- ($transcript | path expand) | complete)
   if $line.exit_code != 0 { return "" }
 
   let entry = (try { $line.stdout | from json } catch { null })
-  if not ($entry | describe | str starts-with "record") { return "" }
-
-  if (
-    ($entry | get -o type) == "PLANNER_RESPONSE" and
-    ($entry | get -o source) == "MODEL" and
-    ($entry | get -o status) == "DONE" and
-    ($entry | get -o tool_calls | is-empty)
-  ) {
-    nonblank-string ($entry | get -o content)
-  } else {
-    ""
+  match $entry {
+    {
+      type: "PLANNER_RESPONSE"
+      source: "MODEL"
+      status: "DONE"
+      content: $content
+    } if ($entry.tool_calls? | is-empty) => (nonblank-string $content)
+    _ => ""
   }
 }
 
@@ -70,19 +48,18 @@ def gate [config: record]: nothing -> string {
     print --stderr "completeness: hook input is not a JSON object"
     return (allow)
   }
-  if (should-skip $input) { return (allow) }
+  if not (eligible $input) { return (allow) }
 
-  let request = (nonblank-string ($input | get -o lastUserInput))
-  if ($request | is-empty) { return (allow) }
-  let output = (final-output $input)
-  if ($output | is-empty) { return (allow) }
+  let request = (nonblank-string $input.lastUserInput?)
+  let transcript = (nonblank-string $input.transcriptPath?)
+  if ($request | is-empty) or ($transcript | is-empty) { return (allow) }
+
+  let reply = (final-reply $transcript)
+  if ($reply | is-empty) { return (allow) }
 
   let checker = $config.completenessCheck
   let run = (
-    {
-      lastUserInput: $request
-      finalModelOutput: $output
-    }
+    {request: $request, reply: $reply}
     | to json
     | ^$checker
     | complete
