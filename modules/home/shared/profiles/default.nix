@@ -5,7 +5,6 @@
 {
   agentsLib,
   devkitLib,
-  nuModules,
   scriptsDir,
 }:
 
@@ -189,7 +188,6 @@ let
       lib
       dk
       scriptsDir
-      nuModules
       ;
   };
 in

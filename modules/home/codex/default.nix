@@ -6,7 +6,6 @@
   devkit,
   llm-agents,
   agentsLib,
-  nuModules,
   repoRoot,
   sharedModule,
 }:
@@ -168,7 +167,7 @@ in
         name = "activate-codex-config";
         text = builtins.readFile (scriptsDir + "/codex/activate-config.nu");
         runtimeInputs = [ pkgs.coreutils ];
-        libDirs = [ nuModules ];
+        libDirs = [ dk.nuLib ];
         flags.config = json.generate "activate-codex-config.json" {
           inherit configDir;
           activeProfile = "${profiles.stateDir}/active-profile";

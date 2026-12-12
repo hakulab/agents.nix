@@ -7,7 +7,6 @@
   llm-agents,
   statusline,
   agentsLib,
-  nuModules,
   repoRoot,
   sharedModule,
 }:
@@ -51,7 +50,6 @@ in
     (import ./desktop.nix {
       inherit
         devkit
-        nuModules
         scriptsDir
         ;
     })

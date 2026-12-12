@@ -6,9 +6,9 @@
   description = "Nix packages, Home Manager, and nix-darwin modules for coding agents";
 
   nixConfig = {
-    extra-substituters = [ "https://hakula.cachix.org" ];
+    extra-substituters = [ "https://cache.hakula.xyz" ];
     extra-trusted-public-keys = [
-      "hakula.cachix.org-1:7zwB3fhMfReHdOjh6DmnaLXgqbPDBcojvN9F+osZw0k="
+      "cache.hakula.xyz-1:QIKkBVb7KTMrX5owSjNM4cPF5qn7BmOqopdKbSfMHe0="
     ];
   };
 
@@ -34,7 +34,7 @@
     # Development tools
     # ----------------------------------------------------------------------------------------------
     devkit = {
-      url = "github:hakulab/devkit/v6";
+      url = "github:hakulab/devkit/v7";
       inputs = {
         nixpkgs.follows = "nixpkgs";
         nixpkgs-unstable.follows = "nixpkgs-unstable";
@@ -77,18 +77,6 @@
       # requires current stable Chrome, while stable nixpkgs freezes Chromium.
       playwrightDriverFor = system: nixpkgs-unstable.legacyPackages.${system}.playwright-driver;
 
-      nuModules = nixpkgs.lib.fileset.toSource {
-        root = ./scripts/lib;
-        fileset = nixpkgs.lib.fileset.fileFilter (
-          file:
-          !(
-            nixpkgs.lib.hasSuffix ".test.nu" file.name
-            || nixpkgs.lib.hasSuffix ".stub.nu" file.name
-            || nixpkgs.lib.hasSuffix ".testlib.nu" file.name
-          )
-        ) ./scripts/lib;
-      };
-
       darwinModules = import ./modules/darwin {
         inherit self;
       };
@@ -104,7 +92,6 @@
           oxide-code
           statusline
           agentsLib
-          nuModules
           ;
         repoRoot = ./.;
       };
@@ -126,12 +113,6 @@
       let
         pkgs = nixpkgs.legacyPackages.${system};
         dk = devkit.lib.mkLib pkgs;
-        devkitNuLib = "${devkit}/lib";
-        nuLibDirs = [
-          ./scripts/lib
-          ./tests/lib
-          devkitNuLib
-        ];
 
         preCommit = dk.preCommit {
           src = ./.;
@@ -144,7 +125,7 @@
             markdownlint-cli2.settings.configPath = "";
             nu-check = {
               enable = true;
-              settings.libDirs = nuLibDirs;
+              settings.libDirs = [ dk.nuLib ];
             };
             prettier.enable = true;
             shellcheck.enable = true;
@@ -172,10 +153,7 @@
           inputsFrom = [
             preCommit
           ];
-          shellHook = ''
-            repo_root="$(git rev-parse --show-toplevel)"
-            export NU_LIB_DIRS="$repo_root/scripts/lib:$repo_root/tests/lib:${devkitNuLib}"
-          '';
+          NU_LIB_DIRS = "${dk.nuLib}";
         };
 
         # ------------------------------------------------------------------------------------------
@@ -197,7 +175,6 @@
               agentsLib
               darwinModules
               homeManagerModules
-              nuLibDirs
               ;
             darwinPkgs = nixpkgs.legacyPackages.aarch64-darwin;
             repoRoot = ./.;

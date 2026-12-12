@@ -10,7 +10,6 @@
   agentsLib,
   darwinModules,
   homeManagerModules,
-  nuLibDirs,
   darwinPkgs,
   repoRoot,
 }:
@@ -38,7 +37,6 @@ let
       pkgs.nixfmt
       pkgs.prek
     ];
-    libDirs = nuLibDirs;
   };
 
   tsTests =

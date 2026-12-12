@@ -6,7 +6,6 @@
   nixpkgs-unstable,
   devkit,
   agentsLib,
-  nuModules,
   repoRoot,
   sharedModule,
 }:
@@ -162,7 +161,7 @@ let
     name = "activate-t3code-config";
     text = builtins.readFile (repoRoot + "/scripts/t3code/activate-config.nu");
     runtimeInputs = [ pkgs.coreutils ];
-    libDirs = [ nuModules ];
+    libDirs = [ dk.nuLib ];
     flags.config = json.generate "activate-t3code-config.json" {
       inherit baseDir;
       providerInstances = defaultProviderInstances;

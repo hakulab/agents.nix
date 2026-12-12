@@ -7,7 +7,6 @@
   lib,
   dk,
   scriptsDir,
-  nuModules,
 }:
 
 {
@@ -43,7 +42,7 @@ in
     inherit name;
     text = builtins.readFile (scriptsDir + "/shared/profile-switch/profile-switch.nu");
     runtimeInputs = [ pkgs.coreutils ];
-    libDirs = [ nuModules ];
+    libDirs = [ dk.nuLib ];
     flags.config = switchConfig;
   };
 

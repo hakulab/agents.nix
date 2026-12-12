@@ -1,7 +1,6 @@
 acpx
 anthropics
 automounts
-cachix
 catppuccin
 claudeai
 colmena

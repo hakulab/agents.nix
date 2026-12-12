@@ -6,7 +6,6 @@
   self,
   devkitLib,
   agentsLib,
-  nuModules,
   promptFragments,
   scriptsDir,
 }:
@@ -87,7 +86,6 @@ let
             inherit name;
             text = builtins.readFile script;
             runtimeInputs = [ pkgs.coreutils ] ++ runtimeInputs;
-            libDirs = [ nuModules ];
             flags = lib.optionalAttrs (config != null) {
               config = json.generate "${name}.json" config;
             };
