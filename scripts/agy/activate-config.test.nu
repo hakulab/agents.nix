@@ -153,9 +153,9 @@ def "test activation creates and merges app storage while preserving unmanaged k
   let first = run-script $SCRIPT --config $config_file
   assert equal $first.exit_code 0 $first.stderr
   assert equal (open ($config_dir | path join "config.json")) $managed_config
-  assert equal (open ($app_storage_dir | path join "app_storage.json")) $managed_app_storage
-
   let app_storage_target = ($app_storage_dir | path join "app_storage.json")
+  assert equal (open $app_storage_target) $managed_app_storage
+
   {
     projectsGroupBy: "recency"
     projectsOrder: '["a","b"]'
@@ -174,4 +174,30 @@ def "test activation creates and merges app storage while preserving unmanaged k
     sidebar_auto_pin: "true"
     sendMessageShortcut: "modEnter"
   }
+}
+
+def "test activation skips app storage when payload is empty" [] {
+  let dir = (mktemp --directory | path expand --strict)
+  let config_dir = ($dir | path join "config")
+  let app_storage_dir = ($dir | path join "app-storage")
+  let config_file = ($dir | path join "activation.json")
+  let managed_config = {
+    userSettings: {
+      themeMode: "THEME_MODE_INHERIT"
+    }
+  }
+
+  {
+    configDir: $config_dir
+    appStorageDir: $app_storage_dir
+    appStorage: {}
+    config: $managed_config
+  }
+  | to json
+  | save $config_file
+
+  let run = run-script $SCRIPT --config $config_file
+  assert equal $run.exit_code 0 $run.stderr
+  assert equal (open ($config_dir | path join "config.json")) $managed_config
+  assert (not (($app_storage_dir | path join "app_storage.json") | path exists))
 }
