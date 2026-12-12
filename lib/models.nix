@@ -156,7 +156,6 @@ let
 
       "gpt-6.1-terra" = gptCommon // {
         name = "GPT-6.1 Terra";
-        contextWindow = 922000;
       };
 
       "gpt-6-luna" = gptCommon // {
