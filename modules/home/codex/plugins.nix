@@ -14,6 +14,7 @@ lib.optionalAttrs pkgs.stdenv.hostPlatform.isDarwin {
   "codex-app-tools@openai-bundled".enabled = true;
   "computer-history@openai-bundled".enabled = true;
   "computer-use@openai-bundled".enabled = true;
+  "unified-computer-use@openai-bundled".enabled = true;
   "visualize@openai-bundled".enabled = true;
 
   "documents@openai-primary-runtime".enabled = true;
