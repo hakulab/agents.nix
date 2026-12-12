@@ -82,8 +82,8 @@ in
 
         sendMessageShortcut = "modEnter";
         revertModalConversationOnly = "true";
-        keepComputerAwake = "true";
-        fileViewerWordWrap = "true";
+        keepComputerAwake = "false";
+        fileViewerWordWrap = "false";
         reviewChangesIgnoreWhitespace = "true";
       };
 
