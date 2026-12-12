@@ -146,24 +146,8 @@ let
         name = "GPT-6.3 Astra";
       };
 
-      "gpt-6.2-astra" = gptCommon // {
-        name = "GPT-6.2 Astra";
-      };
-
-      "gpt-6.2-sol" = gptCommon // {
-        name = "GPT-6.2 Sol";
-      };
-
       "gpt-6.1-terra" = gptCommon // {
         name = "GPT-6.1 Terra";
-      };
-
-      "gpt-6-luna" = gptCommon // {
-        name = "GPT-6 Luna";
-
-        thinking = gptCommon.thinking // {
-          defaultLevel = "low";
-        };
       };
 
       # --------------------------------------------------------------------------------------------
