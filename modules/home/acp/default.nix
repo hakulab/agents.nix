@@ -5,6 +5,7 @@
 {
   self,
   llm-agents,
+  oxide-code,
   agentsLib,
   sharedModule,
 }:
@@ -21,6 +22,7 @@ let
   system = pkgs.stdenv.hostPlatform.system;
   selfPackages = self.packages.${system};
   llmAgentsPackages = llm-agents.packages.${system};
+  oxideCodePackages = oxide-code.packages.${system};
   json = pkgs.formats.json { };
 
   # ------------------------------------------------------------------------------------------------
@@ -101,10 +103,20 @@ let
       ;
   };
 
+  oxideCode = import ./oxide-code.nix {
+    inherit
+      config
+      lib
+      oxideCodePackages
+      profileBin
+      ;
+  };
+
   adapters = [
     claude
     codex
     agy
+    oxideCode
   ];
 
   # ------------------------------------------------------------------------------------------------
@@ -138,6 +150,8 @@ in
     codexAdapter = codex.options;
 
     agyAdapter = agy.options;
+
+    oxideCodeAdapter = oxideCode.options;
 
     defaultAgent = lib.mkOption {
       type = lib.types.str;

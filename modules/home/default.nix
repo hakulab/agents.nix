@@ -9,6 +9,7 @@
   llm-agents,
   activity-report,
   agent-project-move,
+  oxide-code,
   statusline,
   agentsLib,
   nuModules,
@@ -88,11 +89,22 @@ let
       }
     );
 
+    oxide-code = mkHomeModule "oxide-code" (
+      import ./oxide-code {
+        inherit
+          oxide-code
+          agentsLib
+          sharedModule
+          ;
+      }
+    );
+
     acp = mkHomeModule "acp" (
       import ./acp {
         inherit
           self
           llm-agents
+          oxide-code
           agentsLib
           sharedModule
           ;

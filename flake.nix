@@ -47,6 +47,7 @@
     llm-agents.url = "github:numtide/llm-agents.nix";
     activity-report.url = "github:hakulab/activity-report";
     agent-project-move.url = "github:hakulab/agent-project-move";
+    oxide-code.url = "github:hakulab/oxide-code";
     statusline.url = "github:hakulab/statusline";
   };
 
@@ -63,6 +64,7 @@
       llm-agents,
       activity-report,
       agent-project-move,
+      oxide-code,
       statusline,
     }:
     let
@@ -99,6 +101,7 @@
           llm-agents
           activity-report
           agent-project-move
+          oxide-code
           statusline
           agentsLib
           nuModules

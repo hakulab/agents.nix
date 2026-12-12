@@ -57,6 +57,8 @@ let
     omp = "${config.home.homeDirectory}/.omp/agent";
 
     agy = "${config.home.homeDirectory}/.gemini/config";
+
+    ox = "${config.xdg.configHome}/ox";
   };
 in
 {

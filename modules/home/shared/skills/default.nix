@@ -160,5 +160,12 @@ in
         recursive = false;
       };
     })
+
+    (lib.mkIf (config.agents.oxide-code.enable or false) {
+      xdg.configFile = mkSkillFiles {
+        directory = "ox/skills";
+        recursive = false;
+      };
+    })
   ];
 }
