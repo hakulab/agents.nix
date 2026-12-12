@@ -41,9 +41,8 @@ let
     agents = {
       models = {
         catalog = {
-          "gpt-6.2-astra".channelId.openai = "openai/gpt-6.2-astra";
-          "gpt-6.2-sol".channelId.openai = "openai/gpt-6.2-sol";
-          "gpt-6-luna".channelId.openai = "openai/gpt-6-luna";
+          "gpt-6.3-astra".channelId.openai = "openai/gpt-6.3-astra";
+          "gpt-6.1-terra".channelId.openai = "openai/gpt-6.1-terra";
 
           "local-coder" = {
             name = "Local Coder";
@@ -151,7 +150,7 @@ let
 
   renamedGptCfg = evalCodex {
     agents = {
-      models.catalog."gpt-6.2-sol".channelId.renamed = "custom/renamed-gpt";
+      models.catalog."gpt-6.3-astra".channelId.renamed = "custom/renamed-gpt";
       providers.renamed-gw = {
         baseUrl = "https://renamed.example.test";
         channels.renamed = {

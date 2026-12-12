@@ -104,10 +104,10 @@ let
     };
 
     gpt = {
-      default = "gpt-6.2-sol";
-      flagship = "gpt-6.2-astra";
-      standard = "gpt-6.2-sol";
-      mini = "gpt-6-luna";
+      default = "gpt-6.3-astra";
+      flagship = "gpt-6.3-astra";
+      standard = "gpt-6.3-astra";
+      mini = "gpt-6.1-terra";
     };
 
     gemini = {
@@ -142,6 +142,10 @@ let
       # --------------------------------------------------------------------------------------------
       # GPT
       # --------------------------------------------------------------------------------------------
+      "gpt-6.3-astra" = gptCommon // {
+        name = "GPT-6.3 Astra";
+      };
+
       "gpt-6.2-astra" = gptCommon // {
         name = "GPT-6.2 Astra";
       };
