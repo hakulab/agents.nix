@@ -57,12 +57,12 @@ in
           globalPermissionGrants = permissionSettings.permissions;
 
           themeMode = "THEME_MODE_INHERIT";
-          conversationWidth = "CONVERSATION_WIDTH_WIDE";
-          artifactWidth = "ARTIFACT_WIDTH_WIDE";
+          conversationWidth = "CONVERSATION_WIDTH_DEFAULT";
+          artifactWidth = "ARTIFACT_WIDTH_DEFAULT";
           contextUsageIndicatorEnabled = true;
           enableNotificationsForSpecialEvents = true;
           enableSoundsForSpecialEvents = true;
-          nativeMemoryEnabled = true;
+          nativeMemoryEnabled = false;
           queuedMessageDeliveryStrategy = "MESSAGE_DELIVERY_STRATEGY_NEXT_INVOCATION";
           remoteControlEnabled = true;
           useAiCredits = false;
@@ -78,13 +78,13 @@ in
         projectsFolderSortBy = "custom";
         projectsSubtitleOptionV3 = "on";
         conversationDecorationPullRequests = "on";
-        sidebar_auto_pin = "true";
+        sidebar_auto_pin = "false";
 
         sendMessageShortcut = "modEnter";
         revertModalConversationOnly = "true";
         keepComputerAwake = "false";
         fileViewerWordWrap = "false";
-        reviewChangesIgnoreWhitespace = "true";
+        reviewChangesIgnoreWhitespace = "false";
       };
 
       activateConfig = dk.writeNuApplication {

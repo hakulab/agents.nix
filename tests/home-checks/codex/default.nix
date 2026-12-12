@@ -233,14 +233,14 @@ in
           && !(desktop ? hotkey-window-projectless-default-enabled)
           && desktop.external-agent-import-sync-item-types == expectedSyncItems
           && !desktop.show-educational-tips
-          && desktop.git-create-pull-request-as-draft
+          && !desktop.git-create-pull-request-as-draft
           && desktop.git-show-sidebar-pr-icons
           && desktop.notifications-turn-mode == "unfocused"
           && desktop.open-local-url-in-target-preference == "in-app-browser"
           && desktop.worktree-auto-cleanup-enabled
           && desktop.worktree-keep-count == 15
           && !desktop.autoInstallUpdatesWhenIdle
-          && desktop.pagesFullWidth
+          && !desktop.pagesFullWidth
           && (
             !pkgs.stdenv.hostPlatform.isDarwin
             || fullSettings.plugins."unified-computer-use@openai-bundled".enabled

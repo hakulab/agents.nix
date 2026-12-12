@@ -38,7 +38,7 @@ let
     selected-avatar-id = "codex";
     avatar-overlay-pet-visible = false;
     usePointerCursors = true;
-    pagesFullWidth = true;
+    pagesFullWidth = false;
 
     composerEnterBehavior = "cmdAlways";
     followUpQueueMode = "steer";
@@ -64,7 +64,7 @@ let
     open-local-url-in-target-preference = "in-app-browser";
     browser-show-full-url = true;
     git-pull-request-merge-method = "squash";
-    git-create-pull-request-as-draft = true;
+    git-create-pull-request-as-draft = false;
     git-show-sidebar-pr-icons = true;
     worktree-upstream-refresh-mode = "best-effort";
     worktree-auto-cleanup-enabled = true;
