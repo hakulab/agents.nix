@@ -18,7 +18,12 @@ let
     mkEval
     throws
     ;
-  inherit (harness.fixtures) conflictingCaAgents mkHttpMcp;
+  inherit (harness.fixtures)
+    conflictingCaAgents
+    gatewayAgents
+    missingBaseUrlAgents
+    mkHttpMcp
+    ;
 
   # ------------------------------------------------------------------------------------------------
   # Helpers
@@ -52,47 +57,14 @@ let
   # Core fixtures
   # ------------------------------------------------------------------------------------------------
   combinedCfg = evalOmp {
-    agents = {
-      models.catalog = {
-        claude-opus-5-5.channelId.anthropic = "gw/claude-opus-5-5";
-        claude-sonnet-5-5.channelId.anthropic = "gw/claude-sonnet-5-5";
-        claude-haiku-5-5.channelId.anthropic = "gw/claude-haiku-5-5";
-        gemini-4-neon.channelId.google = "google/gemini-4-neon";
-      };
-
-      providers.my-gateway = {
-        baseUrl = "https://gw.example.test";
-        apiUrls = {
-          anthropic-messages = "https://gw.example.test/anthropic";
-          openai-responses = "https://gw.example.test/openai";
-        };
-        apiKeyFile = "/run/secrets/gw-default";
-        clientApiKeyFiles.omp = "/run/secrets/gw-omp";
-        channels = {
-          anthropic = {
-            family = "claude";
-            nativeWebSearch = false;
-          };
-          google = {
-            family = "gemini";
-            nativeWebSearch = false;
-          };
-        };
-      };
-
-      profiles.work-claude = {
-        provider = "my-gateway";
-        family = "claude";
-        channel = "anthropic";
-        clients = [ "omp" ];
-      };
-
+    agents = lib.recursiveUpdate gatewayAgents {
+      providers.my-gateway.clientApiKeyFiles.omp = "/run/secrets/gw-omp";
       omp.auth.defaultProfile = "work-claude";
     };
   };
 
   # ------------------------------------------------------------------------------------------------
-  # Negative fixtures
+  # Additional fixtures
   # ------------------------------------------------------------------------------------------------
   namespaceCfg =
     primaryName: secondaryName: disabledServers:
@@ -106,17 +78,8 @@ let
       };
     };
 
-  missingBaseUrlCfg = evalOmp {
-    agents = {
-      providers.no-url = { };
-      profiles.gw-gpt = {
-        provider = "no-url";
-        family = "gpt";
-      };
-    };
-  };
-
   mcpConfig = cfg: cfg.home.file.".omp/agent/mcp.json".source.value;
+  missingBaseUrlCfg = evalOmp { agents = missingBaseUrlAgents; };
   stateDir = "${combinedCfg.xdg.stateHome}/omp";
 in
 {
@@ -125,13 +88,6 @@ in
       # --------------------------------------------------------------------------------------------
       # MCP
       # --------------------------------------------------------------------------------------------
-      {
-        name = "OMP rejects selected servers that normalize to the same namespace";
-        ok =
-          throws (mcpConfig (namespaceCfg "Team-API" "team_api" [ ]))
-          && throws (mcpConfig (namespaceCfg "---" "Server" [ ]))
-          && throws (mcpConfig (namespaceCfg "Key" "Key" [ ]));
-      }
       {
         name = "disabling an OMP alias leaves the selected server in the generated MCP config";
         ok =
@@ -142,6 +98,13 @@ in
               url = "https://primary.example.test/mcp";
             };
           };
+      }
+      {
+        name = "OMP rejects selected servers that normalize to the same namespace";
+        ok =
+          throws (mcpConfig (namespaceCfg "Team-API" "team_api" [ ]))
+          && throws (mcpConfig (namespaceCfg "---" "Server" [ ]))
+          && throws (mcpConfig (namespaceCfg "Key" "Key" [ ]));
       }
 
       # --------------------------------------------------------------------------------------------

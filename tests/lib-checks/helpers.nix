@@ -66,30 +66,28 @@ check "lib-helpers" [
   {
     name = "channelIds strips route prefix";
     ok =
-      agentsLib.models.channelIds "route/claude-opus-5-5" == [
-        "route/claude-opus-5-5"
-        "claude-opus-5-5"
+      agentsLib.models.channelIds "route/primary" == [
+        "route/primary"
+        "primary"
       ]
-      && agentsLib.models.channelIds "claude-opus-5-5" == [ "claude-opus-5-5" ];
+      && agentsLib.models.channelIds "primary" == [ "primary" ];
   }
   {
-    name = "modelIdFor prefers configured channels and falls back to catalog key";
+    name = "modelIdFor prefers the first requested channel and falls back when no alias matches";
     ok =
       let
-        catalog = agentsLib.models.extendCatalog {
-          models = {
-            gemini-4-hydrogen.channelId = {
-              alpha = "alpha/gemini-4-hydrogen";
-              beta = "beta/gemini-4-hydrogen";
-            };
-            gemini-4-neon.channelId.inactive = "inactive/gemini-4-neon";
+        catalog.models = {
+          routed.channelId = {
+            alpha = "alpha/routed";
+            beta = "beta/routed";
           };
+          bare = { };
         };
       in
-      agentsLib.models.modelIdFor [ "beta" ] catalog "gemini-4-hydrogen" == "beta/gemini-4-hydrogen"
-      && agentsLib.models.modelIdFor [ ] catalog "gemini-4-hydrogen" == "alpha/gemini-4-hydrogen"
-      && agentsLib.models.modelIdFor [ "active" ] catalog "gemini-4-neon" == "gemini-4-neon"
-      && agentsLib.models.modelIdFor [ "beta" ] catalog "claude-opus-5-5" == "claude-opus-5-5";
+      agentsLib.models.modelIdFor [ "missing" "beta" "alpha" ] catalog "routed" == "beta/routed"
+      && agentsLib.models.modelIdFor [ ] catalog "routed" == "alpha/routed"
+      && agentsLib.models.modelIdFor [ "missing" ] catalog "routed" == "routed"
+      && agentsLib.models.modelIdFor [ "beta" ] catalog "bare" == "bare";
   }
   {
     name = "prompts renderText, renderFile, mkPromptRenderer, and joinSections";

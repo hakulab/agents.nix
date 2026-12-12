@@ -139,17 +139,10 @@ let
     };
   };
 
-  fixtures = {
+  fixtures = baseHarness.fixtures // {
     mkHttpMcp = displayName: url: {
       type = "http";
       inherit displayName url;
-    };
-
-    uniformDefaults = model: {
-      default = model;
-      flagship = model;
-      standard = model;
-      mini = model;
     };
 
     inherit conflictingCaProviders;
@@ -165,6 +158,40 @@ let
           provider = "gw-b";
           inherit family;
         };
+      };
+    };
+
+    gatewayAgents = {
+      models.catalog = {
+        claude-opus-5-5.channelId.anthropic = "gw/primary";
+        gemini-4-neon.channelId.google = "alt/writer";
+      };
+
+      providers.my-gateway = {
+        baseUrl = "https://gw.example.test";
+        apiUrls = {
+          anthropic-messages = "https://gw.example.test/anthropic";
+          openai-responses = "https://gw.example.test/openai";
+        };
+        apiKeyFile = "/run/secrets/gw-default";
+        channels = {
+          anthropic.family = "claude";
+          google.family = "gemini";
+        };
+      };
+
+      profiles.work-claude = {
+        provider = "my-gateway";
+        family = "claude";
+        channel = "anthropic";
+      };
+    };
+
+    missingBaseUrlAgents = {
+      providers.no-url = { };
+      profiles.gw-gpt = {
+        provider = "no-url";
+        family = "gpt";
       };
     };
   };

@@ -24,4 +24,11 @@
       '';
 
   throws = expr: !(builtins.tryEval (builtins.deepSeq expr true)).success;
+
+  fixtures.uniformDefaults = model: {
+    default = model;
+    flagship = model;
+    standard = model;
+    mini = model;
+  };
 }

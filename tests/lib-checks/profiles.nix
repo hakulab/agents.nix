@@ -9,46 +9,65 @@
 
 let
   inherit (harness) check throws;
+  inherit (harness.fixtures) uniformDefaults;
 
   # ------------------------------------------------------------------------------------------------
   # Catalog and provider fixtures
   # ------------------------------------------------------------------------------------------------
-  extendedCatalog = agentsLib.models.extendCatalog {
+  claudeModel = {
+    family = "claude";
+    apis = [ "anthropic-messages" ];
+  };
+
+  geminiModel = {
+    family = "gemini";
+    apis = [
+      "openai-chat-completions"
+      "openai-responses"
+    ];
+  };
+
+  catalog = {
     models = {
-      claude-opus-5-5.channelId.anthropic = "route/claude-opus-5-5";
-      claude-haiku-5-5.channelId.anthropic = "route/claude-haiku-5-5";
-      gemini-4-neon.channelId = {
-        a-unused = "unused/gemini-4-neon";
-        google = "google/gemini-4-neon";
+      primary = claudeModel // {
+        channelId.anthropic = "route/primary";
       };
-      gemini-4-hydrogen.channelId.google = "google/gemini-4-hydrogen";
-      local-claude = agentsLib.models.defaultCatalog.models.claude-haiku-5-5 // {
-        channelId.local = "local/claude-haiku-5-5";
+      standard = claudeModel;
+      small = claudeModel // {
+        channelId.anthropic = "route/small";
+      };
+      writer = geminiModel // {
+        channelId = {
+          a-unused = "unused/writer";
+          google = "google/writer";
+        };
+      };
+      alternate-writer = geminiModel // {
+        channelId.google = "google/alternate-writer";
+      };
+      bare-writer = geminiModel;
+      local-claude = claudeModel // {
+        channelId.local = "local/small";
       };
       untyped-custom = {
-        name = "Untyped Custom";
         apis = [ "openai-chat-completions" ];
       };
     };
+
     defaults = {
-      hybrid = {
-        default = "gemini-4-neon";
-        flagship = "gemini-4-neon";
-        standard = "gemini-4-neon";
-        mini = "claude-haiku-5-5";
+      prose = "writer";
+      claude = uniformDefaults "primary" // {
+        standard = "standard";
+        mini = "small";
       };
-      bare-hybrid = {
-        default = "gemini-4-carbon";
-        flagship = "gemini-4-carbon";
-        standard = "claude-sonnet-5-5";
+      hybrid = uniformDefaults "writer" // {
+        mini = "small";
+      };
+      bare-hybrid = uniformDefaults "bare-writer" // {
+        standard = "standard";
         mini = "local-claude";
       };
-      bare-untyped = {
-        default = "untyped-custom";
-        flagship = "untyped-custom";
-        standard = "untyped-custom";
-        mini = "untyped-custom";
-      };
+      bare-untyped = uniformDefaults "untyped-custom";
     };
   };
 
@@ -70,7 +89,7 @@ let
   };
 
   resolver = agentsLib.profiles.mkResolver {
-    modelCatalog = extendedCatalog;
+    modelCatalog = catalog;
     providers = {
       gateway = gatewayProvider;
       direct = {
@@ -83,55 +102,48 @@ let
   # ------------------------------------------------------------------------------------------------
   # Profile fixtures
   # ------------------------------------------------------------------------------------------------
+  directProfile = {
+    provider = "direct";
+    channel = null;
+    family = "claude";
+    defaultsKey = null;
+    proseModel = null;
+  };
+
+  gatewayProfile = {
+    provider = "gateway";
+    channel = "anthropic";
+    family = "claude";
+  };
+
   testProfiles = {
-    direct-claude = {
-      provider = "direct";
-      channel = null;
-      family = "claude";
-      defaultsKey = null;
-      proseModel = null;
+    direct-claude = directProfile // {
       nativeWebSearch = false;
       clients = [ "claude-code" ];
     };
 
-    direct-prose = {
-      provider = "direct";
-      channel = null;
-      family = "claude";
-      defaultsKey = null;
-      proseModel = "gemini-4-neon";
+    direct-prose = directProfile // {
+      proseModel = "writer";
       nativeWebSearch = null;
       clients = null;
     };
 
-    gateway-anthropic = {
-      provider = "gateway";
-      channel = "anthropic";
-      family = "claude";
+    gateway-anthropic = gatewayProfile // {
       defaultsKey = null;
       proseModel = null;
       nativeWebSearch = null;
     };
 
-    gateway-custom-prose = {
-      provider = "gateway";
-      channel = "anthropic";
-      family = "claude";
-      proseModel = "gemini-4-hydrogen";
+    gateway-custom-prose = gatewayProfile // {
+      proseModel = "alternate-writer";
     };
 
-    gateway-bare-prose = {
-      provider = "gateway";
-      channel = "anthropic";
-      family = "claude";
-      proseModel = "gemini-4-carbon";
-    };
-
-    gateway-unknown-prose = {
-      provider = "gateway";
-      channel = "anthropic";
-      family = "claude";
+    gateway-unknown-prose = gatewayProfile // {
       proseModel = "nonexistent-model";
+    };
+
+    gateway-bare-prose = gatewayProfile // {
+      proseModel = "bare-writer";
     };
 
     gateway-hybrid = {
@@ -177,123 +189,112 @@ let
 in
 check "lib-profiles" [
   {
+    name = "apiKeyFileFor prefers client override";
+    ok =
+      agentsLib.profiles.apiKeyFileFor gatewayProvider "claude-code" == "/run/secrets/claude-key"
+      && agentsLib.profiles.apiKeyFileFor gatewayProvider "codex" == "/run/secrets/default-key"
+      && agentsLib.profiles.apiKeyFileFor null "claude-code" == null;
+  }
+  {
     name = "injects official profile for nativeFamily";
     ok =
-      resolvedClaude ? official
-      && resolvedClaude.official.provider == null
+      resolvedClaude.official.provider == null
       && resolvedClaude.official.nativeWebSearch
-      && resolvedClaude.official.roles.default.modelId == "claude-opus-5-5"
+      && resolvedClaude.official.roles.default.modelId == "primary"
       && resolvedClaude.official.roles.plan.effort == "high"
-      && resolvedClaude.official.roles.small.modelId == "claude-haiku-5-5"
-      && resolvedClaude.official.workloads.prose.modelId == "claude-opus-5-5";
+      && resolvedClaude.official.roles.small.modelId == "small"
+      && resolvedClaude.official.workloads.prose.modelId == "primary";
   }
   {
     name = "resolves direct provider without channel rewriting";
     ok =
-      resolvedClaude ? direct-claude
-      && resolvedClaude.direct-claude.roles.default.modelId == "claude-opus-5-5"
+      resolvedClaude.direct-claude.roles.default.modelId == "primary"
       && resolvedClaude.direct-claude.roles.default.source == "direct-claude"
       && !resolvedClaude.direct-claude.nativeWebSearch;
   }
   {
     name = "handles null-valued optional fields and explicit direct proseModel api";
     ok =
-      resolvedClaude ? direct-prose
-      && !resolvedClaude.direct-prose.nativeWebSearch
-      && resolvedClaude.direct-prose.roles.default.modelId == "claude-opus-5-5"
-      && resolvedClaude.direct-prose.workloads.prose.modelId == "gemini-4-neon"
+      !resolvedClaude.direct-prose.nativeWebSearch
+      && resolvedClaude.direct-prose.roles.default.modelId == "primary"
+      && resolvedClaude.direct-prose.workloads.prose.modelId == "writer"
       && resolvedClaude.direct-prose.workloads.prose.api == "openai-chat-completions";
   }
   {
     name = "resolves gateway channel IDs and prose workload with null optional fields";
     ok =
-      resolvedClaude ? gateway-anthropic
-      && resolvedClaude.gateway-anthropic.roles.default.modelId == "route/claude-opus-5-5"
+      resolvedClaude.gateway-anthropic.roles.default.modelId == "route/primary"
       && resolvedClaude.gateway-anthropic.roles.default.source == "gateway-anthropic"
-      && resolvedClaude.gateway-anthropic.roles.task.modelId == "claude-sonnet-5-5"
+      && resolvedClaude.gateway-anthropic.roles.task.modelId == "standard"
       && !resolvedClaude.gateway-anthropic.nativeWebSearch
-      && resolvedClaude.gateway-anthropic.workloads.prose.modelId == "google/gemini-4-neon";
+      && resolvedClaude.gateway-anthropic.workloads.prose.modelId == "google/writer";
   }
   {
     name = "resolves explicit gateway proseModel and falls back when disallowed or unknown";
     ok =
-      resolvedClaude.gateway-custom-prose.workloads.prose.modelId == "google/gemini-4-hydrogen"
+      resolvedClaude.gateway-custom-prose.workloads.prose.modelId == "google/alternate-writer"
       && resolvedClaude.gateway-custom-prose.workloads.prose.api == "openai-responses"
-      && resolvedAnthropicOnly.gateway-custom-prose.workloads.prose.modelId == "route/claude-opus-5-5"
-      && resolvedClaude.gateway-unknown-prose.workloads.prose.modelId == "route/claude-opus-5-5";
-  }
-  {
-    name = "resolves hybrid profile across multi-channel models";
-    ok =
-      resolvedClaude ? gateway-hybrid
-      && resolvedClaude.gateway-hybrid.roles.default.modelId == "google/gemini-4-neon"
-      && resolvedClaude.gateway-hybrid.roles.default.channel == "google"
-      && resolvedClaude.gateway-hybrid.roles.default.family == "gemini"
-      && resolvedClaude.gateway-hybrid.roles.small.modelId == "route/claude-haiku-5-5"
-      && resolvedClaude.gateway-hybrid.roles.small.family == "claude"
-      && resolvedClaude.gateway-hybrid.nativeWebSearch;
-  }
-  {
-    name = "filters by client, allowedProviders, and allowedChannels";
-    ok =
-      !(resolvedAnthropicOnly ? direct-claude)
-      && !(resolvedAnthropicOnly ? gateway-hybrid)
-      && resolvedAnthropicOnly ? gateway-anthropic
-      && resolvedAnthropicOnly.gateway-anthropic.workloads.prose.modelId == "route/claude-opus-5-5"
-      && resolvedDirectOnly ? official
-      && resolvedDirectOnly ? direct-claude
-      && !(resolvedDirectOnly ? gateway-anthropic);
-  }
-  {
-    name = "resolves bare-alias family fallbacks, explicit channelId precedence, and channel filtering";
-    ok =
-      resolvedClaude ? gateway-bare-hybrid
-      && resolvedClaude.gateway-bare-hybrid.roles.default.channel == "google"
-      && resolvedClaude.gateway-bare-hybrid.roles.default.modelId == "gemini-4-carbon"
-      && resolvedClaude.gateway-bare-hybrid.roles.task.channel == "anthropic"
-      && resolvedClaude.gateway-bare-hybrid.roles.task.modelId == "claude-sonnet-5-5"
-      && resolvedClaude.gateway-bare-hybrid.roles.small.channel == "local"
-      && resolvedClaude.gateway-bare-hybrid.roles.small.modelId == "local/claude-haiku-5-5"
-      && !(resolvedAnthropicOnly ? gateway-bare-hybrid)
-      && !(resolvedClaude ? gateway-untyped);
+      && resolvedAnthropicOnly.gateway-custom-prose.workloads.prose.modelId == "route/primary"
+      && resolvedClaude.gateway-unknown-prose.workloads.prose.modelId == "route/primary";
   }
   {
     name = "resolves bare-alias cross-channel prose via family match with fallback";
     ok =
       resolvedClaude.gateway-bare-prose.workloads.prose.channel == "google"
       && resolvedClaude.gateway-bare-prose.workloads.prose.family == "gemini"
-      && resolvedClaude.gateway-bare-prose.workloads.prose.modelId == "gemini-4-carbon"
+      && resolvedClaude.gateway-bare-prose.workloads.prose.modelId == "bare-writer"
       && resolvedClaude.gateway-bare-prose.workloads.prose.source == "gateway-google"
       && resolvedClaude.gateway-bare-prose.workloads.prose.api == "openai-responses"
       && resolvedAnthropicOnly.gateway-bare-prose.workloads.prose.channel == "anthropic"
-      && resolvedAnthropicOnly.gateway-bare-prose.workloads.prose.modelId == "route/claude-opus-5-5";
+      && resolvedAnthropicOnly.gateway-bare-prose.workloads.prose.modelId == "route/primary";
+  }
+  {
+    name = "resolves hybrid profile across multi-channel models";
+    ok =
+      resolvedClaude.gateway-hybrid.roles.default.modelId == "google/writer"
+      && resolvedClaude.gateway-hybrid.roles.default.channel == "google"
+      && resolvedClaude.gateway-hybrid.roles.default.family == "gemini"
+      && resolvedClaude.gateway-hybrid.roles.small.modelId == "route/small"
+      && resolvedClaude.gateway-hybrid.roles.small.family == "claude"
+      && resolvedClaude.gateway-hybrid.nativeWebSearch;
+  }
+  {
+    name = "resolves bare-alias family fallbacks, explicit channelId precedence, and channel filtering";
+    ok =
+      resolvedClaude.gateway-bare-hybrid.roles.default.channel == "google"
+      && resolvedClaude.gateway-bare-hybrid.roles.default.modelId == "bare-writer"
+      && resolvedClaude.gateway-bare-hybrid.roles.task.channel == "anthropic"
+      && resolvedClaude.gateway-bare-hybrid.roles.task.modelId == "standard"
+      && resolvedClaude.gateway-bare-hybrid.roles.small.channel == "local"
+      && resolvedClaude.gateway-bare-hybrid.roles.small.modelId == "local/small"
+      && !(resolvedAnthropicOnly ? gateway-bare-hybrid)
+      && !(resolvedClaude ? gateway-untyped);
+  }
+  {
+    name = "filters by client, allowedProviders, and allowedChannels";
+    ok =
+      !(resolvedAnthropicOnly ? direct-claude)
+      && !(resolvedAnthropicOnly ? gateway-hybrid)
+      && resolvedAnthropicOnly.gateway-anthropic.workloads.prose.modelId == "route/primary"
+      && resolvedDirectOnly ? official
+      && resolvedDirectOnly ? direct-claude
+      && !(resolvedDirectOnly ? gateway-anthropic);
   }
   {
     name = "rejects undeclared provider in resolveProfile and resolveProfiles";
     ok =
+      let
+        profile = {
+          provider = "undeclared";
+          family = "claude";
+        };
+      in
       throws (
         resolver.resolveProfile {
           name = "missing-provider";
-          profile = {
-            provider = "undeclared";
-            family = "claude";
-          };
+          inherit profile;
         }
       )
-      && throws (
-        resolver.resolveProfiles {
-          profiles.missing-provider = {
-            provider = "undeclared";
-            family = "claude";
-          };
-        }
-      );
-  }
-  {
-    name = "apiKeyFileFor prefers client override";
-    ok =
-      agentsLib.profiles.apiKeyFileFor gatewayProvider "claude-code" == "/run/secrets/claude-key"
-      && agentsLib.profiles.apiKeyFileFor gatewayProvider "codex" == "/run/secrets/default-key"
-      && agentsLib.profiles.apiKeyFileFor null "claude-code" == null;
+      && throws (resolver.resolveProfiles { profiles.missing-provider = profile; });
   }
 ]

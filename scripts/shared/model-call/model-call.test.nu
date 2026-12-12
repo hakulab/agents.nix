@@ -10,6 +10,13 @@ use test-runner.testlib.nu [run-script]
 const SCRIPT_DIR = path self "."
 const SCRIPT = ($SCRIPT_DIR | path join "model-call.nu")
 
+const REQUEST = {
+  model: "stub"
+  maxTokens: 64
+  system: "Judge."
+  user: "Text."
+}
+
 const TOKEN = "stub-gateway-token"
 const CURL_ARGS = [
   -fsSL
@@ -78,13 +85,7 @@ def reply [content: string, finish: string]: nothing -> record {
 # --------------------------------------------------------------------------------------------------
 
 def "test a request passes the token by file and prints the reply" [] {
-  let request = {
-    model: "stub"
-    maxTokens: 64
-    system: "Judge."
-    user: "Text."
-    json: true
-  }
+  let request = ($REQUEST | insert json true)
 
   let result = (call $request (reply "ok: true" "stop"))
   assert equal $result.run.exit_code 0 $result.run.stderr
@@ -118,12 +119,6 @@ def "test a request passes the token by file and prints the reply" [] {
 }
 
 def "test gateway base URLs resolve to one version segment" [] {
-  let request = {
-    model: "stub"
-    maxTokens: 64
-    system: "Judge."
-    user: "Text."
-  }
   let cases = [
     [base_url endpoint];
     ["https://gateway.test/v1" "https://gateway.test/v1/chat/completions"]
@@ -133,37 +128,15 @@ def "test gateway base URLs resolve to one version segment" [] {
   ]
 
   for case in $cases {
-    let result = (call $request (reply "ok" "stop") --gateway {baseUrl: $case.base_url})
+    let result = (call $REQUEST (reply "ok" "stop") --gateway {baseUrl: $case.base_url})
     assert equal $result.run.exit_code 0 $result.run.stderr
     assert equal $result.calls.0.args.0 $case.endpoint $case.base_url
   }
 }
 
-def "test a reply cut short fails with its finish reason" [] {
-  let request = {
-    model: "stub"
-    maxTokens: 64
-    system: "Judge."
-    user: "Text."
-  }
-
-  let result = (call $request (reply "ok:" "length"))
-
-  assert equal $result.run.exit_code 1
-  assert equal $result.run.stdout ""
-  assert equal $result.run.stderr "model-call: the gateway reply ended with finish_reason length\n"
-}
-
 def "test optional caFile and tokenFile can be omitted and extraHeaders are sorted" [] {
-  let request = {
-    model: "stub"
-    maxTokens: 64
-    system: "Judge."
-    user: "Text."
-  }
-
   let result = (
-    call $request (reply "ok" "stop") --gateway {
+    call $REQUEST (reply "ok" "stop") --gateway {
       caFile: null
       tokenFile: null
       extraHeaders: {
@@ -183,4 +156,12 @@ def "test optional caFile and tokenFile can be omitted and extraHeaders are sort
     --header "content-type: application/json"
     --data @-
   ]
+}
+
+def "test a reply cut short fails with its finish reason" [] {
+  let result = (call $REQUEST (reply "ok:" "length"))
+
+  assert equal $result.run.exit_code 1
+  assert equal $result.run.stdout ""
+  assert equal $result.run.stderr "model-call: the gateway reply ended with finish_reason length\n"
 }
