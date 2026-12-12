@@ -9,14 +9,14 @@ def main [] {
   let artifacts = $env.ARTIFACTS | from json
 
   let gw_gpt = open $artifacts.gwGptProfile
-  assert equal $gw_gpt.model "openai/gpt-6.2-sol"
+  assert equal $gw_gpt.model "openai/gpt-6.3-astra"
   assert equal $gw_gpt.model_provider "my-gateway"
   assert equal $gw_gpt.web_search "disabled"
   assert ($gw_gpt.model_auto_compact_token_limit > 0)
 
   let gpt_catalog = open $gw_gpt.model_catalog_json
   let gpt_slugs = $gpt_catalog.models | get slug
-  assert ($gpt_slugs | is-not-empty)
+  assert ($gw_gpt.model in $gpt_slugs)
   assert ($gpt_slugs | all { str starts-with "openai/" })
 
   let gw_local = open $artifacts.gwLocalProfile
