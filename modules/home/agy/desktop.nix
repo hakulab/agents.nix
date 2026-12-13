@@ -56,6 +56,7 @@ in
           globalPermissionGrants = permissionSettings.permissions;
 
           themeMode = "THEME_MODE_INHERIT";
+          fontSize = 16;
           conversationWidth = "CONVERSATION_WIDTH_DEFAULT";
           artifactWidth = "ARTIFACT_WIDTH_DEFAULT";
           contextUsageIndicatorEnabled = true;
