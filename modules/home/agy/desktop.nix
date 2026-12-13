@@ -85,7 +85,6 @@ in
         keepComputerAwake = "false";
         fileViewerWordWrap = "false";
         reviewChangesIgnoreWhitespace = "false";
-        "jetski.fontSize" = "16";
       };
 
       activateConfig = dk.writeNuApplication {
