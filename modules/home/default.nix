@@ -12,7 +12,6 @@
   oxide-code,
   statusline,
   agentsLib,
-  nuModules,
   repoRoot,
 }:
 
@@ -30,7 +29,6 @@ let
         self
         devkit
         agentsLib
-        nuModules
         repoRoot
         ;
     }
@@ -57,7 +55,6 @@ let
           devkit
           llm-agents
           agentsLib
-          nuModules
           repoRoot
           sharedModule
           ;
@@ -71,7 +68,6 @@ let
           llm-agents
           statusline
           agentsLib
-          nuModules
           repoRoot
           sharedModule
           ;
@@ -141,7 +137,6 @@ let
           nixpkgs-unstable
           devkit
           agentsLib
-          nuModules
           repoRoot
           sharedModule
           ;

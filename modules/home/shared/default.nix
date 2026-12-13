@@ -6,7 +6,6 @@
   self,
   devkit,
   agentsLib,
-  nuModules,
   repoRoot,
 }:
 
@@ -79,7 +78,6 @@ in
       inherit
         agentsLib
         devkitLib
-        nuModules
         scriptsDir
         ;
     })
@@ -98,7 +96,6 @@ in
         self
         devkitLib
         agentsLib
-        nuModules
         promptFragments
         scriptsDir
         ;

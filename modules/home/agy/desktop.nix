@@ -4,7 +4,6 @@
 
 {
   devkit,
-  nuModules,
   scriptsDir,
 }:
 
@@ -91,7 +90,7 @@ in
         name = "activate-agy-config";
         text = builtins.readFile (scriptsDir + "/agy/activate-config.nu");
         runtimeInputs = [ pkgs.coreutils ];
-        libDirs = [ nuModules ];
+        libDirs = [ dk.nuLib ];
         flags.config = json.generate "activate-agy-config.json" {
           inherit configDir;
           config = desktopConfig;
