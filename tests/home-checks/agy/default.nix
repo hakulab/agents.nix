@@ -319,6 +319,7 @@ in
           in
           lib.hasInfix expectedResearcherFrontmatter researcher
           && lib.hasInfix ''tools: ["read_file"]'' researcher
+          && lib.hasInfix ''tools: ["read_file","run_command","manage_task","search_web"]'' reviewer
           && lib.hasInfix managedCfg.agents.resolved.agentRoles.reviewer.prompt reviewer
           && lib.hasInfix "model: flash\n" defaultResearcher;
       }
