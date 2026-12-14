@@ -7,9 +7,9 @@ Rules for repository documentation, rule placement, and claim verification. Foll
 Before editing documentation, identify what specifically needs correction or removal: claims or instructions made inaccurate by the change, or material that is obsolete or unnecessary. A new feature alone does not warrant expanding an overview. Create new documentation only when asked.
 
 - Describe current, implemented behavior and usage. Put change summaries, the reasons behind editorial choices, and comparisons with removed or rejected approaches in commit or PR / MR descriptions, unless migration instructions need them or a design document records a rejected alternative whose reason still constrains the current design.
-- Focus on why and how to use the feature. Give readers what they need to decide or act, and omit incidental details or facts already clear from the code.
+- Focus on why and how to use the feature. Give readers what they need to decide or act, and omit incidental details, facts already clear from the code, and standard platform conventions that count as baseline knowledge.
 - For an agent-facing procedure, use prose for steps whose commands the reader can derive. Reserve code blocks for text the reader should copy verbatim, and omit guidance for rare one-off tasks.
-- Link to a readable source of truth when it already states exact defaults, keeping documentation focused on concepts and non-obvious behavior so defaults never drift.
+- Link to a readable source of truth when it already states exact defaults, hardcoded counts, thresholds, or drift-prone exhaustive enumerations. Keep documentation focused on concepts and non-obvious behavior so figures and lists never drift from their canonical source.
 - Replace dense prose describing visual layouts, state machines, or multi-step flows with the lightest visual aid that makes the structure immediate: a preview image or a Mermaid diagram.
 
 ## Rule Placement
