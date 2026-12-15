@@ -5,7 +5,7 @@
 {
   self,
   llm-agents,
-  oxide-code,
+  flake-catalog,
   agentsLib,
   sharedModule,
 }:
@@ -22,7 +22,7 @@ let
   system = pkgs.stdenv.hostPlatform.system;
   selfPackages = self.packages.${system};
   llmAgentsPackages = llm-agents.packages.${system};
-  oxideCodePackages = oxide-code.packages.${system};
+  flakeCatalogPackages = flake-catalog.packages.${system};
   json = pkgs.formats.json { };
 
   # ------------------------------------------------------------------------------------------------
@@ -107,7 +107,7 @@ let
     inherit
       config
       lib
-      oxideCodePackages
+      flakeCatalogPackages
       profileBin
       ;
   };

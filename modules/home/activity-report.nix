@@ -3,7 +3,7 @@
 # ==================================================================================================
 
 {
-  activity-report,
+  flake-catalog,
   sharedModule,
 }:
 
@@ -16,7 +16,7 @@
 
 let
   cfg = config.agents.activity-report;
-  activityReportPackages = activity-report.packages.${pkgs.stdenv.hostPlatform.system};
+  flakeCatalogPackages = flake-catalog.packages.${pkgs.stdenv.hostPlatform.system};
   toml = pkgs.formats.toml { };
 
   workmuxEnabled = config.agents.workmux.enable or false;
@@ -42,7 +42,7 @@ in
 {
   imports = [
     sharedModule
-    activity-report.homeManagerModules.default
+    flake-catalog.homeManagerModules.activity-report
   ];
 
   # ------------------------------------------------------------------------------------------------
@@ -53,7 +53,7 @@ in
 
     package = lib.mkOption {
       type = lib.types.package;
-      default = activityReportPackages.activity-report;
+      default = flakeCatalogPackages.activity-report;
       description = "Package providing the activity-report CLI and skill";
     };
 

@@ -7,10 +7,7 @@
   nixpkgs-unstable,
   devkit,
   llm-agents,
-  activity-report,
-  agent-project-move,
-  oxide-code,
-  statusline,
+  flake-catalog,
   agentsLib,
   repoRoot,
 }:
@@ -41,7 +38,7 @@ let
       import ./claude-code {
         inherit
           llm-agents
-          statusline
+          flake-catalog
           agentsLib
           repoRoot
           sharedModule
@@ -66,7 +63,7 @@ let
         inherit
           devkit
           llm-agents
-          statusline
+          flake-catalog
           agentsLib
           repoRoot
           sharedModule
@@ -88,7 +85,7 @@ let
     oxide-code = mkHomeModule "oxide-code" (
       import ./oxide-code {
         inherit
-          oxide-code
+          flake-catalog
           agentsLib
           sharedModule
           ;
@@ -100,7 +97,7 @@ let
         inherit
           self
           llm-agents
-          oxide-code
+          flake-catalog
           agentsLib
           sharedModule
           ;
@@ -109,13 +106,13 @@ let
 
     activity-report = mkHomeModule "activity-report" (
       import ./activity-report.nix {
-        inherit activity-report sharedModule;
+        inherit flake-catalog sharedModule;
       }
     );
 
     agent-project-move = mkHomeModule "agent-project-move" (
       import ./agent-project-move.nix {
-        inherit agent-project-move sharedModule;
+        inherit flake-catalog sharedModule;
       }
     );
 

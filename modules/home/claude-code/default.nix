@@ -4,7 +4,7 @@
 
 {
   llm-agents,
-  statusline,
+  flake-catalog,
   agentsLib,
   repoRoot,
   sharedModule,
@@ -50,7 +50,7 @@ in
 {
   imports = [
     sharedModule
-    statusline.homeManagerModules.default
+    flake-catalog.homeManagerModules.statusline
   ];
 
   # ------------------------------------------------------------------------------------------------
@@ -79,8 +79,8 @@ in
     statusline = {
       package = lib.mkOption {
         type = lib.types.package;
-        default = statusline.packages.${system}.statusline;
-        defaultText = lib.literalExpression "statusline.packages.\${system}.statusline";
+        default = flake-catalog.packages.${system}.statusline;
+        defaultText = lib.literalExpression "flake-catalog.packages.\${system}.statusline";
         description = "Package providing the statusline binary";
       };
 

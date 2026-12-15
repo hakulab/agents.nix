@@ -5,7 +5,7 @@
 {
   config,
   lib,
-  oxideCodePackages,
+  flakeCatalogPackages,
   profileBin,
 }:
 
@@ -27,7 +27,7 @@ in
 
     package = lib.mkOption {
       type = lib.types.package;
-      inherit (oxideCodePackages) default;
+      default = flakeCatalogPackages.oxide-code;
       description = "Fallback package providing the ox binary";
     };
 
