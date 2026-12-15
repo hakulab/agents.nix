@@ -5,6 +5,7 @@
 {
   self,
   devkit,
+  flake-catalog,
   agentsLib,
   repoRoot,
 }:
@@ -86,7 +87,7 @@ in
     })
 
     (import ./mcp {
-      inherit self agentsLib;
+      inherit self flake-catalog agentsLib;
     })
     (import ./notify.nix {
       inherit devkitLib scriptsDir;

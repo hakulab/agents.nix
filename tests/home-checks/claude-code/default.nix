@@ -23,6 +23,7 @@ let
   # ------------------------------------------------------------------------------------------------
   # Helpers
   # ------------------------------------------------------------------------------------------------
+  stubAgentMemory = mkStub "agent-memory";
   stubClaude = mkStub "claude";
   stubStatusline = mkStub "statusline";
 
@@ -48,7 +49,14 @@ let
   # Enabled configurations
   # ------------------------------------------------------------------------------------------------
   fullCfg = evalClaude {
+    imports = [ homeManagerModules.agent-memory ];
+
     agents = {
+      agent-memory = {
+        enable = true;
+        package = stubAgentMemory;
+      };
+
       browser.chromiumPackage = null;
 
       permissions = {

@@ -95,8 +95,8 @@ in
   # Memory
   # ------------------------------------------------------------------------------------------------
   checkpoint.enabled = true;
-  memory.backend = "local";
-  autolearn.enabled = true;
+  memory.backend = "off";
+  autolearn.enabled = false;
 
   # ------------------------------------------------------------------------------------------------
   # Agents

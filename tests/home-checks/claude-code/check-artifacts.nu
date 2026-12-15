@@ -13,6 +13,8 @@ def check-settings [settings: record, home_directory: string] {
   assert ($trusted_script in $settings.permissions.allow)
   assert ("mcp__CustomHttp__list_items" in $settings.permissions.allow)
   assert ("mcp__CustomHttp__edit_item" not-in $settings.permissions.allow)
+  assert ("mcp__AgentMemory__memory_search" in $settings.permissions.allow)
+  assert ("mcp__AgentMemory__memory_write" in $settings.permissions.allow)
   assert (
     $settings.autoMode.environment | any {|entry| $entry | str contains "github.com/example-org" }
   )
@@ -21,6 +23,7 @@ def check-settings [settings: record, home_directory: string] {
   assert equal $plugins."rust-analyzer-lsp@claude-plugins-official" true
   assert ("workmux-status@workmux" not-in $plugins)
 
+  assert equal $settings.autoMemoryEnabled false
   assert ("workmux" not-in $settings.extraKnownMarketplaces)
   assert ($settings.processWrapper | str ends-with "claude-process-wrapper")
 }
@@ -62,6 +65,8 @@ def check-hooks [hooks: record] {
   )
 
   assert (has-hook-command $hooks.PostToolUse "claude-code-comment-gate")
+  assert (has-hook-command $hooks.SessionStart "hook claude --event session-start")
+  assert (has-hook-command $hooks.SessionEnd "hook claude --event session-end")
 }
 
 # --------------------------------------------------------------------------------------------------
@@ -82,6 +87,7 @@ def check-wrapper [wrapper: string] {
   let session_args = open --raw (referenced-path $wrapper "session-args.sh")
   let mcp = open (referenced-path $session_args "claude-code-mcp-config.json")
   assert ("GitHub" in $mcp.mcpServers)
+  assert ("AgentMemory" in $mcp.mcpServers)
   assert equal $mcp.mcpServers.CustomHttp.url "https://mcp.example.test/mcp"
   assert ("DeepWiki" not-in $mcp.mcpServers)
 }
@@ -113,6 +119,7 @@ def check-profiles [profiles: record] {
   assert ($reviewer | path exists)
   assert ($implementer | path exists)
   assert ("name: reviewer" in (open --raw $reviewer | lines))
+  assert (not ((open --raw $reviewer) | str contains "\nmemory:"))
 
   let gateway = open (referenced-path $gateway_env "claude-code-settings-gw-claude.json")
   assert equal $gateway.modelSettings.claude-sonnet-5-5.autoCompactWindow 400000

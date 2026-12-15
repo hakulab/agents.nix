@@ -5,10 +5,11 @@
 {
   pkgs,
   lib,
-  agentsLib,
   resolved,
   scriptsDir,
   workmuxPackage,
+  agentMemoryEnabled,
+  agentMemoryPackage,
 }:
 
 let
@@ -25,16 +26,6 @@ let
   # ------------------------------------------------------------------------------------------------
   # Assistant-specific hooks
   # ------------------------------------------------------------------------------------------------
-  autoDream = import ./auto-dream.nix {
-    inherit
-      pkgs
-      lib
-      agentsLib
-      scriptsDir
-      ;
-    inherit (sharedHooks) mkNuHook timeouts;
-  };
-
   completeness = import ./completeness.nix {
     inherit scriptsDir;
     inherit (sharedHooks) readPrompt timeouts;
@@ -58,7 +49,6 @@ let
       sharedHooks.hooks.autoFormat
       sharedHooks.hooks.commentGate
       completeness
-      autoDream
       teammateIdle
     ]
     ++ worktree
@@ -69,11 +59,19 @@ let
   ownEvents = import ./notify.nix {
     inherit projectNotify;
   };
+
+  agentMemoryEvents = lib.optionalAttrs agentMemoryEnabled (
+    import ./agent-memory.nix {
+      inherit lib agentMemoryPackage;
+      inherit (sharedHooks) timeouts;
+    }
+  );
 in
 {
   events = lib.zipAttrsWith (_: lib.concatLists) [
     installed.events
     ownEvents
+    agentMemoryEvents
   ];
 
   inherit (installed) dataFiles;

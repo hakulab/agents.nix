@@ -25,6 +25,7 @@ let
       inherit
         self
         devkit
+        flake-catalog
         agentsLib
         repoRoot
         ;
@@ -51,6 +52,7 @@ let
         inherit
           devkit
           llm-agents
+          flake-catalog
           agentsLib
           repoRoot
           sharedModule
@@ -75,6 +77,7 @@ let
       import ./omp {
         inherit
           llm-agents
+          flake-catalog
           agentsLib
           repoRoot
           sharedModule
@@ -106,6 +109,12 @@ let
 
     activity-report = mkHomeModule "activity-report" (
       import ./activity-report.nix {
+        inherit flake-catalog sharedModule;
+      }
+    );
+
+    agent-memory = mkHomeModule "agent-memory" (
+      import ./agent-memory.nix {
         inherit flake-catalog sharedModule;
       }
     );

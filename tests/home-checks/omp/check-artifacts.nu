@@ -34,6 +34,9 @@ def main [] {
   let omp_args = $omp_run.stdout | str trim | lines
   assert equal ($omp_args | get 0) "--config"
   assert (($omp_args | get 1) | str ends-with "-omp-settings.yml")
+  let omp_settings = open ($omp_args | get 1)
+  assert equal $omp_settings.memory.backend "off"
+  assert equal $omp_settings.autolearn.enabled false
   assert equal ($omp_args | get 2) "--config"
   assert (($omp_args | get 3) | str ends-with "-omp-permissions.yml")
   assert equal ($omp_args | get 4) "--version"

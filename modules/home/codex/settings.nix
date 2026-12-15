@@ -45,12 +45,8 @@
   };
 
   memories = {
-    generate_memories = true;
-    use_memories = true;
-    disable_on_external_context = true;
-    min_rollout_idle_hours = 24;
-    max_rollouts_per_startup = 6;
-    max_raw_memories_for_consolidation = 50;
+    generate_memories = false;
+    use_memories = false;
   };
 
   # ------------------------------------------------------------------------------------------------
@@ -123,7 +119,7 @@
     goals = true;
     hooks = true;
     local_thread_store_compression = true;
-    memories = true;
+    memories = false;
     prevent_idle_sleep = true;
     terminal_resize_reflow = true;
   };

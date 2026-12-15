@@ -115,11 +115,13 @@ in
         inherit
           pkgs
           lib
-          agentsLib
           resolved
           scriptsDir
           ;
         workmuxPackage = config.agents.workmux.package or llm-agents.packages.${system}.workmux;
+        agentMemoryEnabled = config.agents.agent-memory.enable or false;
+        agentMemoryPackage =
+          config.agents.agent-memory.package or flake-catalog.packages.${system}.agent-memory;
       };
 
       permissionSettings = import ./permissions.nix {

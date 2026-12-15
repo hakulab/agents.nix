@@ -4,6 +4,7 @@
 
 {
   llm-agents,
+  flake-catalog,
   agentsLib,
   repoRoot,
   sharedModule,
@@ -95,6 +96,11 @@ in
       json = pkgs.formats.json { };
       yaml = pkgs.formats.yaml { };
 
+      agentMemoryEnabled = config.agents.agent-memory.enable or false;
+      agentMemoryPackage =
+        config.agents.agent-memory.package
+          or flake-catalog.packages.${pkgs.stdenv.hostPlatform.system}.agent-memory;
+
       # --------------------------------------------------------------------------------------------
       # Submodule outputs
       # --------------------------------------------------------------------------------------------
@@ -177,6 +183,13 @@ in
               pkgs.replaceVars (repoRoot + "/scripts/omp/file-formatter.ts")
                 {
                   fileFormatter = lib.getExe config.agents.hooks.fileFormatterPackage;
+                };
+          }
+          // lib.optionalAttrs agentMemoryEnabled {
+            ".omp/agent/extensions/agent-memory.ts".source =
+              pkgs.replaceVars (lib.path.append repoRoot "scripts/omp/agent-memory.ts")
+                {
+                  agentMemory = lib.getExe agentMemoryPackage;
                 };
           }
           // lib.optionalAttrs cfg.extensions.telegram.enable {

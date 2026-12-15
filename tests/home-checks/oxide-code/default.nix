@@ -30,6 +30,7 @@ let
   # Helpers
   # ------------------------------------------------------------------------------------------------
   stubOx = mkStub "ox";
+  stubAgentMemory = mkStub "agent-memory";
 
   oxideCodeBase = {
     agents.oxide-code = {
@@ -62,6 +63,21 @@ let
 
   skillsCfg = evalOx {
     agents.skills.sources.sample = sampleSkill;
+  };
+
+  agentMemoryMcpCfg = evalOx {
+    agents.mcp.presets.agentMemory = {
+      enable = true;
+      package = stubAgentMemory;
+    };
+  };
+
+  agentMemoryMcpFallbackCfg = evalOx {
+    programs.oxide-code.defaultPlugins.memory = false;
+    agents.mcp.presets.agentMemory = {
+      enable = true;
+      package = stubAgentMemory;
+    };
   };
 
   multiCaCfg = evalOx {
@@ -128,13 +144,24 @@ in
       # Minimal enable and skills
       # --------------------------------------------------------------------------------------------
       {
-        name = "minimal enable installs unwrapped ox package, writes only config.toml, and sets configDir";
+        name = "minimal enable delegates to programs.oxide-code with defaultPlugins.memory and defaultSkills";
         ok =
-          findPackage "ox" minimalCfg == stubOx
+          minimalCfg.programs.oxide-code.enable
+          && minimalCfg.programs.oxide-code.defaultPlugins.memory
+          && minimalCfg.programs.oxide-code.defaultSkills.enable
+          && findPackage "ox" minimalCfg == stubOx
           && minimalCfg.xdg.configFile ? "ox/config.toml"
+          && minimalCfg.xdg.dataFile ? "ox/skills"
           && !(minimalCfg.xdg.configFile ? "ox/models.toml")
           && !(minimalCfg.xdg.configFile ? "ox/mcp.toml")
           && minimalCfg.agents.resolved.configDirs.ox == "${minimalCfg.xdg.configHome}/ox";
+      }
+      {
+        name = "agentMemory MCP preset is excluded from ox/mcp.toml only when defaultPlugins.memory is enabled";
+        ok =
+          lib.elem "agentMemory" agentMemoryMcpCfg.agents.resolved.mcp.enabledServerNames
+          && !(agentMemoryMcpCfg.xdg.configFile ? "ox/mcp.toml")
+          && agentMemoryMcpFallbackCfg.xdg.configFile ? "ox/mcp.toml";
       }
       {
         name = "shared skills install into ox/skills as non-recursive links";

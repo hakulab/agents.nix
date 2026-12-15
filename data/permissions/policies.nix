@@ -84,7 +84,7 @@ in
   {
     name = "Memory consolidation";
     reason = ''
-      Running the `dream` skill when the user or the auto-dream session nudge requests it is
+      Running the `memory-dream` skill when the user or the auto-dream session nudge requests it is
       allowed without separate user approval, including spawning its agent, editing memory files,
       and its promotion phase, which opens PRs or MRs that move mature memory rules into
       instruction files in ${repoScope}. Merging them still requires explicit user approval.
