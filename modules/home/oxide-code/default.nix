@@ -3,7 +3,7 @@
 # ==================================================================================================
 
 {
-  oxide-code,
+  flake-catalog,
   agentsLib,
   sharedModule,
 }:
@@ -59,8 +59,8 @@ in
 
     package = lib.mkOption {
       type = lib.types.package;
-      default = oxide-code.packages.${pkgs.stdenv.hostPlatform.system}.default;
-      defaultText = lib.literalExpression "oxide-code.packages.\${system}.default";
+      default = flake-catalog.packages.${pkgs.stdenv.hostPlatform.system}.oxide-code;
+      defaultText = lib.literalExpression "flake-catalog.packages.\${system}.oxide-code";
       description = "Oxide Code package to install (defaults to ox with bundled official plugins)";
     };
 

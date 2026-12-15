@@ -45,10 +45,7 @@
     # Agent packages
     # ----------------------------------------------------------------------------------------------
     llm-agents.url = "github:numtide/llm-agents.nix";
-    activity-report.url = "github:hakulab/activity-report";
-    agent-project-move.url = "github:hakulab/agent-project-move";
-    oxide-code.url = "github:hakulab/oxide-code";
-    statusline.url = "github:hakulab/statusline";
+    flake-catalog.url = "github:hakulab/flake-catalog";
   };
 
   # ------------------------------------------------------------------------------------------------
@@ -62,10 +59,7 @@
       home-manager,
       devkit,
       llm-agents,
-      activity-report,
-      agent-project-move,
-      oxide-code,
-      statusline,
+      flake-catalog,
     }:
     let
       agentsLib = import ./lib {
@@ -87,10 +81,7 @@
           nixpkgs-unstable
           devkit
           llm-agents
-          activity-report
-          agent-project-move
-          oxide-code
-          statusline
+          flake-catalog
           agentsLib
           ;
         repoRoot = ./.;

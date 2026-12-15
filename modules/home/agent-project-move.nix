@@ -3,7 +3,7 @@
 # ==================================================================================================
 
 {
-  agent-project-move,
+  flake-catalog,
   sharedModule,
 }:
 
@@ -16,12 +16,12 @@
 
 let
   cfg = config.agents.agent-project-move;
-  agentProjectMovePackages = agent-project-move.packages.${pkgs.stdenv.hostPlatform.system};
+  flakeCatalogPackages = flake-catalog.packages.${pkgs.stdenv.hostPlatform.system};
 in
 {
   imports = [
     sharedModule
-    agent-project-move.homeManagerModules.default
+    flake-catalog.homeManagerModules.agent-project-move
   ];
 
   # ------------------------------------------------------------------------------------------------
@@ -32,7 +32,7 @@ in
 
     package = lib.mkOption {
       type = lib.types.package;
-      default = agentProjectMovePackages.agent-project-move;
+      default = flakeCatalogPackages.agent-project-move;
       description = "Package providing the agent-project-move CLI and skill";
     };
   };

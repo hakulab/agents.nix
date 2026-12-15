@@ -5,7 +5,7 @@
 {
   devkit,
   llm-agents,
-  statusline,
+  flake-catalog,
   agentsLib,
   repoRoot,
   sharedModule,
@@ -46,7 +46,7 @@ in
 {
   imports = [
     sharedModule
-    statusline.homeManagerModules.default
+    flake-catalog.homeManagerModules.statusline
     (import ./desktop.nix {
       inherit
         devkit
