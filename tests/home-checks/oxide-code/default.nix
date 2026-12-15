@@ -72,6 +72,14 @@ let
     };
   };
 
+  agentMemoryMcpFallbackCfg = evalOx {
+    programs.oxide-code.defaultPlugins.memory = false;
+    agents.mcp.presets.agentMemory = {
+      enable = true;
+      package = stubAgentMemory;
+    };
+  };
+
   multiCaCfg = evalOx {
     agents = conflictingCaAgents "gpt";
   };
@@ -149,10 +157,11 @@ in
           && minimalCfg.agents.resolved.configDirs.ox == "${minimalCfg.xdg.configHome}/ox";
       }
       {
-        name = "agentMemory MCP preset is excluded from ox/mcp.toml when defaultPlugins.memory is enabled";
+        name = "agentMemory MCP preset is excluded from ox/mcp.toml only when defaultPlugins.memory is enabled";
         ok =
           lib.elem "agentMemory" agentMemoryMcpCfg.agents.resolved.mcp.enabledServerNames
-          && !(agentMemoryMcpCfg.xdg.configFile ? "ox/mcp.toml");
+          && !(agentMemoryMcpCfg.xdg.configFile ? "ox/mcp.toml")
+          && agentMemoryMcpFallbackCfg.xdg.configFile ? "ox/mcp.toml";
       }
       {
         name = "shared skills install into ox/skills as non-recursive links";

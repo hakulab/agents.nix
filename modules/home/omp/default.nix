@@ -187,7 +187,7 @@ in
           }
           // lib.optionalAttrs agentMemoryEnabled {
             ".omp/agent/extensions/agent-memory.ts".source =
-              pkgs.replaceVars (repoRoot + "/scripts/omp/agent-memory.ts")
+              pkgs.replaceVars (lib.path.append repoRoot "scripts/omp/agent-memory.ts")
                 {
                   agentMemory = lib.getExe agentMemoryPackage;
                 };

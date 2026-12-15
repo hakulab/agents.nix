@@ -17,7 +17,7 @@ export default function (pi: ExtensionAPI) {
         '--event',
         'session-start',
       ]);
-      const nudge = run.stdout.trim();
+      const nudge = run.code === 0 ? run.stdout.trim() : '';
       if (nudge.length > 0 && ctx.hasUI) {
         ctx.ui.notify(nudge, 'info');
       }
