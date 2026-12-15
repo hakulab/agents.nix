@@ -4,11 +4,13 @@
 
 {
   self,
+  flake-catalog,
   agentsLib,
 }:
 
 {
   imports = [
+    (import ./agent-memory.nix { inherit flake-catalog agentsLib; })
     (import ./atlassian.nix { inherit agentsLib; })
     (import ./chrome-devtools.nix { inherit agentsLib; })
     (import ./cua-driver.nix { inherit agentsLib; })

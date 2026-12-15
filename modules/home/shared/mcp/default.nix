@@ -4,6 +4,7 @@
 
 {
   self,
+  flake-catalog,
   agentsLib,
 }:
 
@@ -218,7 +219,7 @@ in
 {
   imports = [
     (import ./presets {
-      inherit self agentsLib;
+      inherit self flake-catalog agentsLib;
     })
   ];
 

@@ -45,7 +45,7 @@ let
         nativeBuildInputs = [ pkgs.bun ];
       }
       ''
-        bun test ${../scripts/omp}/file-formatter.test.ts
+        bun test ${../scripts/omp}/file-formatter.test.ts ${../scripts/omp}/agent-memory.test.ts
         touch "$out"
       '';
 in

@@ -27,9 +27,17 @@ let
     profiles = enabledProfiles;
   };
 
+  # oxide-code uses ox-plugin-memory natively when defaultPlugins.memory is enabled, so skip the
+  # duplicate agentMemory MCP server.
+  enabledMcpServers =
+    if config.programs.oxide-code.defaultPlugins.memory then
+      lib.remove "agentMemory" resolved.mcp.enabledServerNames
+    else
+      resolved.mcp.enabledServerNames;
+
   mcp = import ./mcp.nix {
     inherit lib resolved;
-    enabledServers = resolved.mcp.enabledServerNames;
+    enabledServers = enabledMcpServers;
   };
 
   oxConfig = {
@@ -49,7 +57,10 @@ let
   };
 in
 {
-  imports = [ sharedModule ];
+  imports = [
+    sharedModule
+    flake-catalog.homeManagerModules.oxide-code
+  ];
 
   # ------------------------------------------------------------------------------------------------
   # Options
@@ -58,10 +69,9 @@ in
     enable = lib.mkEnableOption "Oxide Code (ox) coding agent";
 
     package = lib.mkOption {
-      type = lib.types.package;
-      default = flake-catalog.packages.${pkgs.stdenv.hostPlatform.system}.oxide-code;
-      defaultText = lib.literalExpression "flake-catalog.packages.\${system}.oxide-code";
-      description = "Oxide Code package to install (defaults to ox with bundled official plugins)";
+      type = lib.types.nullOr lib.types.package;
+      default = null;
+      description = "Optional Oxide Code package override passed to programs.oxide-code";
     };
 
     auth = {
@@ -91,18 +101,24 @@ in
       }
     ];
 
-    home.packages = [ cfg.package ];
-
-    xdg.configFile = {
-      "ox/config.toml".source = toml.generate "ox-config.toml" oxConfig;
+    programs.oxide-code = {
+      enable = true;
+      defaultPlugins.memory = lib.mkDefault true;
+      defaultSkills.enable = lib.mkDefault true;
+      settings = oxConfig;
     }
-    // lib.optionalAttrs (mcp.serversConfig != { }) {
-      "ox/mcp.toml".source = toml.generate "ox-mcp.toml" mcp.mcpConfig;
-    }
-    // lib.optionalAttrs (profiles.modelEntries != [ ]) {
-      "ox/models.toml".source = toml.generate "ox-models.toml" {
-        models = profiles.modelEntries;
-      };
+    // lib.optionalAttrs (cfg.package != null) {
+      inherit (cfg) package;
     };
+
+    xdg.configFile =
+      lib.optionalAttrs (mcp.serversConfig != { }) {
+        "ox/mcp.toml".source = toml.generate "ox-mcp.toml" mcp.mcpConfig;
+      }
+      // lib.optionalAttrs (profiles.modelEntries != [ ]) {
+        "ox/models.toml".source = toml.generate "ox-models.toml" {
+          models = profiles.modelEntries;
+        };
+      };
   };
 }

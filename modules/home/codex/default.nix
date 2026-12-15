@@ -5,6 +5,7 @@
 {
   devkit,
   llm-agents,
+  flake-catalog,
   agentsLib,
   repoRoot,
   sharedModule,
@@ -110,6 +111,10 @@ in
       hooks = import ./hooks {
         inherit lib resolved scriptsDir;
         workmuxEnabled = config.agents.workmux.enable or false;
+        agentMemoryEnabled = config.agents.agent-memory.enable or false;
+        agentMemoryPackage =
+          config.agents.agent-memory.package
+            or flake-catalog.packages.${pkgs.stdenv.hostPlatform.system}.agent-memory;
       };
 
       enabledServers = resolved.mcp.enabledServerNames;

@@ -16,6 +16,7 @@ let
     mkStub
     ;
 
+  stubAgentMemory = mkStub "agent-memory";
   stubClaude = mkStub "claude";
   stubOx = mkStub "ox";
   stubStatusline = mkStub "statusline";
@@ -54,6 +55,10 @@ let
 
           acp.enable = true;
           activity-report.enable = true;
+          agent-memory = {
+            enable = true;
+            package = stubAgentMemory;
+          };
           agent-project-move.enable = true;
           ccusage.enable = true;
           ctx7.enable = true;
@@ -80,6 +85,12 @@ let
   hasHookCommand =
     command: entries:
     lib.any (entry: lib.any (hook: (hook.command or "") == command) (entry.hooks or [ ])) entries;
+
+  hasHookSuffix =
+    suffix: entries:
+    lib.any (
+      entry: lib.any (hook: lib.hasSuffix suffix (hook.command or "")) (entry.hooks or [ ])
+    ) entries;
 in
 check "home-default" [
   # ------------------------------------------------------------------------------------------------
@@ -162,5 +173,44 @@ check "home-default" [
         codexOnlyCfg.agents.codex.finalSettings.hooks.SessionStart or [ ]
       ))
       && !(codexOnlyCfg.agents.codex.finalSettings.hooks ? Stop);
+  }
+
+  # ------------------------------------------------------------------------------------------------
+  # Agent memory integration
+  # ------------------------------------------------------------------------------------------------
+  {
+    name = "agent-memory wires binary, MCP preset (excluding ox), bundled skills, and hooks across harnesses";
+    ok =
+      let
+        dirs = combinedCfg.agents.resolved.configDirs;
+        codexHooks = combinedCfg.agents.codex.finalSettings.hooks;
+      in
+      findPackage "agent-memory" combinedCfg == stubAgentMemory
+      && lib.elem "agentMemory" combinedCfg.agents.resolved.mcp.enabledServerNames
+      && combinedCfg.agents.codex.finalSettings.mcp_servers ? AgentMemory
+      && combinedCfg.programs.antigravity-cli.mcpServers ? AgentMemory
+      && combinedCfg.home.file.".omp/agent/mcp.json".source.value.mcpServers ? AgentMemory
+      && !(combinedCfg.xdg.configFile ? "ox/mcp.toml")
+      && combinedCfg.home.file ? "${dirs.claude}/skills/memory-dream"
+      && combinedCfg.home.file ? "${dirs.claude}/skills/memory-migrate"
+      && combinedCfg.home.file ? "${dirs.codex}/skills/memory-dream"
+      && combinedCfg.home.file ? "${dirs.codex}/skills/memory-migrate"
+      && combinedCfg.home.file ? "${dirs.omp}/skills/memory-dream"
+      && combinedCfg.home.file ? "${dirs.omp}/skills/memory-migrate"
+      && combinedCfg.home.file ? "${dirs.agy}/skills/memory-dream"
+      && combinedCfg.home.file ? "${dirs.agy}/skills/memory-migrate"
+      && combinedCfg.xdg.configFile ? "ox/skills/memory-dream"
+      && combinedCfg.xdg.configFile ? "ox/skills/memory-migrate"
+      && combinedCfg.home.file ? ".omp/agent/extensions/agent-memory.ts"
+      && hasHookSuffix "hook codex --event session-start" codexHooks.SessionStart
+      && hasHookSuffix "hook codex --event session-end" codexHooks.SessionEnd;
+  }
+  {
+    name = "codex without agent-memory enabled does not receive agent-memory hooks";
+    ok =
+      !(codexOnlyCfg.agents.codex.finalSettings.hooks ? SessionEnd)
+      && !(hasHookSuffix "hook codex --event session-start" (
+        codexOnlyCfg.agents.codex.finalSettings.hooks.SessionStart or [ ]
+      ));
   }
 ]

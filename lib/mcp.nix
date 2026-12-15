@@ -8,6 +8,7 @@
 
 let
   presetDisplayNames = {
+    agentMemory = "AgentMemory";
     atlassian = "Atlassian";
     chromeDevtools = "ChromeDevTools";
     cuaDriver = "CuaDriver";

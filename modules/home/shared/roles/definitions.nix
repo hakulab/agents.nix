@@ -66,7 +66,6 @@ let
 
       claude = {
         color = "cyan";
-        memory = "local";
       };
 
       codex.nicknameCandidates = [
@@ -85,7 +84,6 @@ let
 
       claude = {
         color = "red";
-        memory = "local";
       };
 
       codex = {
@@ -111,7 +109,6 @@ let
 
       claude = {
         color = "purple";
-        memory = "local";
         skills = [ "git-workflow" ];
       };
 
@@ -137,7 +134,6 @@ let
 
       claude = {
         color = "yellow";
-        memory = "local";
         skills = [ "git-workflow" ];
       };
 
@@ -164,7 +160,6 @@ let
 
       claude = {
         color = "orange";
-        memory = "local";
         skills = [ "git-workflow" ];
       };
 
@@ -186,7 +181,6 @@ let
 
       claude = {
         color = "blue";
-        memory = "local";
         background = true;
       };
 
@@ -206,7 +200,6 @@ let
 
       claude = {
         color = "green";
-        memory = "local";
         skills = [ "review" ];
       };
 
@@ -228,7 +221,6 @@ let
 
       claude = {
         color = "magenta";
-        memory = "local";
       };
 
       codex = {
@@ -253,7 +245,6 @@ let
 
       claude = {
         color = "gray";
-        memory = "local";
       };
 
       codex.nicknameCandidates = [
