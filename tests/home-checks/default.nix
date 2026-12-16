@@ -66,14 +66,6 @@ let
       };
     in
     {
-      flake-catalog = {
-        activity-report = stub "activity-report";
-        agent-memory = stub "agent-memory";
-        agent-project-move = stub "agent-project-move";
-        oxide-code = stub "ox";
-        statusline = stub "statusline";
-      };
-
       llm-agents = {
         antigravity-cli = agy;
         ccusage = stub "ccusage";
@@ -82,6 +74,14 @@ let
         inherit codex;
         codex-acp = stub "codex-acp";
         inherit omp workmux;
+      };
+
+      flake-catalog = {
+        activity-report = stub "activity-report";
+        agent-memory = stub "agent-memory";
+        agent-project-move = stub "agent-project-move";
+        oxide-code = stub "ox";
+        statusline = stub "statusline";
       };
 
       nixpkgs-unstable = {
@@ -105,13 +105,13 @@ let
 
   mockPackagesBySystem = lib.mapAttrs (_: mkMockPackagesFor) pkgsBySystem;
 
+  mockLlmAgents = {
+    packages = lib.mapAttrs (_: p: p.llm-agents) mockPackagesBySystem;
+  };
+
   mockFlakeCatalog = {
     inherit (flake-catalog) homeManagerModules;
     packages = lib.mapAttrs (_: p: p.flake-catalog) mockPackagesBySystem;
-  };
-
-  mockLlmAgents = {
-    packages = lib.mapAttrs (_: p: p.llm-agents) mockPackagesBySystem;
   };
 
   mockNixpkgsUnstable = {
