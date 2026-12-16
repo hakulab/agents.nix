@@ -16,6 +16,7 @@ let
     "forge"
     "git"
     "macos"
+    "memory"
     "network"
     "nix"
     "shell"

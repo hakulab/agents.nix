@@ -213,6 +213,17 @@ in
           && !fullSettings.memories.use_memories
           && !fullSettings.features.memories;
       }
+      {
+        name = "Codex allows read-only agent-memory CLI rules outside sandbox and covers memory migration";
+        ok =
+          let
+            rules = fullCfg.home.file.codexRules.text;
+          in
+          lib.hasInfix ''pattern = ["agent-memory", "dream", "--preflight", "--dry-run"]'' rules
+          && !(lib.hasInfix ''pattern = ["agent-memory", "dream", "--preflight"]'' rules)
+          && !(lib.hasInfix ''pattern = ["agent-memory", "write"]'' rules)
+          && lib.hasInfix "- Memory migration:" fullSettings.auto_review.extra_policy;
+      }
 
       # --------------------------------------------------------------------------------------------
       # Desktop settings
