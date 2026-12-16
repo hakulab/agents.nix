@@ -15,7 +15,6 @@ let
     homeDirectory
     mkArtifactCheck
     mkEval
-    mkStub
     sampleSkill
     ;
   inherit (harness.fixtures) mkHttpMcp;
@@ -23,16 +22,8 @@ let
   # ------------------------------------------------------------------------------------------------
   # Helpers
   # ------------------------------------------------------------------------------------------------
-  stubAgentMemory = mkStub "agent-memory";
-  stubClaude = mkStub "claude";
-  stubStatusline = mkStub "statusline";
-
   baseClaudeConfig = {
-    agents.claude-code = {
-      enable = true;
-      package = stubClaude;
-      statusline.package = stubStatusline;
-    };
+    agents.claude-code.enable = true;
   };
 
   evalClaude =
@@ -52,13 +43,6 @@ let
     imports = [ homeManagerModules.agent-memory ];
 
     agents = {
-      agent-memory = {
-        enable = true;
-        package = stubAgentMemory;
-      };
-
-      browser.chromiumPackage = null;
-
       permissions = {
         ownRepositories = [ "github.com/example-org" ];
       };

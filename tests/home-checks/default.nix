@@ -3,15 +3,132 @@
 # ==================================================================================================
 
 {
+  self,
   pkgs,
   lib,
+  devkit,
   nushell,
   home-manager,
-  homeManagerModules,
+  flake-catalog,
+  agentsLib,
   darwinPkgs,
+  repoRoot,
 }:
 
 let
+  mkStubFor = evalPkgs: name: evalPkgs.writeShellScriptBin name "exit 0";
+
+  mkMockPackagesFor =
+    evalPkgs:
+    let
+      stub = mkStubFor evalPkgs;
+
+      agy = evalPkgs.writeShellScriptBin "agy" ''
+        printf '%s\n' \
+          "''${HTTPS_PROXY-}" \
+          "''${NO_PROXY-}" \
+          "''${GEMINI_API_KEY-}" \
+          "''${GOOGLE_GEMINI_BASE_URL-}" \
+          "''${AGY_ADC_AUTH-}" \
+          "$@"
+      '';
+
+      omp = evalPkgs.writeShellScriptBin "omp" ''
+        set -euo pipefail
+        printf '%s\n' "$@"
+      '';
+
+      codex =
+        (evalPkgs.writeShellScriptBin "codex" ''
+          if [ "''${1-}" = "debug" ] && [ "''${2-}" = "models" ]; then
+            printf '%s\n' '{"models":[{"slug":"gpt-6.3-astra","supported_in_api":true,"default_reasoning_level":"medium"}]}'
+          fi
+        '')
+        // {
+          version = "0.0.0";
+        };
+
+      workmuxSrc = evalPkgs.runCommand "workmux-src" { } ''
+        mkdir -p "$out/resources/omp/extensions"
+        echo "export default function () {}" > "$out/resources/omp/extensions/workmux-status.ts"
+      '';
+
+      workmux = (stub "workmux") // {
+        src = workmuxSrc;
+      };
+
+      t3codeBase = stub "t3code";
+      t3code = t3codeBase // {
+        override = _: t3codeBase;
+      };
+    in
+    {
+      llm-agents = {
+        antigravity-cli = agy;
+        ccusage = stub "ccusage";
+        claude-agent-acp = stub "claude-agent-acp";
+        claude-code = stub "claude";
+        inherit codex;
+        codex-acp = stub "codex-acp";
+        inherit omp workmux;
+      };
+
+      flake-catalog = {
+        activity-report = stub "activity-report";
+        agent-memory = stub "agent-memory";
+        agent-project-move = stub "agent-project-move";
+        oxide-code = stub "ox";
+        statusline = stub "statusline";
+      };
+
+      nixpkgs-unstable = {
+        ctx7 = stub "ctx7";
+        inherit t3code;
+      };
+
+      self = self.packages.${evalPkgs.stdenv.hostPlatform.system} // {
+        browser-tools = {
+          chromium = stub "chromium";
+        };
+      };
+    };
+
+  pkgsBySystem = {
+    aarch64-darwin = darwinPkgs;
+  }
+  // {
+    ${pkgs.stdenv.hostPlatform.system} = pkgs;
+  };
+
+  mockPackagesBySystem = lib.mapAttrs (_: mkMockPackagesFor) pkgsBySystem;
+
+  mockLlmAgents = {
+    packages = lib.mapAttrs (_: p: p.llm-agents) mockPackagesBySystem;
+  };
+
+  mockFlakeCatalog = {
+    inherit (flake-catalog) homeManagerModules;
+    packages = lib.mapAttrs (_: p: p.flake-catalog) mockPackagesBySystem;
+  };
+
+  mockNixpkgsUnstable = {
+    legacyPackages = lib.mapAttrs (_: p: p.nixpkgs-unstable) mockPackagesBySystem;
+  };
+
+  mockSelf = {
+    inherit (self) outPath;
+    packages = lib.mapAttrs (_: p: p.self) mockPackagesBySystem;
+  };
+
+  homeManagerModules = import ../../modules/home {
+    self = mockSelf;
+    nixpkgs-unstable = mockNixpkgsUnstable;
+    inherit devkit;
+    llm-agents = mockLlmAgents;
+    flake-catalog = mockFlakeCatalog;
+    inherit agentsLib repoRoot;
+  };
+
   harness = import ./harness.nix {
     inherit
       pkgs
@@ -19,6 +136,7 @@ let
       nushell
       home-manager
       ;
+    stubs = mockPackagesBySystem.${pkgs.stdenv.hostPlatform.system};
   };
 
   sharedChecks = import ./shared.nix {
@@ -43,12 +161,7 @@ let
   };
 
   ompChecks = import ./omp {
-    inherit
-      pkgs
-      lib
-      harness
-      homeManagerModules
-      ;
+    inherit lib harness homeManagerModules;
   };
 
   oxideCodeChecks = import ./oxide-code {

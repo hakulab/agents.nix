@@ -7,7 +7,6 @@
   lib,
   resolved,
   scriptsDir,
-  workmuxEnabled,
 }:
 
 let
@@ -73,15 +72,13 @@ let
     notifyEvents
   ];
 
-  workmuxGroup = lib.optionalAttrs workmuxEnabled {
-    workmux = import ./workmux.nix;
-  };
-
   groups =
     lib.optionalAttrs (managedEvents != { }) {
       agents-nix = managedEvents;
     }
-    // workmuxGroup;
+    // {
+      workmux = import ./workmux.nix;
+    };
 
   hooksFile = json.generate "agy-hooks.json" groups;
 in

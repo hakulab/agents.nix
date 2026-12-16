@@ -14,7 +14,7 @@
 
 let
   p = config.agents.mcp.presets.scrapling;
-  inherit (config.agents.browser) chromiumPackage;
+  inherit (config.agents.resolved) chromiumPackage;
 in
 {
   # ------------------------------------------------------------------------------------------------

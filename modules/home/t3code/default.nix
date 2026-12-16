@@ -81,8 +81,8 @@ let
 
   t3CliPkg = agentsLib.wrapPackage {
     inherit pkgs;
-    pkg = cfg.package;
-    name = "t3code-cli-${cfg.package.version or cfg.package.name}";
+    pkg = defaultPackage;
+    name = "t3code-cli-${defaultPackage.version or defaultPackage.name}";
     bin = "t3";
     wrapArgs = cliWrapArgs;
     inherit envVars;
@@ -91,7 +91,7 @@ let
   t3DesktopPkg = agentsLib.wrapPackage {
     inherit pkgs;
     pkg = t3CliPkg;
-    name = cfg.package.name;
+    inherit (defaultPackage) name;
     bin = "t3code-desktop";
     wrapArgs = baseWrapArgs;
     inherit envVars;
@@ -191,12 +191,6 @@ in
   # ------------------------------------------------------------------------------------------------
   options.agents.t3code = {
     enable = lib.mkEnableOption "T3 Code";
-
-    package = lib.mkOption {
-      type = lib.types.package;
-      default = defaultPackage;
-      description = "Package providing the t3 CLI and t3code-desktop binaries";
-    };
 
     headless = lib.mkOption {
       type = lib.types.bool;

@@ -16,7 +16,7 @@ let
   defaultExecutable = programExecutable "codex" (config.programs.codex or { });
 
   package = mkAdapter {
-    pkg = adapterCfg.package;
+    pkg = llmAgentsPackages.codex-acp;
     bin = "codex-acp";
     executableVar = "CODEX_PATH";
     inherit (adapterCfg) executable;
@@ -28,12 +28,6 @@ in
       type = lib.types.bool;
       default = true;
       description = "Install and register the codex-acp adapter";
-    };
-
-    package = lib.mkOption {
-      type = lib.types.package;
-      default = llmAgentsPackages.codex-acp;
-      description = "Package providing the codex-acp binary";
     };
 
     executable = lib.mkOption {

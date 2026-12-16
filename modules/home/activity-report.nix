@@ -16,14 +16,13 @@
 
 let
   cfg = config.agents.activity-report;
-  flakeCatalogPackages = flake-catalog.packages.${pkgs.stdenv.hostPlatform.system};
+  package = flake-catalog.packages.${pkgs.stdenv.hostPlatform.system}.activity-report;
   toml = pkgs.formats.toml { };
 
-  workmuxEnabled = config.agents.workmux.enable or false;
   workmuxPrefix = config.agents.workmux.settings.worktree_prefix or "workmux-";
 
   # Workmux worker sessions count as unattended since prompts come from the launching agent.
-  workmuxExcludedDirs = lib.optionals (workmuxEnabled && workmuxPrefix != "") [
+  workmuxExcludedDirs = lib.optionals (workmuxPrefix != "") [
     "/[^/]+__worktrees/${lib.strings.escapeRegex workmuxPrefix}"
   ];
 
@@ -51,12 +50,6 @@ in
   options.agents.activity-report = {
     enable = lib.mkEnableOption "activity-report worklog generator";
 
-    package = lib.mkOption {
-      type = lib.types.package;
-      default = flakeCatalogPackages.activity-report;
-      description = "Package providing the activity-report CLI and skill";
-    };
-
     excludedDirs = lib.mkOption {
       type = lib.types.listOf lib.types.str;
       default = [ ];
@@ -82,14 +75,14 @@ in
   config = lib.mkIf cfg.enable {
     programs.activity-report = {
       enable = true;
-      inherit (cfg) package;
+      inherit package;
       # Managed by agents.skills.
       skillDirectories = [ ];
       settings = lib.recursiveUpdate baseSettings cfg.extraSettings;
     };
 
     agents.skills.sources = {
-      activity-report = lib.mkDefault "${cfg.package}/share/skills/activity-report";
+      activity-report = lib.mkDefault "${package}/share/skills/activity-report";
     };
   };
 }

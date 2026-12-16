@@ -6,6 +6,7 @@
   lib,
   agentsLib,
   resolved,
+  statuslinePackage,
   statuslineCfg,
 }:
 
@@ -21,6 +22,6 @@ let
 in
 {
   enable = true;
-  inherit (statuslineCfg) package;
+  package = statuslinePackage;
   inherit settings;
 }

@@ -16,7 +16,7 @@ let
   defaultExecutable = programExecutable "claude" (config.programs.claude-code or { });
 
   package = mkAdapter {
-    pkg = adapterCfg.package;
+    pkg = llmAgentsPackages.claude-agent-acp;
     bin = "claude-agent-acp";
     executableVar = "CLAUDE_CODE_EXECUTABLE";
     inherit (adapterCfg) executable;
@@ -28,12 +28,6 @@ in
       type = lib.types.bool;
       default = true;
       description = "Install and register the claude-agent-acp adapter";
-    };
-
-    package = lib.mkOption {
-      type = lib.types.package;
-      default = llmAgentsPackages.claude-agent-acp;
-      description = "Package providing the claude-agent-acp binary";
     };
 
     executable = lib.mkOption {

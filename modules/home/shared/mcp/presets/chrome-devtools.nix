@@ -15,7 +15,7 @@
 
 let
   p = config.agents.mcp.presets.chromeDevtools;
-  inherit (config.agents.browser) chromiumPackage;
+  inherit (config.agents.resolved) chromiumPackage;
 in
 {
   # ------------------------------------------------------------------------------------------------

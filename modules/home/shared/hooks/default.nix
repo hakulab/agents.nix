@@ -25,7 +25,7 @@ let
 
   json = pkgs.formats.json { };
 
-  fileFormatter = lib.getExe cfg.hooks.fileFormatterPackage;
+  fileFormatter = lib.getExe (pkgs.file-formatter or selfPackages.file-formatter);
 
   resolvedTimeouts = {
     modelConnect = 5;
@@ -209,16 +209,14 @@ in
   # ------------------------------------------------------------------------------------------------
   # Options
   # ------------------------------------------------------------------------------------------------
-  options.agents = {
-    hooks = {
-      fileFormatterPackage = lib.mkOption {
-        type = lib.types.package;
-        default = pkgs.file-formatter or selfPackages.file-formatter;
-        description = "File formatter package invoked by post-edit formatting hooks";
-      };
+  options.agents.resolved = {
+    fileFormatter = lib.mkOption {
+      type = lib.types.str;
+      internal = true;
+      readOnly = true;
     };
 
-    resolved.mkHooks = lib.mkOption {
+    mkHooks = lib.mkOption {
       type = lib.types.anything;
       internal = true;
       readOnly = true;
@@ -229,6 +227,6 @@ in
   # Config
   # ------------------------------------------------------------------------------------------------
   config.agents.resolved = {
-    inherit mkHooks;
+    inherit fileFormatter mkHooks;
   };
 }

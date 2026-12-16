@@ -3,7 +3,6 @@
 # ==================================================================================================
 
 {
-  pkgs,
   lib,
   harness,
   homeManagerModules,
@@ -28,19 +27,8 @@ let
   # ------------------------------------------------------------------------------------------------
   # Helpers
   # ------------------------------------------------------------------------------------------------
-  stubOmp = pkgs.writeShellScriptBin "omp" ''
-    set -euo pipefail
-    printf '%s\n' "$@"
-  '';
-
   ompBase = {
-    agents = {
-      browser.chromiumPackage = null;
-      omp = {
-        enable = true;
-        package = stubOmp;
-      };
-    };
+    agents.omp.enable = true;
   };
 
   evalOmp =
@@ -123,6 +111,16 @@ in
         name = "provider without baseUrl or matching apiUrls throws when generating models.yml";
         ok = throws missingBaseUrlCfg.home.activation.ompModelsYaml.data;
       }
+
+      # --------------------------------------------------------------------------------------------
+      # Companion modules
+      # --------------------------------------------------------------------------------------------
+      {
+        name = "workmux and agent-memory extensions are installed for OMP";
+        ok =
+          combinedCfg.home.file ? ".omp/agent/extensions/workmux-status.ts"
+          && combinedCfg.home.file ? ".omp/agent/extensions/agent-memory.ts";
+      }
     ]
     ++
       assertionChecks
@@ -151,6 +149,7 @@ in
     artifacts = {
       workClaudeProfile = combinedCfg.home.file."${stateDir}/profiles/work-claude.config.yml".source;
       modelsActivation = combinedCfg.home.activation.ompModelsYaml.data;
+      agentMemoryExt = combinedCfg.home.file.".omp/agent/extensions/agent-memory.ts".source;
       ompWrapper = "${findPackage "omp" combinedCfg}/bin/omp";
       ompSwitch = "${findPackage "omp-switch" combinedCfg}/bin/omp-switch";
     };

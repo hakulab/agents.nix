@@ -8,7 +8,6 @@
   resolved,
   scriptsDir,
   workmuxPackage,
-  agentMemoryEnabled,
   agentMemoryPackage,
 }:
 
@@ -37,12 +36,13 @@ let
   };
 
   worktree = import ./worktree.nix {
-    inherit pkgs scriptsDir workmuxPackage;
+    inherit pkgs scriptsDir;
     inherit (sharedHooks) mkNuHook;
+    inherit workmuxPackage;
   };
 
   # ------------------------------------------------------------------------------------------------
-  # Installed hooks and notification events
+  # Event assembly
   # ------------------------------------------------------------------------------------------------
   installed = sharedHooks.install (
     [
@@ -60,12 +60,10 @@ let
     inherit projectNotify;
   };
 
-  agentMemoryEvents = lib.optionalAttrs agentMemoryEnabled (
-    import ./agent-memory.nix {
-      inherit lib agentMemoryPackage;
-      inherit (sharedHooks) timeouts;
-    }
-  );
+  agentMemoryEvents = import ./agent-memory.nix {
+    inherit lib agentMemoryPackage;
+    inherit (sharedHooks) timeouts;
+  };
 in
 {
   events = lib.zipAttrsWith (_: lib.concatLists) [

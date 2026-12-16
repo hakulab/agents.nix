@@ -30,8 +30,14 @@ function setup(
 
   extension(pi as never);
 
+  const emit = async (event: string, ctx: unknown) => {
+    const handler = handlers.get(event);
+    expect(handler).toBeDefined();
+    await handler!({}, ctx);
+  };
+
   return {
-    handlers,
+    emit,
     calls,
     notifications,
     mkCtx: (hasUI: boolean) => ({
@@ -47,11 +53,11 @@ function setup(
 }
 
 test('session_start notifies UI when agent-memory emits a nudge', async () => {
-  const { handlers, calls, notifications, mkCtx } = setup(async () => ({
+  const { emit, calls, notifications, mkCtx } = setup(async () => ({
     stdout: 'Memory consolidation is due.\n',
   }));
 
-  await handlers.get('session_start')?.({}, mkCtx(true));
+  await emit('session_start', mkCtx(true));
 
   expect(calls).toEqual([
     [agentMemory, '--cwd', '/home/u/src/app', 'hook', 'omp', '--event', 'session-start'],
@@ -59,24 +65,39 @@ test('session_start notifies UI when agent-memory emits a nudge', async () => {
   expect(notifications).toEqual([['Memory consolidation is due.', 'info']]);
 });
 
-test('session_start skips notification when headless, empty, or non-zero exit', async () => {
-  const headless = setup(async () => ({ stdout: 'Memory consolidation is due.\n' }));
-  await headless.handlers.get('session_start')?.({}, headless.mkCtx(false));
-  expect(headless.notifications).toEqual([]);
+const skipCases = [
+  {
+    name: 'headless context',
+    hasUI: false,
+    result: { stdout: 'Memory consolidation is due.\n' },
+  },
+  {
+    name: 'empty output',
+    hasUI: true,
+    result: { stdout: '   \n' },
+  },
+  {
+    name: 'non-zero exit',
+    hasUI: true,
+    result: { code: 1, stdout: 'unexpected output\n' },
+  },
+];
 
-  const quiet = setup(async () => ({ stdout: '   \n' }));
-  await quiet.handlers.get('session_start')?.({}, quiet.mkCtx(true));
-  expect(quiet.notifications).toEqual([]);
+test.each(skipCases)('session_start skips notification on $name', async (item) => {
+  const { emit, calls, notifications, mkCtx } = setup(async () => item.result);
 
-  const failed = setup(async () => ({ code: 1, stdout: 'unexpected output\n' }));
-  await failed.handlers.get('session_start')?.({}, failed.mkCtx(true));
-  expect(failed.notifications).toEqual([]);
+  await emit('session_start', mkCtx(item.hasUI));
+
+  expect(calls).toEqual([
+    [agentMemory, '--cwd', '/home/u/src/app', 'hook', 'omp', '--event', 'session-start'],
+  ]);
+  expect(notifications).toEqual([]);
 });
 
 test('session_shutdown records session-end', async () => {
-  const { handlers, calls, mkCtx } = setup(async () => ({ stdout: '' }));
+  const { emit, calls, mkCtx } = setup(async () => ({ stdout: '' }));
 
-  await handlers.get('session_shutdown')?.({}, mkCtx(true));
+  await emit('session_shutdown', mkCtx(true));
 
   expect(calls).toEqual([
     [agentMemory, '--cwd', '/home/u/src/app', 'hook', 'omp', '--event', 'session-end'],
@@ -84,11 +105,11 @@ test('session_shutdown records session-end', async () => {
 });
 
 test('hook failures are swallowed on start and shutdown', async () => {
-  const { handlers, notifications, mkCtx } = setup(async () => {
+  const { emit, notifications, mkCtx } = setup(async () => {
     throw new Error('binary missing');
   });
 
-  await expect(handlers.get('session_start')?.({}, mkCtx(true))).resolves.toBeUndefined();
-  await expect(handlers.get('session_shutdown')?.({}, mkCtx(true))).resolves.toBeUndefined();
+  await expect(emit('session_start', mkCtx(true))).resolves.toBeUndefined();
+  await expect(emit('session_shutdown', mkCtx(true))).resolves.toBeUndefined();
   expect(notifications).toEqual([]);
 });

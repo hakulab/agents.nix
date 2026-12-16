@@ -29,23 +29,27 @@ let
     ];
   };
 
-  standaloneCfg = mkEval {
+  emptyPrefixCfg = mkEval {
     modules = [
       homeManagerModules.activity-report
+      homeManagerModules.workmux
       {
-        agents.activity-report.enable = true;
+        agents = {
+          activity-report.enable = true;
+          workmux.settings.worktree_prefix = "";
+        };
       }
     ];
   };
 in
 check "home-activity-report" [
   {
-    name = "activity-report escapes custom Workmux worktree_prefix and omits regex when workmux is disabled";
+    name = "activity-report escapes custom Workmux worktree_prefix and omits regex when prefix is empty";
     ok =
       workmuxCfg.programs.activity-report.settings.excluded_dirs == [
         "/[^/]+__worktrees/wm\\.v1-"
         "/tmp/scratch"
       ]
-      && !(standaloneCfg.programs.activity-report.settings ? excluded_dirs);
+      && !(emptyPrefixCfg.programs.activity-report.settings ? excluded_dirs);
   }
 ]

@@ -17,17 +17,17 @@
 
 let
   cfg = config.agents.ctx7;
-  unstablePackages = nixpkgs-unstable.legacyPackages.${pkgs.stdenv.hostPlatform.system};
+  package = nixpkgs-unstable.legacyPackages.${pkgs.stdenv.hostPlatform.system}.ctx7;
 
   ctx7Pkg =
     if cfg.apiKeyFile != null then
       agentsLib.wrapPackage {
         inherit pkgs;
-        pkg = cfg.package;
+        pkg = package;
         envFiles.CONTEXT7_API_KEY = cfg.apiKeyFile;
       }
     else
-      cfg.package;
+      package;
 in
 {
   imports = [ sharedModule ];
@@ -37,12 +37,6 @@ in
   # ------------------------------------------------------------------------------------------------
   options.agents.ctx7 = {
     enable = lib.mkEnableOption "Context7 CLI (ctx7)";
-
-    package = lib.mkOption {
-      type = lib.types.package;
-      default = unstablePackages.ctx7;
-      description = "Package providing the ctx7 CLI";
-    };
 
     apiKeyFile = lib.mkOption {
       type = lib.types.nullOr lib.types.str;

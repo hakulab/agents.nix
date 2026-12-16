@@ -15,7 +15,6 @@ let
     homeDirectory
     mkArtifactCheck
     mkEval
-    mkStub
     sampleSkill
     throws
     ;
@@ -240,14 +239,13 @@ let
 
   projectedRulesBundleCfg = mkEval {
     modules = [
-      homeManagerModules.default
+      homeManagerModules.claude-code
+      homeManagerModules.codex
+      homeManagerModules.agy
+      homeManagerModules.omp
       {
         agents = {
-          claude-code = {
-            enable = true;
-            package = mkStub "claude";
-            statusline.package = mkStub "statusline";
-          };
+          claude-code.enable = true;
           codex.enable = true;
           agy.enable = true;
           omp.enable = true;

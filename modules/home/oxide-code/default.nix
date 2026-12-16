@@ -18,43 +18,6 @@
 let
   cfg = config.agents.oxide-code;
   resolved = config.agents.resolved;
-  toml = pkgs.formats.toml { };
-  enabledProfiles = resolved.clientProfiles.oxide-code;
-
-  profiles = import ./profiles.nix {
-    inherit lib agentsLib;
-    inherit (config.agents) providers;
-    profiles = enabledProfiles;
-  };
-
-  # oxide-code uses ox-plugin-memory natively when defaultPlugins.memory is enabled, so skip the
-  # duplicate agentMemory MCP server.
-  enabledMcpServers =
-    if config.programs.oxide-code.defaultPlugins.memory then
-      lib.remove "agentMemory" resolved.mcp.enabledServerNames
-    else
-      resolved.mcp.enabledServerNames;
-
-  mcp = import ./mcp.nix {
-    inherit lib resolved;
-    enabledServers = enabledMcpServers;
-  };
-
-  oxConfig = {
-    statusline.enabled = true;
-  }
-  // lib.optionalAttrs (cfg.auth.defaultProfile != null) {
-    default_model = cfg.auth.defaultProfile;
-  }
-  // lib.optionalAttrs (profiles.providersConfig != { }) {
-    providers = profiles.providersConfig;
-  }
-  // lib.optionalAttrs (profiles.modelsConfig != { }) {
-    models = profiles.modelsConfig;
-  }
-  // lib.optionalAttrs (profiles.profilesConfig != { }) {
-    profiles = profiles.profilesConfig;
-  };
 in
 {
   imports = [
@@ -67,12 +30,6 @@ in
   # ------------------------------------------------------------------------------------------------
   options.agents.oxide-code = {
     enable = lib.mkEnableOption "Oxide Code (ox) coding agent";
-
-    package = lib.mkOption {
-      type = lib.types.nullOr lib.types.package;
-      default = null;
-      description = "Optional Oxide Code package override passed to programs.oxide-code";
-    };
 
     auth = {
       defaultProfile = lib.mkOption {
@@ -93,32 +50,78 @@ in
   # ------------------------------------------------------------------------------------------------
   # Config
   # ------------------------------------------------------------------------------------------------
-  config = lib.mkIf cfg.enable {
-    assertions = [
-      {
-        assertion = cfg.auth.defaultProfile == null || enabledProfiles ? ${cfg.auth.defaultProfile};
-        message = "agents.oxide-code.auth.defaultProfile '${toString cfg.auth.defaultProfile}' is not an enabled oxide-code profile";
-      }
-    ];
+  config = lib.mkIf cfg.enable (
+    let
+      toml = pkgs.formats.toml { };
 
-    programs.oxide-code = {
-      enable = true;
-      defaultPlugins.memory = lib.mkDefault true;
-      defaultSkills.enable = lib.mkDefault true;
-      settings = oxConfig;
-    }
-    // lib.optionalAttrs (cfg.package != null) {
-      inherit (cfg) package;
-    };
+      # --------------------------------------------------------------------------------------------
+      # Subsystem assembly
+      # --------------------------------------------------------------------------------------------
+      # oxide-code uses ox-plugin-memory natively when defaultPlugins.memory is enabled, so skip
+      # the duplicate agentMemory MCP server.
+      enabledMcpServers =
+        if config.programs.oxide-code.defaultPlugins.memory then
+          lib.remove "agentMemory" resolved.mcp.enabledServerNames
+        else
+          resolved.mcp.enabledServerNames;
 
-    xdg.configFile =
-      lib.optionalAttrs (mcp.serversConfig != { }) {
-        "ox/mcp.toml".source = toml.generate "ox-mcp.toml" mcp.mcpConfig;
-      }
-      // lib.optionalAttrs (profiles.modelEntries != [ ]) {
-        "ox/models.toml".source = toml.generate "ox-models.toml" {
-          models = profiles.modelEntries;
-        };
+      mcp = import ./mcp.nix {
+        inherit lib resolved;
+        enabledServers = enabledMcpServers;
       };
-  };
+
+      enabledProfiles = resolved.clientProfiles.oxide-code;
+
+      profiles = import ./profiles.nix {
+        inherit lib agentsLib;
+        inherit (config.agents) providers;
+        profiles = enabledProfiles;
+      };
+
+      # --------------------------------------------------------------------------------------------
+      # Configuration
+      # --------------------------------------------------------------------------------------------
+      oxConfig = {
+        statusline.enabled = true;
+      }
+      // lib.optionalAttrs (cfg.auth.defaultProfile != null) {
+        default_model = cfg.auth.defaultProfile;
+      }
+      // lib.optionalAttrs (profiles.providersConfig != { }) {
+        providers = profiles.providersConfig;
+      }
+      // lib.optionalAttrs (profiles.modelsConfig != { }) {
+        models = profiles.modelsConfig;
+      }
+      // lib.optionalAttrs (profiles.profilesConfig != { }) {
+        profiles = profiles.profilesConfig;
+      };
+    in
+    {
+      assertions = [
+        {
+          assertion = cfg.auth.defaultProfile == null || enabledProfiles ? ${cfg.auth.defaultProfile};
+          message = "agents.oxide-code.auth.defaultProfile '${toString cfg.auth.defaultProfile}' is not an enabled oxide-code profile";
+        }
+      ];
+
+      programs.oxide-code = {
+        enable = true;
+        package = flake-catalog.packages.${pkgs.stdenv.hostPlatform.system}.oxide-code;
+        defaultPlugins.memory = lib.mkDefault true;
+        defaultSkills.enable = lib.mkDefault true;
+        settings = oxConfig;
+      };
+
+      xdg.configFile =
+        lib.optionalAttrs (mcp.serversConfig != { }) {
+          "ox/mcp.toml".source = toml.generate "ox-mcp.toml" mcp.mcpConfig;
+        }
+        // lib.optionalAttrs (profiles.modelEntries != [ ]) {
+          "ox/models.toml".source = toml.generate "ox-models.toml" {
+            models = profiles.modelEntries;
+          };
+        };
+    }
+  );
 }

@@ -21,10 +21,10 @@ def check-settings [settings: record, home_directory: string] {
 
   let plugins = $settings.enabledPlugins
   assert equal $plugins."rust-analyzer-lsp@claude-plugins-official" true
-  assert ("workmux-status@workmux" not-in $plugins)
+  assert equal $plugins."workmux-status@workmux" true
 
   assert equal $settings.autoMemoryEnabled false
-  assert ("workmux" not-in $settings.extraKnownMarketplaces)
+  assert ("workmux" in $settings.extraKnownMarketplaces)
   assert ($settings.processWrapper | str ends-with "claude-process-wrapper")
 }
 
@@ -67,6 +67,23 @@ def check-hooks [hooks: record] {
   assert (has-hook-command $hooks.PostToolUse "claude-code-comment-gate")
   assert (has-hook-command $hooks.SessionStart "hook claude --event session-start")
   assert (has-hook-command $hooks.SessionEnd "hook claude --event session-end")
+  assert (has-hook-command $hooks.WorktreeCreate "claude-code-worktree-create")
+  assert (has-hook-command $hooks.WorktreeRemove "claude-code-worktree-remove")
+
+  let start_messages = (
+    $hooks.SessionStart
+    | each {|group| $group.hooks }
+    | flatten
+    | get statusMessage?
+  )
+  let end_messages = (
+    $hooks.SessionEnd
+    | each {|group| $group.hooks }
+    | flatten
+    | get statusMessage?
+  )
+  assert ("Checking memory consolidation" in $start_messages)
+  assert ("Recording session memory" in $end_messages)
 }
 
 # --------------------------------------------------------------------------------------------------
@@ -119,7 +136,6 @@ def check-profiles [profiles: record] {
   assert ($reviewer | path exists)
   assert ($implementer | path exists)
   assert ("name: reviewer" in (open --raw $reviewer | lines))
-  assert (not ((open --raw $reviewer) | str contains "\nmemory:"))
 
   let gateway = open (referenced-path $gateway_env "claude-code-settings-gw-claude.json")
   assert equal $gateway.modelSettings.claude-sonnet-5-5.autoCompactWindow 400000

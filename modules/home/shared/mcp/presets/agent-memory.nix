@@ -24,13 +24,6 @@ in
   # ------------------------------------------------------------------------------------------------
   options.agents.mcp.presets.agentMemory = {
     enable = lib.mkEnableOption "AgentMemory MCP server preset";
-
-    package = lib.mkOption {
-      type = lib.types.package;
-      default = flake-catalog.packages.${system}.agent-memory;
-      defaultText = lib.literalExpression "flake-catalog.packages.\${system}.agent-memory";
-      description = "Package providing the agent-memory binary";
-    };
   };
 
   # ------------------------------------------------------------------------------------------------
@@ -41,7 +34,7 @@ in
       displayName = lib.mkDefault agentsLib.mcp.presetDisplayNames.agentMemory;
       type = lib.mkDefault "stdio";
       command = lib.mkDefault [
-        (lib.getExe p.package)
+        (lib.getExe flake-catalog.packages.${system}.agent-memory)
         "serve"
         "--mcp"
       ];

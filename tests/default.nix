@@ -3,13 +3,15 @@
 # ==================================================================================================
 
 {
+  self,
   pkgs,
   lib,
+  devkit,
   dk,
   home-manager,
+  flake-catalog,
   agentsLib,
   darwinModules,
-  homeManagerModules,
   darwinPkgs,
   repoRoot,
 }:
@@ -24,9 +26,20 @@ let
   };
 
   homeChecks = import ./home-checks {
-    inherit pkgs lib;
+    inherit
+      self
+      pkgs
+      lib
+      devkit
+      ;
     inherit (dk) nushell;
-    inherit home-manager homeManagerModules darwinPkgs;
+    inherit
+      home-manager
+      flake-catalog
+      agentsLib
+      darwinPkgs
+      repoRoot
+      ;
   };
 
   nuTests = dk.nuTests {
@@ -45,7 +58,7 @@ let
         nativeBuildInputs = [ pkgs.bun ];
       }
       ''
-        bun test ${../scripts/omp}/file-formatter.test.ts ${../scripts/omp}/agent-memory.test.ts
+        bun test ${lib.path.append repoRoot "scripts"}
         touch "$out"
       '';
 in

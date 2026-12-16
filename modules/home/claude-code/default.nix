@@ -59,13 +59,6 @@ in
   options.agents.claude-code = {
     enable = lib.mkEnableOption "Claude Code";
 
-    package = lib.mkOption {
-      type = lib.types.package;
-      default = llm-agents.packages.${system}.claude-code;
-      defaultText = lib.literalExpression "llm-agents.packages.\${system}.claude-code";
-      description = "Base Claude Code package to wrap";
-    };
-
     auth = profiles.options;
 
     plugins = {
@@ -77,13 +70,6 @@ in
     };
 
     statusline = {
-      package = lib.mkOption {
-        type = lib.types.package;
-        default = flake-catalog.packages.${system}.statusline;
-        defaultText = lib.literalExpression "flake-catalog.packages.\${system}.statusline";
-        description = "Package providing the statusline binary";
-      };
-
       costSources = lib.mkOption {
         type = lib.types.listOf (lib.types.attrsOf lib.types.anything);
         default = [ ];
@@ -109,7 +95,7 @@ in
       # --------------------------------------------------------------------------------------------
       # Subsystem assembly
       # --------------------------------------------------------------------------------------------
-      workmuxEnabled = config.agents.workmux.enable or false;
+      claudePackage = llm-agents.packages.${system}.claude-code;
 
       hooks = import ./hooks {
         inherit
@@ -118,10 +104,8 @@ in
           resolved
           scriptsDir
           ;
-        workmuxPackage = config.agents.workmux.package or llm-agents.packages.${system}.workmux;
-        agentMemoryEnabled = config.agents.agent-memory.enable or false;
-        agentMemoryPackage =
-          config.agents.agent-memory.package or flake-catalog.packages.${system}.agent-memory;
+        workmuxPackage = llm-agents.packages.${system}.workmux;
+        agentMemoryPackage = flake-catalog.packages.${system}.agent-memory;
       };
 
       permissionSettings = import ./permissions.nix {
@@ -131,7 +115,7 @@ in
       };
 
       plugins = import ./plugins.nix {
-        inherit lib workmuxEnabled;
+        inherit lib;
         pluginsCfg = cfg.plugins;
       };
 
@@ -141,6 +125,7 @@ in
           agentsLib
           resolved
           ;
+        statuslinePackage = flake-catalog.packages.${system}.statusline;
         statuslineCfg = cfg.statusline;
       };
 
@@ -151,8 +136,8 @@ in
 
       claudeCodeBin = agentsLib.wrapPackage {
         inherit pkgs;
-        pkg = cfg.package;
-        name = "claude-code-${cfg.package.version or "wrapped"}";
+        pkg = claudePackage;
+        name = "claude-code-${claudePackage.version or "wrapped"}";
         bin = "claude";
         inherit wrapArgs;
         envVars = {

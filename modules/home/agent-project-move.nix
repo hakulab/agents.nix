@@ -16,7 +16,7 @@
 
 let
   cfg = config.agents.agent-project-move;
-  flakeCatalogPackages = flake-catalog.packages.${pkgs.stdenv.hostPlatform.system};
+  package = flake-catalog.packages.${pkgs.stdenv.hostPlatform.system}.agent-project-move;
 in
 {
   imports = [
@@ -29,12 +29,6 @@ in
   # ------------------------------------------------------------------------------------------------
   options.agents.agent-project-move = {
     enable = lib.mkEnableOption "agent-project-move session migration CLI";
-
-    package = lib.mkOption {
-      type = lib.types.package;
-      default = flakeCatalogPackages.agent-project-move;
-      description = "Package providing the agent-project-move CLI and skill";
-    };
   };
 
   # ------------------------------------------------------------------------------------------------
@@ -43,13 +37,13 @@ in
   config = lib.mkIf cfg.enable {
     programs.agent-project-move = {
       enable = true;
-      inherit (cfg) package;
+      inherit package;
       # Managed by agents.skills.
       skillDirectories = [ ];
     };
 
     agents.skills.sources = {
-      agent-project-move = lib.mkDefault "${cfg.package}/share/skills/agent-project-move";
+      agent-project-move = lib.mkDefault "${package}/share/skills/agent-project-move";
     };
   };
 }

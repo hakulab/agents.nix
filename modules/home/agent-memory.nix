@@ -17,7 +17,15 @@
 let
   cfg = config.agents.agent-memory;
   system = pkgs.stdenv.hostPlatform.system;
-  skillsDir = "${cfg.package}/share/agent-memory/skills";
+  package = flake-catalog.packages.${system}.agent-memory;
+  skillsDir = "${package}/share/agent-memory/skills";
+
+  anyHarnessEnabled =
+    (config.agents.claude-code.enable or false)
+    || (config.agents.codex.enable or false)
+    || (config.agents.omp.enable or false)
+    || (config.agents.agy.enable or false)
+    || (config.agents.oxide-code.enable or false);
 in
 {
   imports = [ sharedModule ];
@@ -26,13 +34,10 @@ in
   # Options
   # ------------------------------------------------------------------------------------------------
   options.agents.agent-memory = {
-    enable = lib.mkEnableOption "agent-memory cross-harness memory engine";
-
-    package = lib.mkOption {
-      type = lib.types.package;
-      default = flake-catalog.packages.${system}.agent-memory;
-      defaultText = lib.literalExpression "flake-catalog.packages.\${system}.agent-memory";
-      description = "Package providing the agent-memory CLI, MCP server, and bundled skills";
+    enable = lib.mkOption {
+      type = lib.types.bool;
+      default = anyHarnessEnabled;
+      description = "Whether to enable the agent-memory cross-harness memory engine";
     };
   };
 
@@ -40,13 +45,10 @@ in
   # Config
   # ------------------------------------------------------------------------------------------------
   config = lib.mkIf cfg.enable {
-    home.packages = [ cfg.package ];
+    home.packages = [ package ];
 
     agents = {
-      mcp.presets.agentMemory = {
-        enable = lib.mkDefault true;
-        package = lib.mkDefault cfg.package;
-      };
+      mcp.presets.agentMemory.enable = lib.mkDefault true;
 
       skills.sources = {
         memory-dream = lib.mkDefault "${skillsDir}/memory-dream";

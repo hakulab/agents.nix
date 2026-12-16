@@ -118,15 +118,13 @@ in
   options.agents = {
     proxy = agentsLib.proxy.mkProxyOptions "coding agents";
 
-    browser = {
+    resolved = {
       chromiumPackage = lib.mkOption {
         type = lib.types.nullOr lib.types.package;
-        default = (pkgs.browser-tools or selfPackages.browser-tools).chromium;
-        description = "Chromium package used by browser-backed MCP servers and assistants";
+        internal = true;
+        readOnly = true;
       };
-    };
 
-    resolved = {
       configDirs = lib.mkOption {
         type = lib.types.attrsOf lib.types.str;
         readOnly = true;
@@ -145,6 +143,7 @@ in
   # Config
   # ------------------------------------------------------------------------------------------------
   config.agents.resolved = {
+    chromiumPackage = (pkgs.browser-tools or selfPackages.browser-tools).chromium;
     inherit configDirs;
     preferences = {
       askTimeout = 300;

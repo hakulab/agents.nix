@@ -15,10 +15,7 @@ let
     check
     findPackage
     mkEval
-    mkStub
     ;
-
-  stubT3code = mkStub "t3code";
 
   evalT3code =
     {
@@ -31,10 +28,7 @@ let
         homeManagerModules.t3code
         config
       ];
-      baseConfig.agents.t3code = {
-        enable = true;
-        package = stubT3code;
-      };
+      baseConfig.agents.t3code.enable = true;
     };
 
   defaultCfg = evalT3code { };
