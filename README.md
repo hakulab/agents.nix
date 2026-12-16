@@ -8,7 +8,12 @@ Declarative Nix, Home Manager, and nix-darwin modules for coding agents, MCP ser
 
 ## Quickstart
 
-Add `agents-nix` to your flake inputs, import `agents-nix.homeManagerModules.default` (or an individual module from `homeManagerModules`), and enable the clients you use. Every assistant and peripheral tool is disabled by default, companion modules (`agent-memory`, `workmux`) auto-enable once any harness is enabled, and every individual module imports `homeManagerModules.shared` with deduplication. On macOS with nix-darwin, import `agents-nix.darwinModules.default` alongside `homebrew.enable = true` to manage desktop apps and computer-use tools declaratively.
+Add `agents-nix` to your flake inputs, import `agents-nix.homeManagerModules.default` (or an individual module from `homeManagerModules`), and enable the clients you use:
+
+- Every assistant and peripheral tool is disabled by default.
+- Companion modules (`agent-memory`, `workmux`) auto-enable once any harness is enabled.
+- Individual modules import `homeManagerModules.shared` with deduplication.
+- On macOS with nix-darwin, import `agents-nix.darwinModules.default` alongside `homebrew.enable = true` to manage desktop apps and computer-use tools declaratively.
 
 ```nix
 {
@@ -56,15 +61,25 @@ Add `agents-nix` to your flake inputs, import `agents-nix.homeManagerModules.def
 }
 ```
 
-Supply each secret as a runtime file path string, such as `"/run/secrets/api-key"`. Literal environment values and HTTP headers in your Nix configuration are written to the Nix store.
+## Configuration
 
-For clients that support authentication profiles, use `config.agents.resolved.clientProfiles.<client>` to select a default profile. The read-only map applies the client's allowlists and API restrictions before generating client-specific files.
+- **Secrets**: Supply each secret as a runtime file path string (literal environment values and HTTP headers are written to the Nix store).
+- **Profiles**: Select a client's default profile from `config.agents.resolved.clientProfiles.<client>`, which applies that client's allowlists and API restrictions before generating config files.
 
-See [`flake.nix`](flake.nix) for exported outputs, [`modules/home/`](modules/home/) and [`modules/darwin/`](modules/darwin/) for available modules and option definitions, and [`packages/`](packages/) for companion packages. Prompts, instructions, skills, and helper scripts live as plain files under [`assets/`](assets/) and [`scripts/`](scripts/) for browsing or adapting outside Nix, while the Nix modules expand `@placeholder@` tokens and wrap scripts at build time.
+## Layout
+
+| Path                                 | Contents                                                            |
+| ------------------------------------ | ------------------------------------------------------------------- |
+| [`flake.nix`](flake.nix)             | Exported flake outputs                                              |
+| [`modules/home/`](modules/home/)     | Home Manager modules and option definitions                         |
+| [`modules/darwin/`](modules/darwin/) | nix-darwin modules for macOS desktop apps and computer-use tools    |
+| [`packages/`](packages/)             | Companion packages                                                  |
+| [`assets/`](assets/)                 | Plain prompt, instruction, and skill files (expanded at build time) |
+| [`scripts/`](scripts/)               | Helper scripts wrapped at build time                                |
 
 ## Cache
 
-Input flakes' `nixConfig` is not inherited. Configure the binary cache in your root flake:
+Input flakes' `nixConfig` is not inherited. Configure the binary cache in your root flake (or under `nix.settings` for NixOS / nix-darwin according to your host's trust policy):
 
 ```nix
 nixConfig = {
@@ -75,15 +90,11 @@ nixConfig = {
 };
 ```
 
-For NixOS or nix-darwin, place the same settings under `nix.settings` according to your host's trust policy.
-
 ## Documentation
 
-See [`docs/agent-company.md`](docs/agent-company.md) for the multi-agent architecture, recommended stack, and model tiering overview.
-
-## Development
-
-See [`AGENTS.md`](AGENTS.md) for contributor rules and verification commands, and [`RELEASING.md`](RELEASING.md) for the release contract.
+- [`docs/agent-company.md`](docs/agent-company.md): Multi-agent architecture, recommended stack, and model tiering overview.
+- [`AGENTS.md`](AGENTS.md): Contributor rules and verification commands.
+- [`RELEASING.md`](RELEASING.md): Release contract.
 
 ## License
 
