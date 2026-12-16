@@ -15,6 +15,11 @@ def check-settings [settings: record, home_directory: string] {
   assert ("mcp__CustomHttp__edit_item" not-in $settings.permissions.allow)
   assert ("mcp__AgentMemory__memory_search" in $settings.permissions.allow)
   assert ("mcp__AgentMemory__memory_write" in $settings.permissions.allow)
+  assert ("Bash(agent-memory search *)" in $settings.permissions.allow)
+  assert ("Bash(agent-memory write *)" in $settings.permissions.allow)
+  assert (
+    $settings.autoMode.allow | any {|entry| $entry | str starts-with "Memory migration:" }
+  )
   assert (
     $settings.autoMode.environment | any {|entry| $entry | str contains "github.com/example-org" }
   )
