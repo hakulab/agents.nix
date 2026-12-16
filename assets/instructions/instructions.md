@@ -34,7 +34,7 @@ Secrets live in secret files, environment variables, and credential files such a
 
 - When parallel writers share a working tree, treat `git stash`, `git checkout --`, `git reset --hard`, and `git clean -f` as destructive.
 - `git commit` takes the whole index, including files another session staged, so check `git diff --cached --name-only` right before committing and `git show --stat HEAD` after.
-- Create worktrees with Workmux (`git-workflow`) and never an assistant's built-in worktree feature (`--worktree`, `/worktree`, `create_worktree`, `/wt`, or `omp worktree add`).
+- Create worktrees with Workmux (`git-workflow`), and never use a built-in assistant worktree feature that bypasses Workmux (unhooked `--worktree`, `/worktree`, `create_worktree`, `/wt`, or `omp worktree add`). Claude Code's worktree hooks route through Workmux (see [Terminals and Workmux](@docsDir@/terminals-and-workmux.md)).
 
 ## Environment and Shell
 

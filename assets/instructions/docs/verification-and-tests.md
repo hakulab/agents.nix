@@ -13,15 +13,16 @@ Rules for debugging, verification, and test suites across repositories.
 
 ### Scope and Coverage
 
-- Add a permanent test only for a concrete regression risk or non-obvious contract that existing coverage does not protect. Before keeping it, break the behavior it guards and confirm that it fails. Avoid structural-only assertions (`assert_eq!(items.len(), 3)`) that pass even when the behavior is wrong. Never write negative-diff assertions that only check removed headings or deleted text are absent, or mirror-implementation and constant-mirroring tests that duplicate production logic or constants, since neither verifies real behavior.
+- Add a permanent test only for a concrete regression risk or non-obvious contract that existing coverage does not protect. Before keeping it, break the behavior it guards and confirm that it fails.
+- Assert observable behavior. Avoid structural-only assertions (`assert_eq!(items.len(), 3)`) that pass even when behavior is wrong, and never write negative-diff assertions that only check removed headings or deleted text are absent, or mirror-implementation and constant-mirroring tests that duplicate production logic or constants, since none verify real behavior.
 - Keep the suite lean and aimed at the project's core behavior. Test wrapper code only with the one or two cases that pin a non-obvious contract.
 - Drop or merge tests whose coverage is subsumed by others.
 - For a script whose behavior depends on large external state, test its pure functions with tables and validate the rest with a real run.
 
 ### Inputs
 
-- Write test data with neutral, invented names (`/home/u/src/app`, `example.com`), never paths, repositories, hosts, or accounts from the user's own environment. When a case depends on a real value's shape, such as an underscore that `LIKE` would treat as a wildcard, keep the shape under a generic name.
-- Keep each test directory's fixtures self-contained, extracting fixtures shared across test directories into a dedicated shared directory so each test suite stays independent. Never reference another test's fixtures with `../`.
+- Write test data with neutral, invented names (`/home/u/src/app`, `example.com`) and exclude paths, repositories, hosts, and accounts from the user's own environment. When a case depends on a real value's shape, such as an underscore that `LIKE` would treat as a wildcard, keep the shape under a generic name.
+- Keep each test directory's fixtures self-contained without `../` cross-references, extracting fixtures shared across test directories into a dedicated shared directory so each test suite stays independent.
 
 ### Structure and Execution
 
