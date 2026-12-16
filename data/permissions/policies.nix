@@ -95,8 +95,8 @@ in
     reason = ''
       Running the `memory-migrate` skill when the user requests it is allowed without separate user
       approval, including reading legacy assistant memory files and importing them into
-      `agent-memory` via the `agent-memory` CLI or MCP tools. Deleting legacy memory files or
-      modifying external repository files still requires explicit user approval.
+      `agent-memory` via its CLI or MCP tools. Deleting legacy memory files or modifying external
+      repository files still requires explicit user approval.
     '';
   }
 ]
