@@ -100,6 +100,8 @@ in
 
       permissionConfigFile = yaml.generate "omp-permissions.yml" (import ./permissions.nix);
 
+      workmux = llm-agents.packages.${system}.workmux;
+
       # --------------------------------------------------------------------------------------------
       # Package wrapper
       # --------------------------------------------------------------------------------------------
@@ -167,9 +169,8 @@ in
                   inherit (resolved) fileFormatter;
                 };
 
-            ".omp/agent/extensions/workmux-status.ts".source = "${
-              llm-agents.packages.${system}.workmux.src
-            }/resources/omp/extensions/workmux-status.ts";
+            ".omp/agent/extensions/workmux-status.ts".source =
+              "${workmux.src}/resources/omp/extensions/workmux-status.ts";
 
             ".omp/agent/extensions/agent-memory.ts".source =
               pkgs.replaceVars (lib.path.append repoRoot "scripts/omp/agent-memory.ts")

@@ -16,6 +16,9 @@
 }:
 
 let
+  # ------------------------------------------------------------------------------------------------
+  # Mock inputs
+  # ------------------------------------------------------------------------------------------------
   mkStubFor = evalPkgs: name: evalPkgs.writeShellScriptBin name "exit 0";
 
   mkMockPackagesFor =
@@ -33,11 +36,6 @@ let
           "$@"
       '';
 
-      omp = evalPkgs.writeShellScriptBin "omp" ''
-        set -euo pipefail
-        printf '%s\n' "$@"
-      '';
-
       codex =
         (evalPkgs.writeShellScriptBin "codex" ''
           if [ "''${1-}" = "debug" ] && [ "''${2-}" = "models" ]; then
@@ -48,6 +46,16 @@ let
           version = "0.0.0";
         };
 
+      omp = evalPkgs.writeShellScriptBin "omp" ''
+        set -euo pipefail
+        printf '%s\n' "$@"
+      '';
+
+      t3codeBase = stub "t3code";
+      t3code = t3codeBase // {
+        override = _: t3codeBase;
+      };
+
       workmuxSrc = evalPkgs.runCommand "workmux-src" { } ''
         mkdir -p "$out/resources/omp/extensions"
         echo "export default function () {}" > "$out/resources/omp/extensions/workmux-status.ts"
@@ -56,13 +64,16 @@ let
       workmux = (stub "workmux") // {
         src = workmuxSrc;
       };
-
-      t3codeBase = stub "t3code";
-      t3code = t3codeBase // {
-        override = _: t3codeBase;
-      };
     in
     {
+      flake-catalog = {
+        activity-report = stub "activity-report";
+        agent-memory = stub "agent-memory";
+        agent-project-move = stub "agent-project-move";
+        oxide-code = stub "ox";
+        statusline = stub "statusline";
+      };
+
       llm-agents = {
         antigravity-cli = agy;
         ccusage = stub "ccusage";
@@ -71,14 +82,6 @@ let
         inherit codex;
         codex-acp = stub "codex-acp";
         inherit omp workmux;
-      };
-
-      flake-catalog = {
-        activity-report = stub "activity-report";
-        agent-memory = stub "agent-memory";
-        agent-project-move = stub "agent-project-move";
-        oxide-code = stub "ox";
-        statusline = stub "statusline";
       };
 
       nixpkgs-unstable = {
@@ -102,13 +105,13 @@ let
 
   mockPackagesBySystem = lib.mapAttrs (_: mkMockPackagesFor) pkgsBySystem;
 
-  mockLlmAgents = {
-    packages = lib.mapAttrs (_: p: p.llm-agents) mockPackagesBySystem;
-  };
-
   mockFlakeCatalog = {
     inherit (flake-catalog) homeManagerModules;
     packages = lib.mapAttrs (_: p: p.flake-catalog) mockPackagesBySystem;
+  };
+
+  mockLlmAgents = {
+    packages = lib.mapAttrs (_: p: p.llm-agents) mockPackagesBySystem;
   };
 
   mockNixpkgsUnstable = {
@@ -120,6 +123,9 @@ let
     packages = lib.mapAttrs (_: p: p.self) mockPackagesBySystem;
   };
 
+  # ------------------------------------------------------------------------------------------------
+  # Module and harness setup
+  # ------------------------------------------------------------------------------------------------
   homeManagerModules = import ../../modules/home {
     self = mockSelf;
     nixpkgs-unstable = mockNixpkgsUnstable;
@@ -139,6 +145,9 @@ let
     stubs = mockPackagesBySystem.${pkgs.stdenv.hostPlatform.system};
   };
 
+  # ------------------------------------------------------------------------------------------------
+  # Check suites
+  # ------------------------------------------------------------------------------------------------
   sharedChecks = import ./shared.nix {
     inherit lib harness homeManagerModules;
   };
