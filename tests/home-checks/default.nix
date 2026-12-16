@@ -26,16 +26,6 @@ let
     let
       stub = mkStubFor evalPkgs;
 
-      agy = evalPkgs.writeShellScriptBin "agy" ''
-        printf '%s\n' \
-          "''${HTTPS_PROXY-}" \
-          "''${NO_PROXY-}" \
-          "''${GEMINI_API_KEY-}" \
-          "''${GOOGLE_GEMINI_BASE_URL-}" \
-          "''${AGY_ADC_AUTH-}" \
-          "$@"
-      '';
-
       codex =
         (evalPkgs.writeShellScriptBin "codex" ''
           if [ "''${1-}" = "debug" ] && [ "''${2-}" = "models" ]; then
@@ -45,6 +35,16 @@ let
         // {
           version = "0.0.0";
         };
+
+      agy = evalPkgs.writeShellScriptBin "agy" ''
+        printf '%s\n' \
+          "''${HTTPS_PROXY-}" \
+          "''${NO_PROXY-}" \
+          "''${GEMINI_API_KEY-}" \
+          "''${GOOGLE_GEMINI_BASE_URL-}" \
+          "''${AGY_ADC_AUTH-}" \
+          "$@"
+      '';
 
       omp = evalPkgs.writeShellScriptBin "omp" ''
         set -euo pipefail
