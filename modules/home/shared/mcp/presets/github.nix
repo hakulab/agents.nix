@@ -21,7 +21,7 @@ let
 
   curlBin = lib.getExe pkgs.curl;
   ghBin = lib.getExe (config.programs.gh.package or pkgs.gh);
-  mcpServerGithub = pkgs.mcp-server-github or selfPackages.mcp-server-github;
+  mcpServerGithub = selfPackages.mcp-server-github;
 
   fallbackCheck = lib.optionalString (p.fallbackTokenFile != null) ''
     if [[ -s ${esc p.fallbackTokenFile} ]]; then

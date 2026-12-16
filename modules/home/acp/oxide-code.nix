@@ -25,12 +25,6 @@ in
       description = "Register the Oxide Code ACP server";
     };
 
-    package = lib.mkOption {
-      type = lib.types.package;
-      default = flakeCatalogPackages.oxide-code;
-      description = "Fallback package providing the ox binary";
-    };
-
     executable = lib.mkOption {
       type = lib.types.nullOr lib.types.str;
       default = defaultExecutable;
@@ -38,7 +32,7 @@ in
     };
   };
 
-  packages = lib.optional (adapterCfg.enable && needsOxPackage) adapterCfg.package;
+  packages = lib.optional (adapterCfg.enable && needsOxPackage) flakeCatalogPackages.oxide-code;
 
   agents = lib.optionalAttrs adapterCfg.enable {
     ox.argv = [

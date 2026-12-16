@@ -158,14 +158,15 @@
         checks =
           packages
           // import ./tests {
-            inherit pkgs;
+            inherit self pkgs;
             inherit (nixpkgs) lib;
             inherit
+              devkit
               dk
               home-manager
+              flake-catalog
               agentsLib
               darwinModules
-              homeManagerModules
               ;
             darwinPkgs = nixpkgs.legacyPackages.aarch64-darwin;
             repoRoot = ./.;

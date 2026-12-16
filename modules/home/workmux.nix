@@ -16,7 +16,7 @@
 
 let
   cfg = config.agents.workmux;
-  llmAgentsPackages = llm-agents.packages.${pkgs.stdenv.hostPlatform.system};
+  package = llm-agents.packages.${pkgs.stdenv.hostPlatform.system}.workmux;
   yaml = pkgs.formats.yaml { };
 
   configFile = yaml.generate "workmux-config.yaml" cfg.settings;
@@ -35,7 +35,7 @@ let
   workmuxSkillFiles = lib.genAttrs' workmuxSkills (
     name:
     lib.nameValuePair ".agents/skills/${name}" {
-      source = "${cfg.package}/share/skills/workmux/${name}";
+      source = "${package}/share/skills/workmux/${name}";
     }
   );
 in
@@ -46,12 +46,10 @@ in
   # Options
   # ------------------------------------------------------------------------------------------------
   options.agents.workmux = {
-    enable = lib.mkEnableOption "Workmux agent orchestration";
-
-    package = lib.mkOption {
-      type = lib.types.package;
-      default = llmAgentsPackages.workmux;
-      description = "Package providing the workmux CLI and bundled skills";
+    enable = lib.mkOption {
+      type = lib.types.bool;
+      default = config.agents.resolved.anyHarnessEnabled;
+      description = "Whether to enable Workmux agent orchestration";
     };
 
     settings = lib.mkOption {
@@ -86,14 +84,9 @@ in
   # Config
   # ------------------------------------------------------------------------------------------------
   config = lib.mkIf cfg.enable {
-    home.packages = [ cfg.package ];
+    home.packages = [ package ];
 
-    home.file =
-      workmuxSkillFiles
-      // lib.optionalAttrs (config.agents.omp.enable or false) {
-        ".omp/agent/extensions/workmux-status.ts".source =
-          "${cfg.package.src}/resources/omp/extensions/workmux-status.ts";
-      };
+    home.file = workmuxSkillFiles;
 
     xdg.configFile."workmux/config.yaml".source = configFile;
 

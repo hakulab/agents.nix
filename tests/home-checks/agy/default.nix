@@ -24,18 +24,7 @@ let
   # ------------------------------------------------------------------------------------------------
   # Helpers
   # ------------------------------------------------------------------------------------------------
-  stubAgy = pkgs.writeShellScriptBin "agy" ''
-    printf '%s\n' \
-      "''${HTTPS_PROXY-}" \
-      "''${NO_PROXY-}" \
-      "''${GEMINI_API_KEY-}" \
-      "''${GOOGLE_GEMINI_BASE_URL-}" \
-      "''${AGY_ADC_AUTH-}" \
-      "$@"
-  '';
-
   stubGemini = mkStub "gemini-cli";
-  stubWorkmux = mkStub "workmux";
 
   fixtureKey = "${pkgs.writeText "agy-fixture-key" "fixture-key\n"}";
   explicitExecutable = "/fixtures/local/bin/agy";
@@ -65,7 +54,6 @@ let
     agents = {
       agy = {
         enable = true;
-        package = stubAgy;
         auth.defaultProfile = "official";
         desktop.enable = true;
       };
@@ -176,10 +164,7 @@ let
           extraCfg
           {
             xdg.stateHome = builtins.unsafeDiscardStringContext "${state}";
-            agents.agy = {
-              enable = lib.mkDefault true;
-              package = lib.mkDefault stubAgy;
-            };
+            agents.agy.enable = lib.mkDefault true;
           }
         ];
       };
@@ -201,7 +186,6 @@ let
     {
       agents.agy = {
         enable = true;
-        package = stubAgy;
         desktop.enable = false;
       };
 
@@ -211,10 +195,7 @@ let
 
   fallbackCfg = evalAcpWith [
     {
-      agents.acp.agyAdapter = {
-        enable = true;
-        package = stubAgy;
-      };
+      agents.acp.agyAdapter.enable = true;
 
       programs.antigravity-cli = {
         enable = true;
@@ -227,7 +208,6 @@ let
     {
       agents.acp.agyAdapter = {
         enable = true;
-        package = stubAgy;
         executable = explicitExecutable;
       };
     }
@@ -237,39 +217,22 @@ let
   # Statusline and Workmux
   # ------------------------------------------------------------------------------------------------
   customStatuslineModelCfg = evalAgy {
-    agents.agy = {
-      enable = true;
-      package = stubAgy;
-    };
+    agents.agy.enable = true;
 
     programs.statusline.settings.models.custom = "Custom";
   };
 
-  hooksWorkmuxCfg = mkEval {
-    modules = [
-      homeManagerModules.agy
-      homeManagerModules.workmux
-      {
-        agents = {
-          agy = {
-            enable = true;
-            package = stubAgy;
-          };
+  hooksWorkmuxCfg = evalAgy {
+    agents = {
+      agy.enable = true;
 
-          workmux = {
-            enable = true;
-            package = stubWorkmux;
-          };
+      modelCall = {
+        enable = true;
+        baseUrl = "https://gateway.example.test/v1";
+      };
 
-          modelCall = {
-            enable = true;
-            baseUrl = "https://gateway.example.test/v1";
-          };
-
-          instructions.extraSections = "Project guidance.";
-        };
-      }
-    ];
+      instructions.extraSections = "Project guidance.";
+    };
   };
 in
 {
@@ -328,7 +291,7 @@ in
       # Hooks and instructions
       # --------------------------------------------------------------------------------------------
       {
-        name = "workmux installs agy status hooks and AGENTS.md includes shared instructions";
+        name = "agy installs workmux status hooks and AGENTS.md includes shared instructions";
         ok =
           let
             hooksJson = hooksWorkmuxCfg.home.file.".gemini/config/hooks.json".source.value;
@@ -393,10 +356,7 @@ in
       assertionChecks
         {
           modules = [ homeManagerModules.agy ];
-          baseConfig.agents.agy = {
-            enable = true;
-            package = stubAgy;
-          };
+          baseConfig.agents.agy.enable = true;
         }
         [
           {

@@ -3,14 +3,10 @@
 # ==================================================================================================
 
 {
-  lib,
-  agentMemoryPackage,
   timeouts,
 }:
 
 let
-  agentMemory = lib.getExe agentMemoryPackage;
-
   mkEventHook =
     {
       event,
@@ -21,7 +17,7 @@ let
         hooks = [
           {
             type = "command";
-            command = "${agentMemory} hook codex --event ${event}";
+            command = "agent-memory hook codex --event ${event}";
             inherit timeout;
           }
         ];

@@ -37,7 +37,7 @@ let
 
   package = agentsLib.wrapPackage {
     inherit pkgs;
-    pkg = adapterCfg.package;
+    pkg = llmAgentsPackages.antigravity-cli;
     bin = "agy";
     wrapArgs = [
       "--add-flags"
@@ -56,12 +56,6 @@ in
       default = config.agents.agy.enable or false;
       defaultText = lib.literalExpression "config.agents.agy.enable or false";
       description = "Register the Antigravity CLI ACP server";
-    };
-
-    package = lib.mkOption {
-      type = lib.types.package;
-      default = llmAgentsPackages.antigravity-cli;
-      description = "Fallback package providing the agy binary";
     };
 
     executable = lib.mkOption {

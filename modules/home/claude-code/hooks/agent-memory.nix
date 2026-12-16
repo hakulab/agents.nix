@@ -11,20 +11,32 @@
 let
   agentMemory = lib.getExe agentMemoryPackage;
 
-  mkEventHook = event: [
+  mkEventHook =
     {
-      hooks = [
-        {
-          type = "command";
-          command = "${agentMemory} hook claude --event ${event}";
-          timeout = timeouts.tool;
-          statusMessage = "Checking memory consolidation";
-        }
-      ];
-    }
-  ];
+      event,
+      statusMessage,
+    }:
+    [
+      {
+        hooks = [
+          {
+            type = "command";
+            command = "${agentMemory} hook claude --event ${event}";
+            timeout = timeouts.tool;
+            inherit statusMessage;
+          }
+        ];
+      }
+    ];
 in
 {
-  SessionStart = mkEventHook "session-start";
-  SessionEnd = mkEventHook "session-end";
+  SessionStart = mkEventHook {
+    event = "session-start";
+    statusMessage = "Checking memory consolidation";
+  };
+
+  SessionEnd = mkEventHook {
+    event = "session-end";
+    statusMessage = "Recording session memory";
+  };
 }

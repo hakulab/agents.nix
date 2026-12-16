@@ -15,8 +15,8 @@ let
     findPackage
     mkArtifactCheck
     mkEval
-    mkStub
     sampleSkill
+    stubs
     throws
     ;
   inherit (harness.fixtures)
@@ -29,14 +29,10 @@ let
   # ------------------------------------------------------------------------------------------------
   # Helpers
   # ------------------------------------------------------------------------------------------------
-  stubOx = mkStub "ox";
-  stubAgentMemory = mkStub "agent-memory";
+  stubOx = stubs.flake-catalog.oxide-code;
 
   oxideCodeBase = {
-    agents.oxide-code = {
-      enable = true;
-      package = stubOx;
-    };
+    agents.oxide-code.enable = true;
   };
 
   evalOx =
@@ -66,18 +62,12 @@ let
   };
 
   agentMemoryMcpCfg = evalOx {
-    agents.mcp.presets.agentMemory = {
-      enable = true;
-      package = stubAgentMemory;
-    };
+    agents.mcp.presets.agentMemory.enable = true;
   };
 
   agentMemoryMcpFallbackCfg = evalOx {
     programs.oxide-code.defaultPlugins.memory = false;
-    agents.mcp.presets.agentMemory = {
-      enable = true;
-      package = stubAgentMemory;
-    };
+    agents.mcp.presets.agentMemory.enable = true;
   };
 
   multiCaCfg = evalOx {
@@ -119,10 +109,7 @@ let
   standaloneAcpCfg = evalAcpWith [
     homeManagerModules.oxide-code
     {
-      agents.acp.oxideCodeAdapter = {
-        enable = true;
-        package = stubOx;
-      };
+      agents.acp.oxideCodeAdapter.enable = true;
     }
   ];
 

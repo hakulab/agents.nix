@@ -25,6 +25,10 @@ def main [] {
   assert ($anthropic.apiKey | str contains "/run/secrets/gw-omp")
   assert ("gw/primary" in ($anthropic.models | get id))
 
+  let agent_memory_ext = open --raw $artifacts.agentMemoryExt
+  assert (not ($agent_memory_ext | str contains "@agentMemory@"))
+  assert ($agent_memory_ext | str contains "/bin/agent-memory")
+
   let switch_help = ^$artifacts.ompSwitch --help | complete
   assert equal $switch_help.exit_code 0 $switch_help.stderr
   assert ($switch_help.stdout | str contains "omp-switch")

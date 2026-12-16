@@ -17,7 +17,7 @@
 
 let
   cfg = config.agents.ccusage;
-  llmAgentsPackages = llm-agents.packages.${pkgs.stdenv.hostPlatform.system};
+  package = llm-agents.packages.${pkgs.stdenv.hostPlatform.system}.ccusage;
   json = pkgs.formats.json { };
 
   piStoreSubmodule = lib.types.submodule {
@@ -94,12 +94,6 @@ in
   options.agents.ccusage = {
     enable = lib.mkEnableOption "ccusage token and cost tracker";
 
-    package = lib.mkOption {
-      type = lib.types.package;
-      default = llmAgentsPackages.ccusage;
-      description = "Package providing the ccusage CLI";
-    };
-
     piStores = lib.mkOption {
       type = lib.types.listOf piStoreSubmodule;
       default = [ ];
@@ -117,7 +111,7 @@ in
   # Config
   # ------------------------------------------------------------------------------------------------
   config = lib.mkIf cfg.enable {
-    home.packages = [ cfg.package ];
+    home.packages = [ package ];
 
     # ccusage discovers configuration for all agents in the Claude XDG config directory.
     xdg.configFile = lib.mkIf (ccusageConfig != { }) {

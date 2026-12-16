@@ -7,6 +7,7 @@
   pkgs,
   lib,
   agentsLib,
+  codexPackage,
 }:
 
 let
@@ -17,8 +18,7 @@ let
   stateDir = "${config.xdg.stateHome}/codex";
 
   mkModelCatalog = import ./models.nix {
-    inherit pkgs lib;
-    codexPackage = cfg.package;
+    inherit pkgs lib codexPackage;
   };
 
   # ------------------------------------------------------------------------------------------------

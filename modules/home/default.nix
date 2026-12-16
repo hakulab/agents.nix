@@ -52,7 +52,6 @@ let
         inherit
           devkit
           llm-agents
-          flake-catalog
           agentsLib
           repoRoot
           sharedModule

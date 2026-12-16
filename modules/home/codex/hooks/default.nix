@@ -6,9 +6,6 @@
   lib,
   resolved,
   scriptsDir,
-  workmuxEnabled,
-  agentMemoryEnabled,
-  agentMemoryPackage,
 }:
 
 let
@@ -34,14 +31,11 @@ let
     compactContext
   ];
 
-  workmuxEvents = lib.optionalAttrs workmuxEnabled (import ./workmux.nix);
+  workmuxEvents = import ./workmux.nix;
 
-  agentMemoryEvents = lib.optionalAttrs agentMemoryEnabled (
-    import ./agent-memory.nix {
-      inherit lib agentMemoryPackage;
-      inherit (sharedHooks) timeouts;
-    }
-  );
+  agentMemoryEvents = import ./agent-memory.nix {
+    inherit (sharedHooks) timeouts;
+  };
 in
 {
   events = lib.zipAttrsWith (_: lib.concatLists) [

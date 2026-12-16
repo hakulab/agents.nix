@@ -13,14 +13,8 @@ let
     check
     findPackage
     mkEval
-    mkStub
+    stubs
     ;
-
-  stubAgentMemory = mkStub "agent-memory";
-  stubClaude = mkStub "claude";
-  stubOx = mkStub "ox";
-  stubStatusline = mkStub "statusline";
-  stubWorkmux = mkStub "workmux";
 
   sharedOnlyCfg = mkEval { modules = [ homeManagerModules.shared ]; };
   defaultDisabledCfg = mkEval { modules = [ homeManagerModules.default ]; };
@@ -39,45 +33,19 @@ let
       homeManagerModules.default
       {
         agents = {
-          claude-code = {
-            enable = true;
-            package = stubClaude;
-            statusline.package = stubStatusline;
-          };
-
+          claude-code.enable = true;
           codex.enable = true;
           agy.enable = true;
           omp.enable = true;
-          oxide-code = {
-            enable = true;
-            package = stubOx;
-          };
+          oxide-code.enable = true;
 
           acp.enable = true;
           activity-report.enable = true;
-          agent-memory = {
-            enable = true;
-            package = stubAgentMemory;
-          };
           agent-project-move.enable = true;
           ccusage.enable = true;
           ctx7.enable = true;
           t3code.enable = true;
-
-          workmux = {
-            enable = true;
-            package = stubWorkmux;
-          };
         };
-      }
-    ];
-  };
-
-  codexOnlyCfg = mkEval {
-    modules = [
-      homeManagerModules.default
-      {
-        agents.codex.enable = true;
       }
     ];
   };
@@ -85,12 +53,6 @@ let
   hasHookCommand =
     command: entries:
     lib.any (entry: lib.any (hook: (hook.command or "") == command) (entry.hooks or [ ])) entries;
-
-  hasHookSuffix =
-    suffix: entries:
-    lib.any (
-      entry: lib.any (hook: lib.hasSuffix suffix (hook.command or "")) (entry.hooks or [ ])
-    ) entries;
 in
 check "home-default" [
   # ------------------------------------------------------------------------------------------------
@@ -100,6 +62,8 @@ check "home-default" [
     name = "homeManagerModules.default adds no packages or config files when nothing is enabled";
     ok =
       defaultDisabledCfg.home.packages == sharedOnlyCfg.home.packages
+      && !defaultDisabledCfg.agents.workmux.enable
+      && !defaultDisabledCfg.agents.agent-memory.enable
       && !(defaultDisabledCfg.xdg.configFile ? "workmux/config.yaml")
       && !(defaultDisabledCfg.xdg.configFile ? "claude/ccusage.json")
       && !(defaultDisabledCfg.xdg.configFile ? "ox/config.toml");
@@ -118,10 +82,11 @@ check "home-default" [
       let
         agyPkg = combinedCfg.programs.antigravity-cli.package;
         statuslineModels = combinedCfg.programs.statusline.settings.models;
+        stubOx = stubs.flake-catalog.oxide-code;
       in
       combinedCfg.programs.claude-code.enable
       && combinedCfg.programs.statusline.enable
-      && combinedCfg.programs.statusline.package == stubStatusline
+      && combinedCfg.programs.statusline.package == stubs.flake-catalog.statusline
       && statuslineModels != { }
       && lib.all builtins.isString (builtins.attrValues statuslineModels)
       && combinedCfg.programs.codex.enable
@@ -146,46 +111,30 @@ check "home-default" [
   }
 
   # ------------------------------------------------------------------------------------------------
-  # Workmux integration
+  # Companion modules (workmux and agent-memory)
   # ------------------------------------------------------------------------------------------------
   {
-    name = "workmux integrates with Claude Code, OMP, and Antigravity CLI when enabled together";
+    name = "workmux auto-enables with any harness and integrates across OMP, Antigravity CLI, and Codex";
     ok =
       let
         agyHooks = combinedCfg.home.file.".gemini/config/hooks.json".source.value;
-      in
-      combinedCfg.home.file ? ".omp/agent/extensions/workmux-status.ts" && agyHooks ? workmux;
-  }
-  {
-    name = "workmux installs Codex status hooks by default when both modules are enabled";
-    ok =
-      let
         codexHooks = combinedCfg.agents.codex.finalSettings.hooks;
       in
-      hasHookCommand "workmux register-agent" codexHooks.SessionStart
+      combinedCfg.agents.workmux.enable
+      && combinedCfg.home.file ? ".omp/agent/extensions/workmux-status.ts"
+      && agyHooks ? workmux
+      && hasHookCommand "workmux register-agent" codexHooks.SessionStart
       && hasHookCommand "workmux set-window-status done" codexHooks.Stop;
   }
   {
-    name = "codex without workmux enabled does not receive Workmux status hooks";
-    ok =
-      !codexOnlyCfg.agents.workmux.enable
-      && !(hasHookCommand "workmux register-agent" (
-        codexOnlyCfg.agents.codex.finalSettings.hooks.SessionStart or [ ]
-      ))
-      && !(codexOnlyCfg.agents.codex.finalSettings.hooks ? Stop);
-  }
-
-  # ------------------------------------------------------------------------------------------------
-  # Agent memory integration
-  # ------------------------------------------------------------------------------------------------
-  {
-    name = "agent-memory wires binary, MCP preset (excluding ox), bundled skills, and hooks across harnesses";
+    name = "agent-memory auto-enables with any harness and wires binary, MCP, skills, and hooks";
     ok =
       let
         dirs = combinedCfg.agents.resolved.configDirs;
         codexHooks = combinedCfg.agents.codex.finalSettings.hooks;
       in
-      findPackage "agent-memory" combinedCfg == stubAgentMemory
+      combinedCfg.agents.agent-memory.enable
+      && findPackage "agent-memory" combinedCfg == stubs.flake-catalog.agent-memory
       && lib.elem "agentMemory" combinedCfg.agents.resolved.mcp.enabledServerNames
       && combinedCfg.agents.codex.finalSettings.mcp_servers ? AgentMemory
       && combinedCfg.programs.antigravity-cli.mcpServers ? AgentMemory
@@ -202,15 +151,7 @@ check "home-default" [
       && combinedCfg.xdg.configFile ? "ox/skills/memory-dream"
       && combinedCfg.xdg.configFile ? "ox/skills/memory-migrate"
       && combinedCfg.home.file ? ".omp/agent/extensions/agent-memory.ts"
-      && hasHookSuffix "hook codex --event session-start" codexHooks.SessionStart
-      && hasHookSuffix "hook codex --event session-end" codexHooks.SessionEnd;
-  }
-  {
-    name = "codex without agent-memory enabled does not receive agent-memory hooks";
-    ok =
-      !(codexOnlyCfg.agents.codex.finalSettings.hooks ? SessionEnd)
-      && !(hasHookSuffix "hook codex --event session-start" (
-        codexOnlyCfg.agents.codex.finalSettings.hooks.SessionStart or [ ]
-      ));
+      && hasHookCommand "agent-memory hook codex --event session-start" codexHooks.SessionStart
+      && hasHookCommand "agent-memory hook codex --event session-end" codexHooks.SessionEnd;
   }
 ]

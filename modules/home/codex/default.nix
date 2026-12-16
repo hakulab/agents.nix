@@ -5,15 +5,11 @@
 {
   devkit,
   llm-agents,
-  flake-catalog,
   agentsLib,
   repoRoot,
   sharedModule,
 }:
 
-let
-  scriptsDir = repoRoot + "/scripts";
-in
 {
   config,
   pkgs,
@@ -25,6 +21,7 @@ let
   cfg = config.agents.codex;
   resolved = config.agents.resolved;
   configDir = resolved.configDirs.codex;
+  scriptsDir = lib.path.append repoRoot "scripts";
   dk = devkit.lib.mkLib pkgs;
   json = pkgs.formats.json { };
 
@@ -43,13 +40,6 @@ in
   # ------------------------------------------------------------------------------------------------
   options.agents.codex = {
     enable = lib.mkEnableOption "Codex CLI and Home Manager configuration";
-
-    package = lib.mkOption {
-      type = lib.types.package;
-      default = llm-agents.packages.${pkgs.stdenv.hostPlatform.system}.codex;
-      defaultText = lib.literalExpression "llm-agents.packages.\${system}.codex";
-      description = "Codex CLI package to wrap and install";
-    };
 
     auth = agentsLib.profiles.mkOptions { } // {
       allowedProviders = lib.mkOption {
@@ -99,22 +89,20 @@ in
       # --------------------------------------------------------------------------------------------
       # Submodule assembly
       # --------------------------------------------------------------------------------------------
+      codexPackage = llm-agents.packages.${pkgs.stdenv.hostPlatform.system}.codex;
+
       profiles = import ./profiles.nix {
         inherit
           config
           pkgs
           lib
           agentsLib
+          codexPackage
           ;
       };
 
       hooks = import ./hooks {
         inherit lib resolved scriptsDir;
-        workmuxEnabled = config.agents.workmux.enable or false;
-        agentMemoryEnabled = config.agents.agent-memory.enable or false;
-        agentMemoryPackage =
-          config.agents.agent-memory.package
-            or flake-catalog.packages.${pkgs.stdenv.hostPlatform.system}.agent-memory;
       };
 
       enabledServers = resolved.mcp.enabledServerNames;
@@ -135,8 +123,8 @@ in
       # Home Manager uses the version in the name to select the config layout.
       codexBin = agentsLib.wrapPackage {
         inherit pkgs;
-        pkg = cfg.package;
-        name = "codex-${lib.getVersion cfg.package}";
+        pkg = codexPackage;
+        name = "codex-${lib.getVersion codexPackage}";
         bin = "codex";
         wrapArgs =
           lib.optionals pkgs.stdenv.hostPlatform.isLinux [
@@ -170,7 +158,7 @@ in
 
       activateConfig = dk.writeNuApplication {
         name = "activate-codex-config";
-        text = builtins.readFile (scriptsDir + "/codex/activate-config.nu");
+        text = builtins.readFile (lib.path.append scriptsDir "codex/activate-config.nu");
         runtimeInputs = [ pkgs.coreutils ];
         libDirs = [ dk.nuLib ];
         flags.config = json.generate "activate-codex-config.json" {
@@ -183,9 +171,9 @@ in
 
       stopStaleDaemon = dk.writeNuApplication {
         name = "stop-stale-codex-daemon";
-        text = builtins.readFile (scriptsDir + "/codex/stop-stale-daemon.nu");
+        text = builtins.readFile (lib.path.append scriptsDir "codex/stop-stale-daemon.nu");
         runtimeInputs = [ codexBin ];
-        flags.package = cfg.package;
+        flags.package = codexPackage;
       };
     in
     lib.mkMerge [

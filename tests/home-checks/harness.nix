@@ -7,6 +7,7 @@
   lib,
   nushell,
   home-manager,
+  stubs,
 }:
 
 let
@@ -201,6 +202,7 @@ baseHarness
   inherit
     homeDirectory
     mkStub
+    stubs
     sampleSkill
     findPackage
     mkArtifactCheck

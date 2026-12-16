@@ -46,25 +46,11 @@ in
   options.agents.omp = {
     enable = lib.mkEnableOption "Oh My Pi (omp) coding agent";
 
-    package = lib.mkOption {
-      type = lib.types.package;
-      default = llm-agents.packages.${pkgs.stdenv.hostPlatform.system}.omp;
-      defaultText = lib.literalExpression "inputs.llm-agents.packages.\${system}.omp";
-      description = "Oh My Pi package to wrap and install";
-    };
-
     auth = profiles.options;
 
     extensions = {
       telegram = {
         enable = lib.mkEnableOption "omp-telegram extension";
-
-        package = lib.mkOption {
-          type = lib.types.package;
-          default = extensions.telegram;
-          defaultText = lib.literalExpression "pkgs.fetchFromGitHub { ... }";
-          description = "Source package for the omp-telegram extension";
-        };
 
         botTokenFile = lib.mkOption {
           type = lib.types.nullOr lib.types.str;
@@ -95,14 +81,10 @@ in
     let
       json = pkgs.formats.json { };
       yaml = pkgs.formats.yaml { };
-
-      agentMemoryEnabled = config.agents.agent-memory.enable or false;
-      agentMemoryPackage =
-        config.agents.agent-memory.package
-          or flake-catalog.packages.${pkgs.stdenv.hostPlatform.system}.agent-memory;
+      system = pkgs.stdenv.hostPlatform.system;
 
       # --------------------------------------------------------------------------------------------
-      # Submodule outputs
+      # Subsystem assembly
       # --------------------------------------------------------------------------------------------
       agents = import ./agents.nix {
         inherit lib resolved;
@@ -117,6 +99,8 @@ in
       settingsConfigFile = yaml.generate "omp-settings.yml" (import ./settings.nix { inherit resolved; });
 
       permissionConfigFile = yaml.generate "omp-permissions.yml" (import ./permissions.nix);
+
+      workmux = llm-agents.packages.${system}.workmux;
 
       # --------------------------------------------------------------------------------------------
       # Package wrapper
@@ -141,8 +125,8 @@ in
 
       envVars =
         profiles.envVars
-        // lib.optionalAttrs (config.agents.browser.chromiumPackage != null) {
-          PUPPETEER_EXECUTABLE_PATH = lib.getExe config.agents.browser.chromiumPackage;
+        // lib.optionalAttrs (resolved.chromiumPackage != null) {
+          PUPPETEER_EXECUTABLE_PATH = lib.getExe resolved.chromiumPackage;
         };
 
       envFiles =
@@ -153,7 +137,7 @@ in
 
       ompBin = agentsLib.wrapPackage {
         inherit pkgs;
-        pkg = cfg.package;
+        pkg = llm-agents.packages.${system}.omp;
         bin = "omp";
         inherit wrapArgs envVars envFiles;
       };
@@ -174,26 +158,28 @@ in
             ".omp/agent/AGENTS.md".text = instructions;
 
             ".omp/agent/WATCHDOG.md".text = builtins.readFile (
-              repoRoot + "/assets/instructions/omp-watchdog.md"
+              lib.path.append repoRoot "assets/instructions/omp-watchdog.md"
             );
 
             ".omp/agent/mcp.json".source = json.generate "omp-mcp.json" { mcpServers = mcp.serversConfig; };
 
             ".omp/agent/extensions/file-formatter.ts".source =
-              pkgs.replaceVars (repoRoot + "/scripts/omp/file-formatter.ts")
+              pkgs.replaceVars (lib.path.append repoRoot "scripts/omp/file-formatter.ts")
                 {
-                  fileFormatter = lib.getExe config.agents.hooks.fileFormatterPackage;
+                  inherit (resolved) fileFormatter;
                 };
-          }
-          // lib.optionalAttrs agentMemoryEnabled {
+
+            ".omp/agent/extensions/workmux-status.ts".source =
+              "${workmux.src}/resources/omp/extensions/workmux-status.ts";
+
             ".omp/agent/extensions/agent-memory.ts".source =
               pkgs.replaceVars (lib.path.append repoRoot "scripts/omp/agent-memory.ts")
                 {
-                  agentMemory = lib.getExe agentMemoryPackage;
+                  agentMemory = lib.getExe flake-catalog.packages.${system}.agent-memory;
                 };
           }
           // lib.optionalAttrs cfg.extensions.telegram.enable {
-            ".omp/agent/extensions/omp-telegram".source = cfg.extensions.telegram.package;
+            ".omp/agent/extensions/omp-telegram".source = extensions.telegram;
           }
           // agents.homeFiles;
         };

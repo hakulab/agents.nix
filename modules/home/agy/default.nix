@@ -21,7 +21,7 @@
 let
   cfg = config.agents.agy;
   inherit (config.agents) providers resolved;
-  scriptsDir = repoRoot + "/scripts";
+  scriptsDir = lib.path.append repoRoot "scripts";
   system = pkgs.stdenv.hostPlatform.system;
 
   isSupportedProfile =
@@ -60,13 +60,6 @@ in
   # ------------------------------------------------------------------------------------------------
   options.agents.agy = {
     enable = lib.mkEnableOption "Antigravity CLI and Home Manager configuration";
-
-    package = lib.mkOption {
-      type = lib.types.package;
-      default = llm-agents.packages.${system}.antigravity-cli;
-      defaultText = lib.literalExpression "llm-agents.packages.\${system}.antigravity-cli";
-      description = "Antigravity CLI package to install";
-    };
 
     auth = agentsLib.profiles.mkOptions { };
 
@@ -127,7 +120,6 @@ in
           resolved
           scriptsDir
           ;
-        workmuxEnabled = config.agents.workmux.enable or false;
       };
 
       mcp = import ./mcp.nix {
@@ -141,7 +133,7 @@ in
       # --------------------------------------------------------------------------------------------
       agyPackage = agentsLib.wrapPackage {
         inherit pkgs;
-        pkg = cfg.package;
+        pkg = llm-agents.packages.${system}.antigravity-cli;
         bin = "agy";
         wrapArgs =
           profiles.wrapArgs
