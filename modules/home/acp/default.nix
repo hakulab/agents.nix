@@ -64,7 +64,7 @@ let
   # acpx skips user settings by default, dropping Claude hooks, permissions, and instructions.
   acpxBin = agentsLib.wrapPackage {
     inherit pkgs;
-    pkg = pkgs.acpx or selfPackages.acpx;
+    pkg = selfPackages.acpx;
     bin = "acpx";
     envVars.ACPX_CLAUDE_INCLUDE_USER_SETTINGS = "1";
   };

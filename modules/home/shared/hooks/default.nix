@@ -1,5 +1,5 @@
 # ==================================================================================================
-# Shared Hooks Module (agents.hooks)
+# Shared Hooks Module
 # ==================================================================================================
 
 {
@@ -25,7 +25,7 @@ let
 
   json = pkgs.formats.json { };
 
-  fileFormatter = lib.getExe (pkgs.file-formatter or selfPackages.file-formatter);
+  fileFormatter = lib.getExe selfPackages.file-formatter;
 
   resolvedTimeouts = {
     modelConnect = 5;
@@ -43,7 +43,7 @@ let
   patchInput = lib.getExe (
     dk.writeNuApplication {
       name = "patch-input";
-      text = builtins.readFile (scriptsDir + "/shared/hooks/patch-input/patch-input.nu");
+      text = builtins.readFile (lib.path.append scriptsDir "shared/hooks/patch-input/patch-input.nu");
       runtimeInputs = [ pkgs.coreutils ];
     }
   );
@@ -100,11 +100,13 @@ let
 
       commentGateCheck = mkNuHook {
         slug = "comment-gate-check";
-        script = scriptsDir + "/shared/hooks/comment-gate/check.nu";
+        script = lib.path.append scriptsDir "shared/hooks/comment-gate/check.nu";
         config = {
           inherit modelCall;
           model = miniModel;
-          prompt = promptFragments.readPrompt (scriptsDir + "/shared/hooks/comment-gate/prompt.md");
+          prompt = promptFragments.readPrompt (
+            lib.path.append scriptsDir "shared/hooks/comment-gate/prompt.md"
+          );
         };
       };
 
@@ -115,7 +117,7 @@ let
         }:
         mkNuHook {
           slug = "completeness-check";
-          script = scriptsDir + "/shared/hooks/completeness/check.nu";
+          script = lib.path.append scriptsDir "shared/hooks/completeness/check.nu";
           config = {
             inherit modelCall model prompt;
           };

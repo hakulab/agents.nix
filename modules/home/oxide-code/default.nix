@@ -98,6 +98,9 @@ in
       };
     in
     {
+      # --------------------------------------------------------------------------------------------
+      # Assertions
+      # --------------------------------------------------------------------------------------------
       assertions = [
         {
           assertion = cfg.auth.defaultProfile == null || enabledProfiles ? ${cfg.auth.defaultProfile};
@@ -105,6 +108,9 @@ in
         }
       ];
 
+      # --------------------------------------------------------------------------------------------
+      # Program configuration
+      # --------------------------------------------------------------------------------------------
       programs.oxide-code = {
         enable = true;
         package = flake-catalog.packages.${pkgs.stdenv.hostPlatform.system}.oxide-code;
@@ -113,6 +119,9 @@ in
         settings = oxConfig;
       };
 
+      # --------------------------------------------------------------------------------------------
+      # Configuration files
+      # --------------------------------------------------------------------------------------------
       xdg.configFile =
         lib.optionalAttrs (mcp.serversConfig != { }) {
           "ox/mcp.toml".source = toml.generate "ox-mcp.toml" mcp.mcpConfig;

@@ -20,7 +20,7 @@ let
   esc = lib.escapeShellArg;
 
   glabBin = lib.getExe pkgs.glab;
-  mcpServerGitlab = pkgs.mcp-server-gitlab or selfPackages.mcp-server-gitlab;
+  mcpServerGitlab = selfPackages.mcp-server-gitlab;
 
   fallbackBranch = lib.optionalString (p.fallbackTokenFile != null) ''
     elif [[ -f ${esc p.fallbackTokenFile} ]]; then

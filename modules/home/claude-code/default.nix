@@ -10,10 +10,6 @@
   sharedModule,
 }:
 
-let
-  assetsDir = repoRoot + "/assets";
-  scriptsDir = repoRoot + "/scripts";
-in
 {
   config,
   pkgs,
@@ -25,6 +21,8 @@ let
   cfg = config.agents.claude-code;
   resolved = config.agents.resolved;
   system = pkgs.stdenv.hostPlatform.system;
+  assetsDir = lib.path.append repoRoot "assets";
+  scriptsDir = lib.path.append repoRoot "scripts";
 
   enabledMcpServers = resolved.mcp.enabledServerNames;
 
@@ -179,7 +177,7 @@ in
 
       claudeMdText = agentsLib.prompts.joinSections [
         resolved.instructions
-        (builtins.readFile (assetsDir + "/instructions/claude-code.md"))
+        (builtins.readFile (lib.path.append assetsDir "instructions/claude-code.md"))
       ];
     in
     lib.mkMerge [

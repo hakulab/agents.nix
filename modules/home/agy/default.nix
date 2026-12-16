@@ -21,7 +21,7 @@
 let
   cfg = config.agents.agy;
   inherit (config.agents) providers resolved;
-  scriptsDir = repoRoot + "/scripts";
+  scriptsDir = lib.path.append repoRoot "scripts";
   system = pkgs.stdenv.hostPlatform.system;
 
   isSupportedProfile =

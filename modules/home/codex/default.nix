@@ -10,9 +10,6 @@
   sharedModule,
 }:
 
-let
-  scriptsDir = repoRoot + "/scripts";
-in
 {
   config,
   pkgs,
@@ -24,6 +21,7 @@ let
   cfg = config.agents.codex;
   resolved = config.agents.resolved;
   configDir = resolved.configDirs.codex;
+  scriptsDir = lib.path.append repoRoot "scripts";
   dk = devkit.lib.mkLib pkgs;
   json = pkgs.formats.json { };
 
@@ -160,7 +158,7 @@ in
 
       activateConfig = dk.writeNuApplication {
         name = "activate-codex-config";
-        text = builtins.readFile (scriptsDir + "/codex/activate-config.nu");
+        text = builtins.readFile (lib.path.append scriptsDir "codex/activate-config.nu");
         runtimeInputs = [ pkgs.coreutils ];
         libDirs = [ dk.nuLib ];
         flags.config = json.generate "activate-codex-config.json" {
@@ -173,7 +171,7 @@ in
 
       stopStaleDaemon = dk.writeNuApplication {
         name = "stop-stale-codex-daemon";
-        text = builtins.readFile (scriptsDir + "/codex/stop-stale-daemon.nu");
+        text = builtins.readFile (lib.path.append scriptsDir "codex/stop-stale-daemon.nu");
         runtimeInputs = [ codexBin ];
         flags.package = codexPackage;
       };

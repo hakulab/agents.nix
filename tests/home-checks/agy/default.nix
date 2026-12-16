@@ -291,7 +291,7 @@ in
       # Hooks and instructions
       # --------------------------------------------------------------------------------------------
       {
-        name = "workmux installs agy status hooks and AGENTS.md includes shared instructions";
+        name = "agy installs workmux status hooks and AGENTS.md includes shared instructions";
         ok =
           let
             hooksJson = hooksWorkmuxCfg.home.file.".gemini/config/hooks.json".source.value;

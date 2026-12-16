@@ -159,7 +159,7 @@ let
 
   activateConfig = dk.writeNuApplication {
     name = "activate-t3code-config";
-    text = builtins.readFile (repoRoot + "/scripts/t3code/activate-config.nu");
+    text = builtins.readFile (lib.path.append repoRoot "scripts/t3code/activate-config.nu");
     runtimeInputs = [ pkgs.coreutils ];
     libDirs = [ dk.nuLib ];
     flags.config = json.generate "activate-t3code-config.json" {

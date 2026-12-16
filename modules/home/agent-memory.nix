@@ -19,13 +19,6 @@ let
   system = pkgs.stdenv.hostPlatform.system;
   package = flake-catalog.packages.${system}.agent-memory;
   skillsDir = "${package}/share/agent-memory/skills";
-
-  anyHarnessEnabled =
-    (config.agents.claude-code.enable or false)
-    || (config.agents.codex.enable or false)
-    || (config.agents.omp.enable or false)
-    || (config.agents.agy.enable or false)
-    || (config.agents.oxide-code.enable or false);
 in
 {
   imports = [ sharedModule ];
@@ -36,7 +29,7 @@ in
   options.agents.agent-memory = {
     enable = lib.mkOption {
       type = lib.types.bool;
-      default = anyHarnessEnabled;
+      default = config.agents.resolved.anyHarnessEnabled;
       description = "Whether to enable the agent-memory cross-harness memory engine";
     };
   };

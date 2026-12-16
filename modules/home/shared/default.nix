@@ -10,31 +10,6 @@
   repoRoot,
 }:
 
-let
-  devkitLib = devkit.lib;
-  assetsDir = repoRoot + "/assets";
-  scriptsDir = repoRoot + "/scripts";
-  fragmentsDir = assetsDir + "/prompt-fragments";
-
-  renderer = agentsLib.prompts.mkPromptRenderer {
-    "@comments@\n" = fragmentsDir + "/comments.md";
-    "@completeness@\n" = fragmentsDir + "/completeness.md";
-    "@phrasing@\n" = fragmentsDir + "/phrasing.md";
-    "@proseTics@\n" = fragmentsDir + "/prose-tics.md";
-    "@readOnly@\n" = fragmentsDir + "/read-only.md";
-  };
-
-  promptFragments = {
-    inherit (renderer) renderPrompt readPrompt;
-    phrasing = renderer.fragments."@phrasing@\n";
-    roleSections = {
-      preamble = builtins.readFile (fragmentsDir + "/preamble.md");
-      memory = builtins.readFile (fragmentsDir + "/memory.md");
-      coordination = builtins.readFile (fragmentsDir + "/coordination.md");
-      status = builtins.readFile (fragmentsDir + "/status.md");
-    };
-  };
-in
 {
   config,
   pkgs,
@@ -43,7 +18,38 @@ in
 }:
 
 let
+  devkitLib = devkit.lib;
+  assetsDir = lib.path.append repoRoot "assets";
+  scriptsDir = lib.path.append repoRoot "scripts";
+  fragmentsDir = lib.path.append assetsDir "prompt-fragments";
+
+  renderer = agentsLib.prompts.mkPromptRenderer {
+    "@comments@\n" = lib.path.append fragmentsDir "comments.md";
+    "@completeness@\n" = lib.path.append fragmentsDir "completeness.md";
+    "@phrasing@\n" = lib.path.append fragmentsDir "phrasing.md";
+    "@proseTics@\n" = lib.path.append fragmentsDir "prose-tics.md";
+    "@readOnly@\n" = lib.path.append fragmentsDir "read-only.md";
+  };
+
+  promptFragments = {
+    inherit (renderer) renderPrompt readPrompt;
+    phrasing = renderer.fragments."@phrasing@\n";
+    roleSections = {
+      preamble = builtins.readFile (lib.path.append fragmentsDir "preamble.md");
+      memory = builtins.readFile (lib.path.append fragmentsDir "memory.md");
+      coordination = builtins.readFile (lib.path.append fragmentsDir "coordination.md");
+      status = builtins.readFile (lib.path.append fragmentsDir "status.md");
+    };
+  };
+
   selfPackages = self.packages.${pkgs.stdenv.hostPlatform.system};
+
+  anyHarnessEnabled =
+    (config.agents.claude-code.enable or false)
+    || (config.agents.codex.enable or false)
+    || (config.agents.omp.enable or false)
+    || (config.agents.agy.enable or false)
+    || (config.agents.oxide-code.enable or false);
 
   configDirs = {
     claude = "${config.home.homeDirectory}/.claude";
@@ -119,6 +125,12 @@ in
     proxy = agentsLib.proxy.mkProxyOptions "coding agents";
 
     resolved = {
+      anyHarnessEnabled = lib.mkOption {
+        type = lib.types.bool;
+        internal = true;
+        readOnly = true;
+      };
+
       chromiumPackage = lib.mkOption {
         type = lib.types.nullOr lib.types.package;
         internal = true;
@@ -143,8 +155,8 @@ in
   # Config
   # ------------------------------------------------------------------------------------------------
   config.agents.resolved = {
-    chromiumPackage = (pkgs.browser-tools or selfPackages.browser-tools).chromium;
-    inherit configDirs;
+    inherit anyHarnessEnabled configDirs;
+    chromiumPackage = selfPackages.browser-tools.chromium;
     preferences = {
       askTimeout = 300;
       plansDir = ".agents/plans";

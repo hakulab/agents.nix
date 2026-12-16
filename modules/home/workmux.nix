@@ -19,13 +19,6 @@ let
   package = llm-agents.packages.${pkgs.stdenv.hostPlatform.system}.workmux;
   yaml = pkgs.formats.yaml { };
 
-  anyHarnessEnabled =
-    (config.agents.claude-code.enable or false)
-    || (config.agents.codex.enable or false)
-    || (config.agents.omp.enable or false)
-    || (config.agents.agy.enable or false)
-    || (config.agents.oxide-code.enable or false);
-
   configFile = yaml.generate "workmux-config.yaml" cfg.settings;
 
   # ------------------------------------------------------------------------------------------------
@@ -55,7 +48,7 @@ in
   options.agents.workmux = {
     enable = lib.mkOption {
       type = lib.types.bool;
-      default = anyHarnessEnabled;
+      default = config.agents.resolved.anyHarnessEnabled;
       description = "Whether to enable Workmux agent orchestration";
     };
 

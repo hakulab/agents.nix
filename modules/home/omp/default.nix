@@ -156,13 +156,13 @@ in
             ".omp/agent/AGENTS.md".text = instructions;
 
             ".omp/agent/WATCHDOG.md".text = builtins.readFile (
-              repoRoot + "/assets/instructions/omp-watchdog.md"
+              lib.path.append repoRoot "assets/instructions/omp-watchdog.md"
             );
 
             ".omp/agent/mcp.json".source = json.generate "omp-mcp.json" { mcpServers = mcp.serversConfig; };
 
             ".omp/agent/extensions/file-formatter.ts".source =
-              pkgs.replaceVars (repoRoot + "/scripts/omp/file-formatter.ts")
+              pkgs.replaceVars (lib.path.append repoRoot "scripts/omp/file-formatter.ts")
                 {
                   inherit (resolved) fileFormatter;
                 };
@@ -172,7 +172,7 @@ in
             }/resources/omp/extensions/workmux-status.ts";
 
             ".omp/agent/extensions/agent-memory.ts".source =
-              pkgs.replaceVars (repoRoot + "/scripts/omp/agent-memory.ts")
+              pkgs.replaceVars (lib.path.append repoRoot "scripts/omp/agent-memory.ts")
                 {
                   agentMemory = lib.getExe flake-catalog.packages.${system}.agent-memory;
                 };
