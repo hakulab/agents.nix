@@ -42,14 +42,6 @@ let
   # ------------------------------------------------------------------------------------------------
   # Hook factory
   # ------------------------------------------------------------------------------------------------
-  patchInput = lib.getExe (
-    dk.writeNuApplication {
-      name = "patch-input";
-      text = builtins.readFile (lib.path.append scriptsDir "shared/hooks/patch-input/patch-input.nu");
-      runtimeInputs = [ pkgs.coreutils ];
-    }
-  );
-
   handlerFields = [
     "type"
     "command"
@@ -128,7 +120,6 @@ let
 
       mkAutoFormat =
         {
-          script ? lib.path.append scriptsDir "${assistant}/hooks/auto-format/auto-format.nu",
           extraConfig ? { },
         }:
         {
@@ -139,7 +130,7 @@ let
           statusMessage = "Formatting edited files";
           command = mkNuHook {
             slug = "auto-format";
-            inherit script;
+            script = lib.path.append scriptsDir "${assistant}/hooks/auto-format/auto-format.nu";
             config = {
               inherit fileFormatter;
             }
@@ -222,19 +213,6 @@ let
         ;
       inherit (promptFragments) readPrompt;
       timeouts = resolvedTimeouts;
-
-      tools = {
-        inherit patchInput;
-      };
-
-      hooks = {
-        autoFormat = mkAutoFormat {
-          script = lib.path.append scriptsDir "shared/hooks/auto-format/auto-format.nu";
-          extraConfig = {
-            inherit patchInput;
-          };
-        };
-      };
     };
 in
 {

@@ -20,9 +20,20 @@ let
     };
   };
 
+  patchInput = sharedHooks.mkNuHook {
+    slug = "patch-input";
+    script = lib.path.append scriptsDir "codex/hooks/patch-input/patch-input.nu";
+  };
+
+  autoFormat = sharedHooks.mkAutoFormat {
+    extraConfig = {
+      inherit patchInput;
+    };
+  };
+
   commentGate = sharedHooks.mkCommentGate {
     extraConfig = {
-      inherit (sharedHooks.tools) patchInput;
+      inherit patchInput;
     };
   };
 
@@ -32,7 +43,7 @@ let
   };
 
   installed = sharedHooks.install [
-    sharedHooks.hooks.autoFormat
+    autoFormat
     commentGate
     compactContext
   ];
