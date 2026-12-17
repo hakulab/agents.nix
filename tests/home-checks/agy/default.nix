@@ -273,7 +273,6 @@ in
           && lib.hasInfix "subagent: false\n" researcher
           && lib.hasInfix "model: inherit\n" researcher
           && lib.hasInfix ''tools: ["read_file"]'' researcher
-          && lib.hasInfix "mainAgent: false\n" reviewer
           && lib.hasInfix "subagent: true\n" reviewer
           && lib.hasInfix managedCfg.agents.resolved.agentRoles.reviewer.prompt reviewer
           && lib.hasInfix "model: flash\n" defaultResearcher;

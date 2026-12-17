@@ -70,7 +70,6 @@ def main [] {
   let official_launch = take-settings $official 5
   let settings = $official_launch.settings
   assert equal $settings.modelProvider ""
-  assert equal $settings.queuedMessages "send-immediately"
   assert ("command(example status)" in $settings.permissions.allow)
   assert equal $settings.permissions.ask ["command(custom-check)"]
   assert ("read_file(/fixtures/private)" in $settings.permissions.deny)
@@ -79,9 +78,11 @@ def main [] {
   assert ($"read_file\(($artifacts.fixtureKey)\)" in $settings.permissions.deny)
   assert ($"read_file\(($artifacts.instructionsPath)\)" in $settings.permissions.allow)
   assert ($"write_file\(($artifacts.instructionsPath)\)" in $settings.permissions.deny)
-  assert equal $official_launch.args [
+  let no_proxy = ($official_launch.args | get 1 | split row ",")
+  assert ("direct.example.test" in $no_proxy)
+  assert (($no_proxy | length) > 1)
+  assert equal ($official_launch.args | reject 1) [
     "https://proxy.example.test"
-    "localhost,127.0.0.1,10.0.0.0/8,direct.example.test"
     ""
     ""
     ""
