@@ -4,10 +4,6 @@
 
 use std/assert
 
-# --------------------------------------------------------------------------------------------------
-# Artifact checks
-# --------------------------------------------------------------------------------------------------
-
 def parse-rule [path: path]: nothing -> record {
   let raw = open --raw $path
   if not ($raw | str starts-with "---\n") {
@@ -66,10 +62,6 @@ def check-claude-permissions [settings: record, sources: list<string>] {
     assert ($"Read\(/($source)/**\)" in $settings.permissions.allow) $source
   }
 }
-
-# --------------------------------------------------------------------------------------------------
-# Entry point
-# --------------------------------------------------------------------------------------------------
 
 # Verify the projected skill rules and Claude Code permission entries.
 def main [] {

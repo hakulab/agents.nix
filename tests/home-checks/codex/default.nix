@@ -173,9 +173,6 @@ in
 {
   home-codex = check "home-codex" (
     [
-      # --------------------------------------------------------------------------------------------
-      # Providers and profiles
-      # --------------------------------------------------------------------------------------------
       {
         name = "custom providers configure base_url and auth while excluding other-client profiles";
         ok =
@@ -183,10 +180,6 @@ in
           && fullSettings.model_providers.my-gateway.auth.args == [ "/run/secrets/gw-codex" ]
           && !(fullCfg.home.file ? "${fullStateDir}/profiles/claude-only.config.toml");
       }
-
-      # --------------------------------------------------------------------------------------------
-      # MCP
-      # --------------------------------------------------------------------------------------------
       {
         name = "Codex reviewer policy describes only MCP gates for selected servers";
         ok =
@@ -195,10 +188,6 @@ in
           && lib.hasInfix "`delete_item` on the CustomHttp MCP server" fullSettings.auto_review.extra_policy
           && !(lib.hasInfix "`edit_item` on the CustomHttp MCP server" fullSettings.auto_review.extra_policy);
       }
-
-      # --------------------------------------------------------------------------------------------
-      # Permissions
-      # --------------------------------------------------------------------------------------------
       {
         name = "Codex prefix rules allow read-only commands outside sandbox and exclude write commands";
         ok =

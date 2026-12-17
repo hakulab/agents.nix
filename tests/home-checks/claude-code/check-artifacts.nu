@@ -4,10 +4,6 @@
 
 use std/assert
 
-# --------------------------------------------------------------------------------------------------
-# Settings and hooks
-# --------------------------------------------------------------------------------------------------
-
 def has-hook-command [entries: list, fragment: string]: nothing -> bool {
   $entries
   | each {|group| $group.hooks }
@@ -27,10 +23,6 @@ def check-settings [settings: record, home_directory: string] {
   assert (has-hook-command $settings.hooks.PostToolUse "claude-code-comment-gate")
 }
 
-# --------------------------------------------------------------------------------------------------
-# Wrapper and MCP
-# --------------------------------------------------------------------------------------------------
-
 def referenced-path [text: string, filename: string]: nothing -> string {
   let suffix = $filename | str replace --all "." '\.'
   $text
@@ -49,10 +41,6 @@ def check-wrapper [wrapper: string] {
   assert equal $mcp.mcpServers.CustomHttp.url "https://mcp.example.test/mcp"
   assert ("DeepWiki" not-in $mcp.mcpServers)
 }
-
-# --------------------------------------------------------------------------------------------------
-# Profile bundles
-# --------------------------------------------------------------------------------------------------
 
 def check-profiles [profiles: record] {
   let gateway_env = open --raw ($profiles.gateway | path join "env.sh")
@@ -85,10 +73,6 @@ def check-profiles [profiles: record] {
   let identity = open (referenced-path $identity_env "claude-code-settings-identity-anthropic.json")
   assert ("modelOverrides" not-in $identity)
 }
-
-# --------------------------------------------------------------------------------------------------
-# Entry point
-# --------------------------------------------------------------------------------------------------
 
 # Verify the generated settings, wrapper, MCP configuration, and profile bundles.
 def main [] {

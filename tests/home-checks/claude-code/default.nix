@@ -187,9 +187,6 @@ in
 {
   home-claude-code = check "home-claude-code" (
     [
-      # --------------------------------------------------------------------------------------------
-      # Instructions and statusline
-      # --------------------------------------------------------------------------------------------
       {
         name = "CLAUDE.md embeds shared instructions";
         ok = lib.hasInfix fullCfg.agents.resolved.instructions fullCfg.home.file.".claude/CLAUDE.md".text;
