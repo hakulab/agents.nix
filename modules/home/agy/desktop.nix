@@ -51,7 +51,6 @@ in
           permissionPreset = "AGENT_PERMISSION_PRESET_TURBO";
 
           inherit (permissionSettings) enableTerminalSandbox;
-          allowAgentAccessNonWorkspaceFiles = permissionSettings.allowNonWorkspaceAccess;
           nonWorkspaceFileAccessPolicy = "AGENT_SETTING_POLICY_ALLOW";
           globalPermissionGrants = permissionSettings.permissions;
 

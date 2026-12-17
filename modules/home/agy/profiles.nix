@@ -32,6 +32,7 @@ let
 
   baseSettings = permissionSettings // {
     altScreenMode = "always";
+    queuedMessages = "send-immediately";
     statusLine = {
       type = "command";
       command = "statusline";

@@ -70,6 +70,7 @@ def main [] {
   let official_launch = take-settings $official 5
   let settings = $official_launch.settings
   assert equal $settings.modelProvider ""
+  assert equal $settings.queuedMessages "send-immediately"
   assert ("command(example status)" in $settings.permissions.allow)
   assert equal $settings.permissions.ask ["command(custom-check)"]
   assert ("read_file(/fixtures/private)" in $settings.permissions.deny)
