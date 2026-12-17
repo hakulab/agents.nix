@@ -5,6 +5,7 @@
 {
   flake-catalog,
   agentsLib,
+  repoRoot,
   sharedModule,
 }:
 
@@ -18,6 +19,7 @@
 let
   cfg = config.agents.oxide-code;
   resolved = config.agents.resolved;
+  scriptsDir = lib.path.append repoRoot "scripts";
 in
 {
   imports = [
@@ -71,6 +73,11 @@ in
       };
 
       enabledProfiles = resolved.clientProfiles.oxide-code;
+      defaultProfile =
+        if cfg.auth.defaultProfile != null then
+          enabledProfiles.${cfg.auth.defaultProfile} or null
+        else
+          null;
 
       profiles = import ./profiles.nix {
         inherit lib agentsLib;
@@ -78,11 +85,48 @@ in
         profiles = enabledProfiles;
       };
 
+      agents = import ./agents.nix {
+        inherit lib resolved;
+        defaultProfileName = cfg.auth.defaultProfile;
+        inherit defaultProfile;
+        inherit (profiles) validEfforts;
+      };
+
+      hooks = import ./hooks {
+        inherit
+          lib
+          config
+          resolved
+          scriptsDir
+          ;
+      };
+
       # --------------------------------------------------------------------------------------------
       # Configuration
       # --------------------------------------------------------------------------------------------
+      autoClassifierModel =
+        if defaultProfile == null then
+          null
+        else if defaultProfile.workloads ? mini then
+          "${cfg.auth.defaultProfile}/mini"
+        else
+          cfg.auth.defaultProfile;
+
+      guardConfig = {
+        auto_classifier = {
+          enabled = true;
+        }
+        // lib.optionalAttrs (autoClassifierModel != null) {
+          model = autoClassifierModel;
+        };
+      };
+
       oxConfig = {
-        statusline.enabled = true;
+        tui.preset = "nerd";
+        statusline.right = [
+          "status"
+          "expanded"
+        ];
       }
       // lib.optionalAttrs (cfg.auth.defaultProfile != null) {
         default_model = cfg.auth.defaultProfile;
@@ -95,6 +139,9 @@ in
       }
       // lib.optionalAttrs (profiles.profilesConfig != { }) {
         profiles = profiles.profilesConfig;
+      }
+      // lib.optionalAttrs (hooks.entries != [ ]) {
+        hooks = hooks.entries;
       };
     in
     {
@@ -122,15 +169,25 @@ in
       # --------------------------------------------------------------------------------------------
       # Configuration files
       # --------------------------------------------------------------------------------------------
-      xdg.configFile =
-        lib.optionalAttrs (mcp.serversConfig != { }) {
+      xdg = {
+        configFile = {
+          "ox/guard.toml".source = toml.generate "ox-guard.toml" guardConfig;
+        }
+        // lib.optionalAttrs (resolved.instructions != "") {
+          "ox/AGENTS.md".text = resolved.instructions;
+        }
+        // lib.optionalAttrs (mcp.serversConfig != { }) {
           "ox/mcp.toml".source = toml.generate "ox-mcp.toml" mcp.mcpConfig;
         }
         // lib.optionalAttrs (profiles.modelEntries != [ ]) {
           "ox/models.toml".source = toml.generate "ox-models.toml" {
             models = profiles.modelEntries;
           };
-        };
+        }
+        // agents.profileFiles;
+
+        dataFile = hooks.dataFiles;
+      };
     }
   );
 }

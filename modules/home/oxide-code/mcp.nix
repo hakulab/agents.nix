@@ -11,8 +11,6 @@
 let
   timeoutMs = resolved.mcp.timeouts.startup * 1000;
 
-  # Omit CA cert and secret-file fields here because ox-plugin-mcp does not support them for HTTP
-  # servers yet (hakulab/oxide-code#1438).
   mkEntry =
     name:
     let
@@ -37,10 +35,7 @@ let
 
   serversConfig = builtins.listToAttrs (map mkEntry enabledServers);
 
-  mcpConfig = {
-    defer_tools = true;
-  }
-  // lib.optionalAttrs (serversConfig != { }) {
+  mcpConfig = lib.optionalAttrs (serversConfig != { }) {
     servers = serversConfig;
   };
 in

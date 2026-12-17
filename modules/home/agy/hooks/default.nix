@@ -34,16 +34,11 @@ let
     ];
   };
 
-  autoFormat = import ./auto-format.nix {
-    inherit scriptsDir;
-    inherit (sharedHooks) mkNuHook timeouts;
-    inherit (sharedHooks.tools) fileFormatter;
-  };
+  autoFormat = sharedHooks.mkAutoFormat { };
 
-  commentGate = import ./comment-gate.nix {
-    inherit scriptsDir;
-    inherit (sharedHooks) mkNuHook timeouts;
-    inherit (sharedHooks.tools) commentGateCheck;
+  # Antigravity CLI's PostToolUse ignores additionalContext, so commentGate runs on PreToolUse.
+  commentGate = sharedHooks.mkCommentGate {
+    event = "PreToolUse";
   };
 
   completeness = import ./completeness.nix {

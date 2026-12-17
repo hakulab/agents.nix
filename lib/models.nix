@@ -78,6 +78,7 @@ let
     input = [
       "text"
       "image"
+      "pdf"
     ];
 
     reasoning = true;
@@ -87,6 +88,7 @@ let
         "low"
         "medium"
         "high"
+        "xhigh"
       ];
       defaultLevel = "medium";
     };
@@ -217,10 +219,6 @@ let
       # --------------------------------------------------------------------------------------------
       # Gemini
       # --------------------------------------------------------------------------------------------
-      gemini-4-carbon = geminiCommon // {
-        name = "Gemini 4 Carbon";
-      };
-
       gemini-4-neon = geminiCommon // {
         name = "Gemini 4 Neon";
 

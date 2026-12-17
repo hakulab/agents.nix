@@ -1,43 +1,8 @@
-#!/usr/bin/env nu
-
 # ==================================================================================================
-# Comment Gate Hook (Claude Code / Codex)
+# PostToolUse Comment-Gate Library
 # ==================================================================================================
 
 use std-rfc/str
-
-def payload [input: record, config: record]: nothing -> list<record> {
-  let args = $input.tool_input
-  match $input.tool_name {
-    "Write" => [
-      {
-        path: $args.file_path
-        text: $args.content
-      }
-    ]
-    "Edit" => [
-      {
-        path: $args.file_path
-        before: $args.old_string
-        text: $args.new_string
-      }
-    ]
-    "apply_patch" => {
-      let parser = $config.patchInput
-      $args.command
-      | ^$parser
-      | from json
-      | where action != "Delete"
-      | each {|file|
-        {
-          path: $file.path
-          text: ($file.added | str join "\n")
-        }
-      }
-    }
-    _ => []
-  }
-}
 
 def context [message: string]: nothing -> string {
   {
@@ -61,9 +26,10 @@ def unchecked [problem: string]: nothing -> string {
   ))
 }
 
-def gate [config: record]: nothing -> any {
+def gate [config: record, extract_edits: closure]: nothing -> any {
   let input = (^cat | from json)
-  let edits = (payload $input $config)
+  if ($input.tool_is_error? | default false) { return null }
+  let edits = (do $extract_edits $input $config)
   if ($edits | is-empty) { return null }
 
   let checker = $config.commentGateCheck
@@ -82,11 +48,10 @@ def gate [config: record]: nothing -> any {
   }
 }
 
-def main [
-  --config: path # Wrapper-supplied JSON with the comment-gate checker and patch parser
-] {
+# Run a PostToolUse comment-gate hook, extracting edited spans with `extract_edits`.
+export def run-post-tool-use [config: record, extract_edits: closure]: nothing -> nothing {
   let out = try {
-    gate (open $config)
+    gate $config $extract_edits
   } catch {|err|
     unchecked $err.msg
   }

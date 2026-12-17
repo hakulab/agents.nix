@@ -44,6 +44,10 @@ let
 
   nuTests = dk.nuTests {
     src = repoRoot;
+    libDirs = [
+      dk.nuLib
+      (lib.path.append repoRoot "scripts/lib")
+    ];
     runtimeInputs = [
       pkgs.direnv
       pkgs.git

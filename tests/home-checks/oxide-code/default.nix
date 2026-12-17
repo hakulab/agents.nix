@@ -15,7 +15,6 @@ let
     findPackage
     mkArtifactCheck
     mkEval
-    sampleSkill
     stubs
     throws
     ;
@@ -45,6 +44,13 @@ let
       baseConfig = oxideCodeBase;
     };
 
+  evalOxWith =
+    modules:
+    mkEval {
+      modules = [ homeManagerModules.oxide-code ] ++ modules;
+      baseConfig = oxideCodeBase;
+    };
+
   evalAcpWith =
     modules:
     mkEval {
@@ -57,9 +63,19 @@ let
   # ------------------------------------------------------------------------------------------------
   minimalCfg = evalOx { };
 
-  skillsCfg = evalOx {
-    agents.skills.sources.sample = sampleSkill;
+  noInstructionsCfg = evalOx {
+    agents.instructions = {
+      enable = false;
+      extraSections = "";
+    };
   };
+
+  workmuxDisabledCfg = evalOxWith [
+    homeManagerModules.workmux
+    {
+      agents.workmux.enable = false;
+    }
+  ];
 
   agentMemoryMcpCfg = evalOx {
     agents.mcp.presets.agentMemory.enable = true;
@@ -74,29 +90,46 @@ let
     agents = conflictingCaAgents "gpt";
   };
 
-  combinedCfg = evalOx {
-    agents = lib.recursiveUpdate gatewayAgents {
-      providers.my-gateway = {
-        clientApiKeyFiles.oxide-code = "/run/secrets/gw-ox";
-        caCertFile = "/run/secrets/gw-ca.pem";
-        extraHeaders.x-tenant = "acme";
-      };
-
-      mcp = {
-        disabledServers = [ "excluded" ];
-        servers = {
-          local = {
-            displayName = "Local";
-            command = [ "example-mcp" ];
+  combinedCfg = evalOxWith [
+    homeManagerModules.workmux
+    {
+      agents = lib.recursiveUpdate gatewayAgents {
+        models.catalog.claude-opus-5-5 = {
+          channelCost.anthropic = {
+            input = 1.0;
+            output = 2.0;
+            cacheRead = 0.1;
+            cacheWrite = 0.2;
           };
-          remote = mkHttpMcp "Remote" "https://mcp.example.test/mcp";
-          excluded = mkHttpMcp "Excluded" "https://excluded.example.test/mcp";
+          channelBilledCost.anthropic = {
+            input = 15.0;
+            output = 75.0;
+            cacheRead = 1.5;
+            cacheWrite = 18.75;
+          };
         };
-      };
 
-      oxide-code.auth.defaultProfile = "work-claude";
-    };
-  };
+        modelCall = {
+          enable = true;
+          baseUrl = "https://gw.example.test";
+          apiKeyFile = "/run/secrets/model-call-key";
+        };
+
+        mcp = {
+          disabledServers = [ "excluded" ];
+          servers = {
+            local = {
+              displayName = "Local";
+              command = [ "example-mcp" ];
+            };
+            excluded = mkHttpMcp "Excluded" "https://excluded.example.test/mcp";
+          };
+        };
+
+        oxide-code.auth.defaultProfile = "work-claude";
+      };
+    }
+  ];
 
   # ------------------------------------------------------------------------------------------------
   # ACP fixtures
@@ -128,20 +161,20 @@ in
   home-oxide-code = check "home-oxide-code" (
     [
       # --------------------------------------------------------------------------------------------
-      # Minimal enable and skills
+      # Gating and optional files
       # --------------------------------------------------------------------------------------------
       {
-        name = "minimal enable delegates to programs.oxide-code with defaultPlugins.memory and defaultSkills";
+        name = "ox/AGENTS.md is omitted when instructions are disabled and extraSections is empty";
         ok =
-          minimalCfg.programs.oxide-code.enable
-          && minimalCfg.programs.oxide-code.defaultPlugins.memory
-          && minimalCfg.programs.oxide-code.defaultSkills.enable
-          && findPackage "ox" minimalCfg == stubOx
-          && minimalCfg.xdg.configFile ? "ox/config.toml"
-          && minimalCfg.xdg.dataFile ? "ox/skills"
-          && !(minimalCfg.xdg.configFile ? "ox/models.toml")
+          minimalCfg.xdg.configFile ? "ox/AGENTS.md" && !(noInstructionsCfg.xdg.configFile ? "ox/AGENTS.md");
+      }
+      {
+        name = "optional files and hooks are omitted on minimal config";
+        ok =
+          !(minimalCfg.xdg.configFile ? "ox/models.toml")
           && !(minimalCfg.xdg.configFile ? "ox/mcp.toml")
-          && minimalCfg.agents.resolved.configDirs.ox == "${minimalCfg.xdg.configHome}/ox";
+          && !(minimalCfg.xdg.dataFile ? "agents-nix/hooks/oxide-code-comment-gate")
+          && combinedCfg.xdg.dataFile ? "agents-nix/hooks/oxide-code-comment-gate";
       }
       {
         name = "agentMemory MCP preset is excluded from ox/mcp.toml only when defaultPlugins.memory is enabled";
@@ -151,11 +184,12 @@ in
           && agentMemoryMcpFallbackCfg.xdg.configFile ? "ox/mcp.toml";
       }
       {
-        name = "shared skills install into ox/skills as non-recursive links";
+        name = "workmux PromptWait hook installs only when workmux is enabled";
         ok =
-          skillsCfg.xdg.configFile ? "ox/skills/sample"
-          && skillsCfg.xdg.configFile."ox/skills/sample".source == sampleSkill
-          && !skillsCfg.xdg.configFile."ox/skills/sample".recursive;
+          combinedCfg.agents.workmux.enable
+          && combinedCfg.xdg.dataFile ? "agents-nix/hooks/oxide-code-workmux-prompt-wait"
+          && !workmuxDisabledCfg.agents.workmux.enable
+          && !(workmuxDisabledCfg.xdg.dataFile ? "agents-nix/hooks/oxide-code-workmux-prompt-wait");
       }
 
       # --------------------------------------------------------------------------------------------
@@ -225,10 +259,21 @@ in
 
     artifacts = {
       configToml = combinedCfg.xdg.configFile."ox/config.toml".source;
+      minimalConfigToml = minimalCfg.xdg.configFile."ox/config.toml".source;
+      workmuxDisabledConfigToml = workmuxDisabledCfg.xdg.configFile."ox/config.toml".source;
+      guardToml = combinedCfg.xdg.configFile."ox/guard.toml".source;
+      minimalGuardToml = minimalCfg.xdg.configFile."ox/guard.toml".source;
       modelsToml = combinedCfg.xdg.configFile."ox/models.toml".source;
       mcpToml = combinedCfg.xdg.configFile."ox/mcp.toml".source;
       localMcpCommand = combinedCfg.agents.resolved.mcp.servers.local.command;
       multiCaConfigToml = multiCaCfg.xdg.configFile."ox/config.toml".source;
+      profiles = lib.genAttrs [
+        "reviewer"
+        "implementer"
+      ] (role: combinedCfg.xdg.configFile."ox/profiles/${role}.md".source);
+      minimalProfiles.implementer = minimalCfg.xdg.configFile."ox/profiles/implementer.md".source;
+      dataHome = combinedCfg.xdg.dataHome;
+      minimalDataHome = minimalCfg.xdg.dataHome;
     };
   };
 }

@@ -25,6 +25,10 @@ def main [] {
   assert ($anthropic.apiKey | str contains "/run/secrets/gw-omp")
   assert ("gw/primary" in ($anthropic.models | get id))
 
+  let google = $models.providers."my-gateway-google"
+  let gemini = $google.models | where id == "alt/writer" | first
+  assert equal $gemini.input ["text" "image"]
+
   let agent_memory_ext = open --raw $artifacts.agentMemoryExt
   assert (not ($agent_memory_ext | str contains "@agentMemory@"))
   assert ($agent_memory_ext | str contains "/bin/agent-memory")

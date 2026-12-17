@@ -51,7 +51,11 @@ let
             contextWindow = 131072;
             maxTokens = 32768;
             autoCompactTokens = 96000;
-            input = [ "text" ];
+            input = [
+              "text"
+              "image"
+              "pdf"
+            ];
             reasoning = true;
             thinking = {
               mode = "effort";

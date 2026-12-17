@@ -27,6 +27,8 @@ let
 
   fileFormatter = lib.getExe selfPackages.file-formatter;
 
+  nuLib = lib.path.append scriptsDir "lib";
+
   resolvedTimeouts = {
     modelConnect = 5;
     modelCall = 90;
@@ -84,6 +86,7 @@ let
         lib.getExe (
           dk.writeNuApplication {
             inherit name;
+            libDirs = [ nuLib ];
             text = builtins.readFile script;
             runtimeInputs = [ pkgs.coreutils ] ++ runtimeInputs;
             flags = lib.optionalAttrs (config != null) {
@@ -120,6 +123,49 @@ let
           script = lib.path.append scriptsDir "shared/hooks/completeness/check.nu";
           config = {
             inherit modelCall model prompt;
+          };
+        };
+
+      mkAutoFormat =
+        {
+          script ? lib.path.append scriptsDir "${assistant}/hooks/auto-format/auto-format.nu",
+          extraConfig ? { },
+        }:
+        {
+          event = "PostToolUse";
+          type = "command";
+          tools = [ "fileWrite" ];
+          timeout = resolvedTimeouts.postEdit;
+          statusMessage = "Formatting edited files";
+          command = mkNuHook {
+            slug = "auto-format";
+            inherit script;
+            config = {
+              inherit fileFormatter;
+            }
+            // extraConfig;
+          };
+        };
+
+      mkCommentGate =
+        {
+          event ? "PostToolUse",
+          extraConfig ? { },
+        }:
+        {
+          inherit event;
+          type = "command";
+          tools = [ "fileWrite" ];
+          usesModelCall = true;
+          timeout = resolvedTimeouts.modelCall + resolvedTimeouts.modelMargin;
+          statusMessage = "Checking comments";
+          command = mkNuHook {
+            slug = "comment-gate";
+            script = lib.path.append scriptsDir "${assistant}/hooks/comment-gate/comment-gate.nu";
+            config = {
+              inherit commentGateCheck;
+            }
+            // extraConfig;
           };
         };
 
@@ -169,6 +215,8 @@ let
       inherit
         install
         mkNuHook
+        mkAutoFormat
+        mkCommentGate
         mkCompletenessCheck
         miniModel
         ;
@@ -176,33 +224,15 @@ let
       timeouts = resolvedTimeouts;
 
       tools = {
-        inherit
-          fileFormatter
-          commentGateCheck
-          modelCall
-          patchInput
-          ;
+        inherit patchInput;
       };
 
       hooks = {
-        autoFormat = import ./auto-format.nix {
-          inherit
-            scriptsDir
-            mkNuHook
-            fileFormatter
-            patchInput
-            ;
-          timeouts = resolvedTimeouts;
-        };
-
-        commentGate = import ./comment-gate.nix {
-          inherit
-            scriptsDir
-            mkNuHook
-            commentGateCheck
-            patchInput
-            ;
-          timeouts = resolvedTimeouts;
+        autoFormat = mkAutoFormat {
+          script = lib.path.append scriptsDir "shared/hooks/auto-format/auto-format.nu";
+          extraConfig = {
+            inherit patchInput;
+          };
         };
       };
     };

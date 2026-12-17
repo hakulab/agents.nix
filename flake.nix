@@ -104,6 +104,7 @@
       let
         pkgs = nixpkgs.legacyPackages.${system};
         dk = devkit.lib.mkLib pkgs;
+        nuLib = ./scripts/lib;
 
         preCommit = dk.preCommit {
           src = ./.;
@@ -116,7 +117,10 @@
             markdownlint-cli2.settings.configPath = "";
             nu-check = {
               enable = true;
-              settings.libDirs = [ dk.nuLib ];
+              settings.libDirs = [
+                dk.nuLib
+                nuLib
+              ];
             };
             prettier.enable = true;
             shellcheck.enable = true;
@@ -144,7 +148,9 @@
           inputsFrom = [
             preCommit
           ];
-          NU_LIB_DIRS = "${dk.nuLib}";
+          shellHook = ''
+            export NU_LIB_DIRS="${dk.nuLib}:$(git rev-parse --show-toplevel)/scripts/lib"
+          '';
         };
 
         # ------------------------------------------------------------------------------------------
