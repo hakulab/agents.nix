@@ -14,9 +14,17 @@ Rules for debugging, verification, and test suites across repositories.
 ### Scope and Coverage
 
 - Add a permanent test only for a concrete regression risk or non-obvious contract that existing coverage does not protect. Before keeping it, break the behavior it guards and confirm that it fails.
-- Assert observable behavior. Avoid structural-only assertions (`assert_eq!(items.len(), 3)`) that pass even when behavior is wrong, and never write negative-diff assertions that only check removed headings or deleted text are absent, or mirror-implementation and constant-mirroring tests that duplicate production logic or constants, since none verify real behavior.
-- Keep the suite lean and aimed at the project's core behavior. Test wrapper code only with the one or two cases that pin a non-obvious contract.
+
+- Assert observable behavior. Exclude assertions and tests that do not verify real behavior:
+
+  - **Structural-only assertions**: Avoid checks such as `assert_eq!(items.len(), 3)` that pass even when behavior is wrong.
+  - **Negative-diff assertions**: Never write assertions that only check removed headings or deleted text are absent.
+  - **Mirror-implementation and constant-mirroring tests**: Never write tests that duplicate production logic, static configuration, or constants.
+
+- Keep the suite lean and aimed at the project's core behavior. Skip tests for static configuration and trivial glue scripts unless a concrete regression risk or non-obvious contract applies, and test wrapper code only with the one or two cases that pin a non-obvious contract.
+
 - Drop or merge tests whose coverage is subsumed by others.
+
 - For a script whose behavior depends on large external state, test its pure functions with tables and validate the rest with a real run.
 
 ### Inputs
