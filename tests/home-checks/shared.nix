@@ -382,14 +382,23 @@ in
               assistant = "claude-code";
               inherit toolClasses;
             };
-            disabledInstalled = disabledHooksFactory.install [
-              disabledHooksFactory.hooks.autoFormat
-              disabledHooksFactory.hooks.commentGate
+            sampleHooks = [
+              {
+                event = "PostToolUse";
+                type = "command";
+                tools = [ "fileWrite" ];
+                command = "/bin/claude-code-auto-format";
+              }
+              {
+                event = "PostToolUse";
+                type = "command";
+                tools = [ "fileWrite" ];
+                usesModelCall = true;
+                command = "/bin/claude-code-comment-gate";
+              }
             ];
-            enabledInstalled = enabledHooksFactory.install [
-              enabledHooksFactory.hooks.autoFormat
-              enabledHooksFactory.hooks.commentGate
-            ];
+            disabledInstalled = disabledHooksFactory.install sampleHooks;
+            enabledInstalled = enabledHooksFactory.install sampleHooks;
             disabledSkillScripts = disabledModelCallCfg.agents.resolved.mkSkillScriptPaths "${homeDirectory}/.claude/skills";
             enabledSkillScripts = enabledModelCallCfg.agents.resolved.mkSkillScriptPaths "${homeDirectory}/.claude/skills";
           in

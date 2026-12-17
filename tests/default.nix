@@ -46,7 +46,7 @@ let
     src = repoRoot;
     libDirs = [
       dk.nuLib
-      (lib.path.append repoRoot "scripts/shared/hooks/lib")
+      (lib.path.append repoRoot "scripts/lib")
     ];
     runtimeInputs = [
       pkgs.direnv

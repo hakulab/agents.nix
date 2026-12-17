@@ -18,7 +18,6 @@
   command = mkNuHook {
     slug = "auto-format";
     script = lib.path.append scriptsDir "oxide-code/hooks/auto-format/auto-format.nu";
-    libDirs = [ (lib.path.append scriptsDir "shared/hooks/lib") ];
     config = {
       inherit fileFormatter;
     };

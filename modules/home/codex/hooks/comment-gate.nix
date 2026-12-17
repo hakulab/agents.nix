@@ -1,5 +1,5 @@
 # ==================================================================================================
-# Comment-Gate Hook (Claude Code / Codex)
+# Codex Comment-Gate Hook
 # ==================================================================================================
 
 {
@@ -20,8 +20,7 @@
   statusMessage = "Checking comments";
   command = mkNuHook {
     slug = "comment-gate";
-    script = lib.path.append scriptsDir "shared/hooks/comment-gate/comment-gate.nu";
-    libDirs = [ (lib.path.append scriptsDir "shared/hooks/lib") ];
+    script = lib.path.append scriptsDir "codex/hooks/comment-gate/comment-gate.nu";
     config = {
       inherit commentGateCheck patchInput;
     };

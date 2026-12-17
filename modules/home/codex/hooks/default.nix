@@ -20,6 +20,12 @@ let
     };
   };
 
+  commentGate = import ./comment-gate.nix {
+    inherit lib scriptsDir;
+    inherit (sharedHooks) mkNuHook timeouts;
+    inherit (sharedHooks.tools) commentGateCheck patchInput;
+  };
+
   compactContext = import ./compact-context.nix {
     inherit scriptsDir;
     inherit (sharedHooks) mkNuHook timeouts;
@@ -27,7 +33,7 @@ let
 
   installed = sharedHooks.install [
     sharedHooks.hooks.autoFormat
-    sharedHooks.hooks.commentGate
+    commentGate
     compactContext
   ];
 

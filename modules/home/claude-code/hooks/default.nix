@@ -25,6 +25,12 @@ let
   # ------------------------------------------------------------------------------------------------
   # Assistant-specific hooks
   # ------------------------------------------------------------------------------------------------
+  commentGate = import ./comment-gate.nix {
+    inherit lib scriptsDir;
+    inherit (sharedHooks) mkNuHook timeouts;
+    inherit (sharedHooks.tools) commentGateCheck;
+  };
+
   completeness = import ./completeness.nix {
     inherit scriptsDir;
     inherit (sharedHooks) readPrompt timeouts;
@@ -47,7 +53,7 @@ let
   installed = sharedHooks.install (
     [
       sharedHooks.hooks.autoFormat
-      sharedHooks.hooks.commentGate
+      commentGate
       completeness
       teammateIdle
     ]

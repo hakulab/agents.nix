@@ -4,7 +4,7 @@
 # Oxide Code Auto-Format Hook
 # ==================================================================================================
 
-use post-tool-use/auto-format.nu [run-post-tool-use]
+use hooks/auto-format.nu [run-post-tool-use]
 
 def collect-paths [input: record]: nothing -> list<string> {
   let args = $input.tool_input

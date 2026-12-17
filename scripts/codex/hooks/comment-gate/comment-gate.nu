@@ -1,10 +1,10 @@
 #!/usr/bin/env nu
 
 # ==================================================================================================
-# Comment Gate Hook
+# Codex Comment-Gate Hook
 # ==================================================================================================
 
-use post-tool-use/comment-gate.nu [run-post-tool-use]
+use hooks/comment-gate.nu [run-post-tool-use]
 
 def payload [input: record, config: record]: nothing -> list<record> {
   let args = $input.tool_input

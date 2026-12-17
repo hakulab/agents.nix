@@ -27,6 +27,8 @@ let
 
   fileFormatter = lib.getExe selfPackages.file-formatter;
 
+  nuLib = lib.path.append scriptsDir "lib";
+
   resolvedTimeouts = {
     modelConnect = 5;
     modelCall = 90;
@@ -76,7 +78,6 @@ let
           slug,
           script,
           runtimeInputs ? [ ],
-          libDirs ? [ ],
           config ? null,
         }:
         let
@@ -84,7 +85,8 @@ let
         in
         lib.getExe (
           dk.writeNuApplication {
-            inherit name libDirs;
+            inherit name;
+            libDirs = [ nuLib ];
             text = builtins.readFile script;
             runtimeInputs = [ pkgs.coreutils ] ++ runtimeInputs;
             flags = lib.optionalAttrs (config != null) {
@@ -192,17 +194,6 @@ let
             scriptsDir
             mkNuHook
             fileFormatter
-            patchInput
-            ;
-          timeouts = resolvedTimeouts;
-        };
-
-        commentGate = import ./comment-gate.nix {
-          inherit
-            lib
-            scriptsDir
-            mkNuHook
-            commentGateCheck
             patchInput
             ;
           timeouts = resolvedTimeouts;

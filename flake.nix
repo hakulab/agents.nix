@@ -104,6 +104,7 @@
       let
         pkgs = nixpkgs.legacyPackages.${system};
         dk = devkit.lib.mkLib pkgs;
+        nuLib = ./scripts/lib;
 
         preCommit = dk.preCommit {
           src = ./.;
@@ -118,7 +119,7 @@
               enable = true;
               settings.libDirs = [
                 dk.nuLib
-                ./scripts/shared/hooks/lib
+                nuLib
               ];
             };
             prettier.enable = true;
@@ -148,7 +149,7 @@
             preCommit
           ];
           shellHook = ''
-            export NU_LIB_DIRS="${dk.nuLib}:$(git rev-parse --show-toplevel)/scripts/shared/hooks/lib"
+            export NU_LIB_DIRS="${dk.nuLib}:$(git rev-parse --show-toplevel)/scripts/lib"
           '';
         };
 

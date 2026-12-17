@@ -1,10 +1,10 @@
 #!/usr/bin/env nu
 
 # ==================================================================================================
-# Oxide Code Comment Gate Hook
+# Oxide Code Comment-Gate Hook
 # ==================================================================================================
 
-use post-tool-use/comment-gate.nu [run-post-tool-use]
+use hooks/comment-gate.nu [run-post-tool-use]
 
 def payload [input: record]: nothing -> list<record> {
   let args = $input.tool_input
