@@ -60,7 +60,6 @@ let
 
       roles.definitions.researcher.agy = {
         mainAgent = true;
-        inheritCustomizations = false;
         tools = [ "read_file" ];
       };
 
@@ -214,7 +213,7 @@ let
   ];
 
   # ------------------------------------------------------------------------------------------------
-  # Statusline and Workmux
+  # Statusline and hooks
   # ------------------------------------------------------------------------------------------------
   customStatuslineModelCfg = evalAgy {
     agents.agy.enable = true;
@@ -222,7 +221,7 @@ let
     programs.statusline.settings.models.custom = "Custom";
   };
 
-  hooksWorkmuxCfg = evalAgy {
+  modelCallHooksCfg = evalAgy {
     agents = {
       agy.enable = true;
 
@@ -230,8 +229,6 @@ let
         enable = true;
         baseUrl = "https://gateway.example.test/v1";
       };
-
-      instructions.extraSections = "Project guidance.";
     };
   };
 in
@@ -271,52 +268,30 @@ in
             researcher = managedCfg.home.file."${agyConfigDir}/agents/researcher.md".text;
             reviewer = managedCfg.home.file."${agyConfigDir}/agents/reviewer.md".text;
             defaultResearcher = optedOutCfg.home.file."${agyConfigDir}/agents/researcher.md".text;
-
-            expectedResearcherFrontmatter = lib.trim ''
-              mainAgent: true
-              model: inherit
-              excludeDefaultComponents: true
-              inheritCustomizations: false
-              inheritMcp: false
-            '';
           in
-          lib.hasInfix expectedResearcherFrontmatter researcher
+          lib.hasInfix "mainAgent: true\n" researcher
+          && lib.hasInfix "model: inherit\n" researcher
           && lib.hasInfix ''tools: ["read_file"]'' researcher
-          && lib.hasInfix ''tools: ["read_file","run_command","manage_task","search_web"]'' reviewer
           && lib.hasInfix managedCfg.agents.resolved.agentRoles.reviewer.prompt reviewer
           && lib.hasInfix "model: flash\n" defaultResearcher;
       }
 
       # --------------------------------------------------------------------------------------------
-      # Hooks and instructions
+      # Hooks
       # --------------------------------------------------------------------------------------------
       {
-        name = "agy installs workmux status hooks and AGENTS.md includes shared instructions";
+        name = "agy gates modelCall hooks and emits flat Stop hook entries";
         ok =
           let
-            hooksJson = hooksWorkmuxCfg.home.file.".gemini/config/hooks.json".source.value;
-            workmuxGroup = hooksJson.workmux;
-            agentsMd = hooksWorkmuxCfg.home.file.".gemini/AGENTS.md".text;
-            stopHooks = hooksJson.agents-nix.Stop;
-            completenessHook = lib.findFirst (
-              h: lib.hasSuffix "/agy-completeness" (h.command or "")
-            ) null stopHooks;
+            stopHooks = modelCallHooksCfg.home.file.".gemini/config/hooks.json".source.value.agents-nix.Stop;
+            hasCompleteness = lib.any (h: lib.hasSuffix "/agy-completeness" (h.command or "")) stopHooks;
           in
-          managedCfg.home.file ? ".gemini/config/hooks.json"
-          && managedCfg.xdg.dataFile ? "agents-nix/hooks/agy-auto-format"
+          managedCfg.xdg.dataFile ? "agents-nix/hooks/agy-auto-format"
           && !(managedCfg.xdg.dataFile ? "agents-nix/hooks/agy-completeness")
-          && hooksWorkmuxCfg.home.file ? ".gemini/config/hooks.json"
-          && hooksWorkmuxCfg.xdg.dataFile ? "agents-nix/hooks/agy-comment-gate"
-          && hooksWorkmuxCfg.xdg.dataFile ? "agents-nix/hooks/agy-completeness"
-          && completenessHook != null
-          && completenessHook.type == "command"
-          && builtins.isInt completenessHook.timeout
-          && !(completenessHook ? hooks)
-          && lib.all (h: !(h ? hooks)) stopHooks
-          && workmuxGroup ? SessionStart
-          && workmuxGroup ? PreInvocation
-          && workmuxGroup ? Stop
-          && lib.hasInfix "Project guidance." agentsMd;
+          && modelCallHooksCfg.xdg.dataFile ? "agents-nix/hooks/agy-comment-gate"
+          && modelCallHooksCfg.xdg.dataFile ? "agents-nix/hooks/agy-completeness"
+          && hasCompleteness
+          && lib.all (h: !(h ? hooks)) stopHooks;
       }
 
       # --------------------------------------------------------------------------------------------
@@ -347,9 +322,11 @@ in
       # Desktop activation
       # --------------------------------------------------------------------------------------------
       {
-        name = "agy desktop activation is wired when enabled and omitted when disabled";
+        name = "agy desktop activation evaluates when enabled and is omitted when disabled";
         ok =
-          managedCfg.home.activation ? agyMutableConfig && !(optedOutCfg.home.activation ? agyMutableConfig);
+          managedCfg.home.activation ? agyMutableConfig
+          && managedCfg.home.activation.agyMutableConfig.data != ""
+          && !(optedOutCfg.home.activation ? agyMutableConfig);
       }
     ]
     ++

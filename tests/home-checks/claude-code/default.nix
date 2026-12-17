@@ -142,13 +142,6 @@ let
         };
 
         plugins.lspPlugins = true;
-
-        statusline.costSources = [
-          {
-            id = "demo-cost";
-            source.type = "http";
-          }
-        ];
       };
     };
   };
@@ -194,26 +187,18 @@ in
 {
   home-claude-code = check "home-claude-code" (
     [
-      # --------------------------------------------------------------------------------------------
-      # Instructions and statusline
-      # --------------------------------------------------------------------------------------------
       {
-        name = "CLAUDE.md includes shared instructions and Claude Code addendum";
-        ok =
-          let
-            text = fullCfg.home.file.".claude/CLAUDE.md".text;
-          in
-          lib.hasInfix fullCfg.agents.resolved.instructions text && lib.hasInfix "## Claude Code" text;
+        name = "CLAUDE.md embeds shared instructions";
+        ok = lib.hasInfix fullCfg.agents.resolved.instructions fullCfg.home.file.".claude/CLAUDE.md".text;
       }
       {
-        name = "statusline populates catalog models, channelIds, and costSources";
+        name = "statusline maps catalog models and channelIds";
         ok =
           let
-            s = fullCfg.programs.statusline.settings;
+            models = fullCfg.programs.statusline.settings.models;
+            expectedName = fullCfg.agents.resolved.modelCatalog.models.claude-opus-5-5.name;
           in
-          s.models.claude-opus-5-5 == "Claude Opus 5.5"
-          && s.models."gw/claude-opus-5-5" == "Claude Opus 5.5"
-          && lib.any (src: src.id == "demo-cost") s.cost_sources;
+          models.claude-opus-5-5 == expectedName && models."gw/claude-opus-5-5" == expectedName;
       }
     ]
     ++

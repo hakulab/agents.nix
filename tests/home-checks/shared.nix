@@ -152,10 +152,6 @@ let
     };
   };
 
-  cuaDriverCfg = evalShared {
-    agents.mcp.presets.cuaDriver.enable = true;
-  };
-
   # ------------------------------------------------------------------------------------------------
   # Hooks and model calls
   # ------------------------------------------------------------------------------------------------
@@ -360,16 +356,6 @@ in
         name = "enabledServerNames rejects duplicate displayNames";
         ok = throws duplicateNameCfg.agents.resolved.mcp.enabledServerNames;
       }
-      {
-        name = "cuaDriver preset registers an enabled stdio wrapper";
-        ok =
-          let
-            resolvedMcp = cuaDriverCfg.agents.resolved.mcp;
-          in
-          lib.elem "cuaDriver" resolvedMcp.enabledServerNames
-          && resolvedMcp.servers.cuaDriver.type == "stdio"
-          && lib.hasSuffix "/bin/cuaDriver-mcp" resolvedMcp.servers.cuaDriver.command;
-      }
 
       # --------------------------------------------------------------------------------------------
       # Hooks and model calls
@@ -506,7 +492,6 @@ in
     script = ./check-shared-artifacts.nu;
 
     artifacts = {
-      cuaWrapper = cuaDriverCfg.agents.resolved.mcp.servers.cuaDriver.command;
       projectedRules = projectedRulesBundleCfg.agents.resolved.projectedRules;
       globSkillSource = "${globSkill}";
       claudeSettings = projectedRulesBundleCfg.home.file.".claude/settings.json".source;

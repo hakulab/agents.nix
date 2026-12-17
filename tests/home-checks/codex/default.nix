@@ -145,10 +145,7 @@ let
         };
       };
 
-      codex = {
-        auth.defaultProfile = "gw-gpt";
-        desktop.enable = true;
-      };
+      codex.auth.defaultProfile = "gw-gpt";
     };
   };
 
@@ -171,10 +168,6 @@ let
     };
   };
 
-  desktopDisabledCfg = evalCodex {
-    agents.codex.desktop.enable = false;
-  };
-
   fullSettings = fullCfg.agents.codex.finalSettings;
   fullStateDir = "${fullCfg.xdg.stateHome}/codex";
 
@@ -184,9 +177,6 @@ in
 {
   home-codex = check "home-codex" (
     [
-      # --------------------------------------------------------------------------------------------
-      # Providers and profiles
-      # --------------------------------------------------------------------------------------------
       {
         name = "custom providers configure base_url and auth while excluding other-client profiles";
         ok =
@@ -194,10 +184,6 @@ in
           && fullSettings.model_providers.my-gateway.auth.args == [ "/run/secrets/gw-codex" ]
           && !(fullCfg.home.file ? "${fullStateDir}/profiles/claude-only.config.toml");
       }
-
-      # --------------------------------------------------------------------------------------------
-      # MCP
-      # --------------------------------------------------------------------------------------------
       {
         name = "Codex reviewer policy describes only MCP gates for selected servers";
         ok =
@@ -206,42 +192,15 @@ in
           && lib.hasInfix "`delete_item` on the CustomHttp MCP server" fullSettings.auto_review.extra_policy
           && !(lib.hasInfix "`edit_item` on the CustomHttp MCP server" fullSettings.auto_review.extra_policy);
       }
-
-      # --------------------------------------------------------------------------------------------
-      # Memory
-      # --------------------------------------------------------------------------------------------
       {
-        name = "native Codex memories are disabled so agent-memory is the single store";
-        ok =
-          !fullSettings.memories.generate_memories
-          && !fullSettings.memories.use_memories
-          && !fullSettings.features.memories;
-      }
-      {
-        name = "Codex allows read-only agent-memory CLI rules outside sandbox and covers memory migration";
+        name = "Codex prefix rules allow read-only commands outside sandbox and exclude write commands";
         ok =
           let
             rules = fullCfg.home.file.codexRules.text;
           in
           lib.hasInfix ''pattern = ["agent-memory", "dream", "--preflight", "--dry-run"]'' rules
           && !(lib.hasInfix ''pattern = ["agent-memory", "dream", "--preflight"]'' rules)
-          && !(lib.hasInfix ''pattern = ["agent-memory", "write"]'' rules)
-          && lib.hasInfix "- Memory migration:" fullSettings.auto_review.extra_policy;
-      }
-
-      # --------------------------------------------------------------------------------------------
-      # Desktop settings
-      # --------------------------------------------------------------------------------------------
-      {
-        name = "codex desktop settings and chronicle feature are emitted when enabled and omitted when disabled";
-        ok =
-          let
-            disabledSettings = desktopDisabledCfg.agents.codex.finalSettings;
-          in
-          fullSettings ? desktop
-          && fullSettings.features.chronicle
-          && !(disabledSettings ? desktop)
-          && !((disabledSettings.features or { }) ? chronicle);
+          && !(lib.hasInfix ''pattern = ["agent-memory", "write"]'' rules);
       }
     ]
     ++

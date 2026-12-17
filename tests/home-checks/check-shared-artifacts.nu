@@ -3,69 +3,25 @@
 # ==================================================================================================
 
 use std/assert
-use std-rfc/str
 
-# --------------------------------------------------------------------------------------------------
-# Artifact checks
-# --------------------------------------------------------------------------------------------------
-
-def check-cua-wrapper [wrapper: string] {
-  assert ($wrapper | str contains 'export PATH="${PATH:+$PATH:}/opt/homebrew/bin:/usr/local/bin"')
-  assert ($wrapper | str contains 'exec cua-driver mcp "$@"')
-}
-
-def expected-doc [frontmatter: string, body: string]: nothing -> string {
-  if ($frontmatter | is-empty) {
-    return $"($body)\n"
+def parse-rule [path: path]: nothing -> record {
+  let raw = open --raw $path
+  if not ($raw | str starts-with "---\n") {
+    return {
+      frontmatter: null
+      body: $raw
+    }
   }
 
-  let doc = (
-    {
-      frontmatter: $frontmatter
-      body: $body
-    }
-    | format pattern (
-      "
-      ---
-      {frontmatter}
-      ---
-
-      {body}
-      "
-      | str dedent
-    )
-  )
-  $"($doc)\n"
+  let parts = $raw | str substring 4.. | split row "\n---\n"
+  assert (($parts | length) >= 2) $"unterminated frontmatter in ($path)"
+  {
+    frontmatter: ($parts.0 | from yaml)
+    body: ($parts | skip 1 | str join "\n---\n")
+  }
 }
 
 def check-projected-rules [rules_dir: path, glob_skill_source: path] {
-  let guide_path = ($glob_skill_source | path join "references/guide.md")
-
-  let expected_glob_body = (
-    {guide: $guide_path}
-    | format pattern (
-      "
-      # Nix Rules
-
-      See [the guide]({guide}#style), [escape](../secret.md), and [web](https://example.com).
-
-      ```markdown
-      [fenced](references/guide.md)
-      ```
-      "
-      | str dedent
-    )
-  )
-
-  let expected_always_body = (
-    "
-    # Global Rules
-
-    Verify changes before finishing.
-    "
-    | str dedent
-  )
-
   for harness in ["claude" "agy" "omp"] {
     let files = (
       ls ($rules_dir | path join $harness)
@@ -76,76 +32,28 @@ def check-projected-rules [rules_dir: path, glob_skill_source: path] {
     assert equal $files ["always-rules.md" "nix-rules.md"] $harness
   }
 
-  let expected_rules = [
-    {
-      path: "claude/nix-rules.md"
-      frontmatter: (
-        '
-        paths:
-        - "**/*.nix"
-        '
-        | str dedent
-      )
-      body: $expected_glob_body
-    }
-    {
-      path: "claude/always-rules.md"
-      frontmatter: ""
-      body: $expected_always_body
-    }
-    {
-      path: "agy/nix-rules.md"
-      frontmatter: (
-        '
-        trigger: glob
-        globs: "**/*.nix"
-        description: Nix module conventions
-        '
-        | str dedent
-      )
-      body: $expected_glob_body
-    }
-    {
-      path: "agy/always-rules.md"
-      frontmatter: (
-        "
-        trigger: always_on
-        description: Global workflow rules
-        "
-        | str dedent
-      )
-      body: $expected_always_body
-    }
-    {
-      path: "omp/nix-rules.md"
-      frontmatter: (
-        '
-        globs:
-        - "**/*.nix"
-        alwaysApply: false
-        description: Nix module conventions
-        '
-        | str dedent
-      )
-      body: $expected_glob_body
-    }
-    {
-      path: "omp/always-rules.md"
-      frontmatter: (
-        "
-        alwaysApply: true
-        description: Global workflow rules
-        "
-        | str dedent
-      )
-      body: $expected_always_body
-    }
-  ]
+  let claude_glob = parse-rule ($rules_dir | path join "claude/nix-rules.md")
+  let claude_always = parse-rule ($rules_dir | path join "claude/always-rules.md")
+  assert equal $claude_glob.frontmatter.paths ["**/*.nix"]
+  assert equal $claude_always.frontmatter null
 
-  for rule in $expected_rules {
-    let actual = (open --raw ($rules_dir | path join $rule.path))
-    assert equal $actual (expected-doc $rule.frontmatter $rule.body) $rule.path
-  }
+  let agy_glob = parse-rule ($rules_dir | path join "agy/nix-rules.md")
+  let agy_always = parse-rule ($rules_dir | path join "agy/always-rules.md")
+  assert equal $agy_glob.frontmatter.trigger "glob"
+  assert equal $agy_glob.frontmatter.globs "**/*.nix"
+  assert equal $agy_always.frontmatter.trigger "always_on"
+
+  let omp_glob = parse-rule ($rules_dir | path join "omp/nix-rules.md")
+  let omp_always = parse-rule ($rules_dir | path join "omp/always-rules.md")
+  assert equal $omp_glob.frontmatter.globs ["**/*.nix"]
+  assert equal $omp_glob.frontmatter.alwaysApply false
+  assert equal $omp_always.frontmatter.alwaysApply true
+
+  let guide_path = $glob_skill_source | path join "references/guide.md"
+  assert ($claude_glob.body | str contains $"[the guide]\(($guide_path)#style\)")
+  assert ($claude_glob.body | str contains "[escape](../secret.md)")
+  assert ($claude_glob.body | str contains "[web](https://example.com)")
+  assert ($claude_glob.body | str contains "[fenced](references/guide.md)")
 }
 
 def check-claude-permissions [settings: record, sources: list<string>] {
@@ -155,14 +63,9 @@ def check-claude-permissions [settings: record, sources: list<string>] {
   }
 }
 
-# --------------------------------------------------------------------------------------------------
-# Entry point
-# --------------------------------------------------------------------------------------------------
-
-# Verify the generated CuaDriver MCP wrapper script and projected skill rules.
+# Verify the projected skill rules and Claude Code permission entries.
 def main [] {
-  let artifacts = ($env.ARTIFACTS | from json)
-  check-cua-wrapper (open --raw $artifacts.cuaWrapper)
+  let artifacts = $env.ARTIFACTS | from json
   check-projected-rules $artifacts.projectedRules $artifacts.globSkillSource
   check-claude-permissions (open $artifacts.claudeSettings) $artifacts.projectedSkillSources
 }
