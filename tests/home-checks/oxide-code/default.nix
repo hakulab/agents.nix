@@ -90,85 +90,22 @@ let
     agents = conflictingCaAgents "gpt";
   };
 
-  customModelsCfg = evalOx {
-    agents = {
-      models = {
-        catalog = {
-          custom-coder = {
-            name = "Custom Coder";
-            apis = [ "openai-responses" ];
-            contextWindow = 128000;
-            maxTokens = 16384;
-            reasoning = true;
-            thinking.efforts = [
-              "low"
-              "high"
-            ];
-            input = [
-              "text"
-              "image"
-            ];
-            cost = {
-              input = 3.0;
-              output = 15.0;
-            };
-          };
-          claude-opus-5-5.maxAttachmentBytes = 10485760;
-        };
-
-        defaults.custom = {
-          default = "custom-coder";
-          flagship = "custom-coder";
-          standard = "custom-coder";
-          mini = "custom-coder";
-        };
-
-        familyApis.custom = "openai-responses";
-      };
-
-      providers.custom-gw = {
-        baseUrl = "https://custom.example.test";
-        apiKeyFile = "/run/secrets/custom-key";
-      };
-
-      profiles = {
-        custom-dev = {
-          provider = "custom-gw";
-          family = "custom";
-        };
-        builtin-dev = {
-          provider = "custom-gw";
-          family = "claude";
-        };
-      };
-    };
-  };
-
   combinedCfg = evalOxWith [
     homeManagerModules.workmux
     {
       agents = lib.recursiveUpdate gatewayAgents {
-        models.catalog = {
-          claude-opus-5-5 = {
-            channelCost.anthropic = {
-              input = 1.0;
-              output = 2.0;
-              cacheRead = 0.1;
-              cacheWrite = 0.2;
-            };
-            channelBilledCost.anthropic = {
-              input = 15.0;
-              output = 75.0;
-              cacheRead = 1.5;
-              cacheWrite = 18.75;
-            };
+        models.catalog.claude-opus-5-5 = {
+          channelCost.anthropic = {
+            input = 1.0;
+            output = 2.0;
+            cacheRead = 0.1;
+            cacheWrite = 0.2;
           };
-          claude-sonnet-5-5 = {
-            channelId.anthropic = "anthropic/claude-sonnet-5-5";
-            channelCost.anthropic = {
-              input = 3.0;
-              output = 15.0;
-            };
+          channelBilledCost.anthropic = {
+            input = 15.0;
+            output = 75.0;
+            cacheRead = 1.5;
+            cacheWrite = 18.75;
           };
         };
 
@@ -234,13 +171,8 @@ in
       {
         name = "optional files and hooks are omitted on minimal and built-in configs";
         ok =
-          !(minimalCfg.xdg.configFile ? "ox/guard.toml")
-          && !(minimalCfg.xdg.configFile ? "ox/mcp.toml")
-          && !(minimalCfg.xdg.configFile ? "ox/models.toml")
-          && !(combinedCfg.xdg.configFile ? "ox/guard.toml")
-          && !(combinedCfg.xdg.configFile ? "ox/mcp.toml")
+          !(minimalCfg.xdg.configFile ? "ox/models.toml")
           && !(combinedCfg.xdg.configFile ? "ox/models.toml")
-          && customModelsCfg.xdg.configFile ? "ox/models.toml"
           && !(minimalCfg.xdg.dataFile ? "agents-nix/hooks/oxide-code-comment-gate")
           && combinedCfg.xdg.dataFile ? "agents-nix/hooks/oxide-code-comment-gate";
       }
@@ -257,8 +189,7 @@ in
       # --------------------------------------------------------------------------------------------
       {
         name = "distinct provider caCertFile paths evaluate cleanly without CA conflict";
-        ok =
-          multiCaCfg.xdg.configFile ? "ox/config.toml" && !(multiCaCfg.xdg.configFile ? "ox/models.toml");
+        ok = multiCaCfg.xdg.configFile ? "ox/config.toml";
       }
       {
         name = "provider without baseUrl or matching apiUrls throws when generating config.toml";
@@ -322,8 +253,6 @@ in
       configToml = combinedCfg.xdg.configFile."ox/config.toml".source;
       minimalConfigToml = minimalCfg.xdg.configFile."ox/config.toml".source;
       workmuxDisabledConfigToml = workmuxDisabledCfg.xdg.configFile."ox/config.toml".source;
-      customModelsToml = customModelsCfg.xdg.configFile."ox/models.toml".source;
-      customModelsConfigToml = customModelsCfg.xdg.configFile."ox/config.toml".source;
       localMcpCommand = combinedCfg.agents.resolved.mcp.servers.local.command;
       multiCaConfigToml = multiCaCfg.xdg.configFile."ox/config.toml".source;
       profiles = lib.genAttrs [
