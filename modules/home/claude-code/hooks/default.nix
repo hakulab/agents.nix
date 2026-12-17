@@ -22,14 +22,24 @@ let
     };
   };
 
+  projectNotify = resolved.notify.mkProjectNotifyScript;
+
   # ------------------------------------------------------------------------------------------------
   # Assistant-specific hooks
   # ------------------------------------------------------------------------------------------------
+  autoFormat = sharedHooks.mkAutoFormat { };
+
   commentGate = sharedHooks.mkCommentGate { };
 
   completeness = import ./completeness.nix {
     inherit scriptsDir;
     inherit (sharedHooks) readPrompt timeouts;
+  };
+
+  notify = import ./notify.nix {
+    inherit lib scriptsDir;
+    inherit (sharedHooks) mkNuHook;
+    inherit projectNotify;
   };
 
   teammateIdle = import ./teammate-idle.nix {
@@ -48,19 +58,14 @@ let
   # ------------------------------------------------------------------------------------------------
   installed = sharedHooks.install (
     [
-      sharedHooks.hooks.autoFormat
+      autoFormat
       commentGate
       completeness
+      notify.stop
       teammateIdle
     ]
     ++ worktree
   );
-
-  projectNotify = resolved.notify.mkProjectNotifyScript;
-
-  ownEvents = import ./notify.nix {
-    inherit projectNotify;
-  };
 
   agentMemoryEvents = import ./agent-memory.nix {
     inherit lib agentMemoryPackage;
@@ -70,7 +75,7 @@ in
 {
   events = lib.zipAttrsWith (_: lib.concatLists) [
     installed.events
-    ownEvents
+    notify.events
     agentMemoryEvents
   ];
 

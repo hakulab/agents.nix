@@ -9,7 +9,6 @@ def parse-patch [command: string]: nothing -> list<record> {
   mut files = []
   mut current: oneof<record, nothing> = null
   for line in $lines {
-    # apply_patch file operation headers
     let header = ($line | parse --regex '^\*\*\* (?<action>Add|Update|Delete) File: (?<path>.+)$')
     if ($header | is-not-empty) {
       if $current != null { $files = ($files | append $current) }
