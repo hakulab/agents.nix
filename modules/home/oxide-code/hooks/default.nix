@@ -6,7 +6,6 @@
   lib,
   config,
   resolved,
-  scriptsDir,
 }:
 
 let
@@ -26,18 +25,12 @@ let
 
   commentGate = sharedHooks.mkCommentGate { };
 
-  workmux = import ./workmux.nix {
-    inherit lib scriptsDir;
-    inherit (sharedHooks) mkNuHook timeouts;
-  };
+  workmuxEntries = import ./workmux.nix;
 
-  installed = sharedHooks.install (
-    [
-      autoFormat
-      commentGate
-    ]
-    ++ lib.optional workmuxEnabled workmux.promptWait
-  );
+  installed = sharedHooks.install [
+    autoFormat
+    commentGate
+  ];
 
   sharedEntries = lib.concatLists (
     lib.mapAttrsToList (
@@ -62,6 +55,6 @@ let
   );
 in
 {
-  entries = sharedEntries ++ lib.optionals workmuxEnabled workmux.entries;
+  entries = sharedEntries ++ lib.optionals workmuxEnabled workmuxEntries;
   inherit (installed) dataFiles;
 }

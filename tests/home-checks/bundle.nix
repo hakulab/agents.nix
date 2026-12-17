@@ -139,7 +139,7 @@ check "home-default" [
       && combinedCfg.agents.codex.finalSettings.mcp_servers ? AgentMemory
       && combinedCfg.programs.antigravity-cli.mcpServers ? AgentMemory
       && combinedCfg.home.file.".omp/agent/mcp.json".source.value.mcpServers ? AgentMemory
-      && !(combinedCfg.xdg.configFile ? "ox/mcp.toml")
+      && !(combinedCfg.programs.oxide-code.settings ? mcp)
       && combinedCfg.home.file ? "${dirs.claude}/skills/memory-dream"
       && combinedCfg.home.file ? "${dirs.claude}/skills/memory-migrate"
       && combinedCfg.home.file ? "${dirs.codex}/skills/memory-dream"

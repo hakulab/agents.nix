@@ -90,6 +90,60 @@ let
     agents = conflictingCaAgents "gpt";
   };
 
+  customModelsCfg = evalOx {
+    agents = {
+      models = {
+        catalog = {
+          custom-coder = {
+            name = "Custom Coder";
+            apis = [ "openai-responses" ];
+            contextWindow = 128000;
+            maxTokens = 16384;
+            reasoning = true;
+            thinking.efforts = [
+              "low"
+              "high"
+            ];
+            input = [
+              "text"
+              "image"
+            ];
+            cost = {
+              input = 3.0;
+              output = 15.0;
+            };
+          };
+          claude-opus-5-5.maxAttachmentBytes = 10485760;
+        };
+
+        defaults.custom = {
+          default = "custom-coder";
+          flagship = "custom-coder";
+          standard = "custom-coder";
+          mini = "custom-coder";
+        };
+
+        familyApis.custom = "openai-responses";
+      };
+
+      providers.custom-gw = {
+        baseUrl = "https://custom.example.test";
+        apiKeyFile = "/run/secrets/custom-key";
+      };
+
+      profiles = {
+        custom-dev = {
+          provider = "custom-gw";
+          family = "custom";
+        };
+        builtin-dev = {
+          provider = "custom-gw";
+          family = "claude";
+        };
+      };
+    };
+  };
+
   combinedCfg = evalOxWith [
     homeManagerModules.workmux
     {
@@ -169,27 +223,24 @@ in
           minimalCfg.xdg.configFile ? "ox/AGENTS.md" && !(noInstructionsCfg.xdg.configFile ? "ox/AGENTS.md");
       }
       {
-        name = "optional files and hooks are omitted on minimal config";
+        name = "optional files and hooks are omitted on minimal and built-in configs";
         ok =
-          !(minimalCfg.xdg.configFile ? "ox/models.toml")
+          !(minimalCfg.xdg.configFile ? "ox/guard.toml")
           && !(minimalCfg.xdg.configFile ? "ox/mcp.toml")
+          && !(minimalCfg.xdg.configFile ? "ox/models.toml")
+          && !(combinedCfg.xdg.configFile ? "ox/guard.toml")
+          && !(combinedCfg.xdg.configFile ? "ox/mcp.toml")
+          && !(combinedCfg.xdg.configFile ? "ox/models.toml")
+          && customModelsCfg.xdg.configFile ? "ox/models.toml"
           && !(minimalCfg.xdg.dataFile ? "agents-nix/hooks/oxide-code-comment-gate")
           && combinedCfg.xdg.dataFile ? "agents-nix/hooks/oxide-code-comment-gate";
       }
       {
-        name = "agentMemory MCP preset is excluded from ox/mcp.toml only when defaultPlugins.memory is enabled";
+        name = "agentMemory MCP preset is excluded from config.toml mcp only when defaultPlugins.memory is enabled";
         ok =
           lib.elem "agentMemory" agentMemoryMcpCfg.agents.resolved.mcp.enabledServerNames
-          && !(agentMemoryMcpCfg.xdg.configFile ? "ox/mcp.toml")
-          && agentMemoryMcpFallbackCfg.xdg.configFile ? "ox/mcp.toml";
-      }
-      {
-        name = "workmux PromptWait hook installs only when workmux is enabled";
-        ok =
-          combinedCfg.agents.workmux.enable
-          && combinedCfg.xdg.dataFile ? "agents-nix/hooks/oxide-code-workmux-prompt-wait"
-          && !workmuxDisabledCfg.agents.workmux.enable
-          && !(workmuxDisabledCfg.xdg.dataFile ? "agents-nix/hooks/oxide-code-workmux-prompt-wait");
+          && !(agentMemoryMcpCfg.programs.oxide-code.settings ? mcp)
+          && agentMemoryMcpFallbackCfg.programs.oxide-code.settings ? mcp;
       }
 
       # --------------------------------------------------------------------------------------------
@@ -197,18 +248,19 @@ in
       # --------------------------------------------------------------------------------------------
       {
         name = "distinct provider caCertFile paths evaluate cleanly without CA conflict";
-        ok = multiCaCfg.xdg.configFile ? "ox/config.toml" && multiCaCfg.xdg.configFile ? "ox/models.toml";
+        ok =
+          multiCaCfg.xdg.configFile ? "ox/config.toml" && !(multiCaCfg.xdg.configFile ? "ox/models.toml");
       }
       {
         name = "provider without baseUrl or matching apiUrls throws when generating config.toml";
         ok = throws missingBaseUrlCfg.xdg.configFile."ox/config.toml".source;
       }
       {
-        name = "MCP display names that are empty or contain __ or : throw when generating mcp.toml";
+        name = "MCP display names that are empty or contain __ or : throw when generating config.toml";
         ok =
-          throws (invalidMcpNameCfg "").xdg.configFile."ox/mcp.toml".source
-          && throws (invalidMcpNameCfg "bad__name").xdg.configFile."ox/mcp.toml".source
-          && throws (invalidMcpNameCfg "bad:name").xdg.configFile."ox/mcp.toml".source;
+          throws (invalidMcpNameCfg "").xdg.configFile."ox/config.toml".source
+          && throws (invalidMcpNameCfg "bad__name").xdg.configFile."ox/config.toml".source
+          && throws (invalidMcpNameCfg "bad:name").xdg.configFile."ox/config.toml".source;
       }
 
       # --------------------------------------------------------------------------------------------
@@ -261,10 +313,8 @@ in
       configToml = combinedCfg.xdg.configFile."ox/config.toml".source;
       minimalConfigToml = minimalCfg.xdg.configFile."ox/config.toml".source;
       workmuxDisabledConfigToml = workmuxDisabledCfg.xdg.configFile."ox/config.toml".source;
-      guardToml = combinedCfg.xdg.configFile."ox/guard.toml".source;
-      minimalGuardToml = minimalCfg.xdg.configFile."ox/guard.toml".source;
-      modelsToml = combinedCfg.xdg.configFile."ox/models.toml".source;
-      mcpToml = combinedCfg.xdg.configFile."ox/mcp.toml".source;
+      customModelsToml = customModelsCfg.xdg.configFile."ox/models.toml".source;
+      customModelsConfigToml = customModelsCfg.xdg.configFile."ox/config.toml".source;
       localMcpCommand = combinedCfg.agents.resolved.mcp.servers.local.command;
       multiCaConfigToml = multiCaCfg.xdg.configFile."ox/config.toml".source;
       profiles = lib.genAttrs [

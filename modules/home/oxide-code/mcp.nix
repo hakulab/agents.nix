@@ -9,7 +9,7 @@
 }:
 
 let
-  timeoutMs = resolved.mcp.timeouts.startup * 1000;
+  startupTimeoutMs = resolved.mcp.timeouts.startup * 1000;
 
   mkEntry =
     name:
@@ -23,12 +23,10 @@ let
     else if server.type == "stdio" then
       lib.nameValuePair displayName {
         inherit (server) command;
-        timeout_ms = timeoutMs;
       }
     else if server.type == "http" then
       lib.nameValuePair displayName {
         inherit (server) url;
-        timeout_ms = timeoutMs;
       }
     else
       throw "oxide-code: unsupported MCP server type `${server.type}` for `${name}`";
@@ -36,9 +34,10 @@ let
   serversConfig = builtins.listToAttrs (map mkEntry enabledServers);
 
   mcpConfig = lib.optionalAttrs (serversConfig != { }) {
+    startup_timeout_ms = startupTimeoutMs;
     servers = serversConfig;
   };
 in
 {
-  inherit mcpConfig serversConfig;
+  inherit mcpConfig;
 }

@@ -70,15 +70,67 @@ let
   # ------------------------------------------------------------------------------------------------
   # Model presets and profiles
   # ------------------------------------------------------------------------------------------------
+  # Matches oxide-code's built-in crates/ox-core/catalog/models.toml.
+  builtinCatalogIds = [
+    "claude-haiku-5-5"
+    "claude-opus-5-5"
+    "claude-sonnet-5-5"
+    "gemini-4-carbon"
+    "gemini-4-hydrogen"
+    "gemini-4-neon"
+    "gpt-6-luna"
+    "gpt-6.1-terra"
+    "gpt-6.2-sol"
+    "gpt-6.3-astra"
+  ];
+
+  pricingFor =
+    entry:
+    let
+      inherit (entry) model;
+      cost =
+        if entry.channel != null && (model.channelBilledCost or { }) ? ${entry.channel} then
+          model.channelBilledCost.${entry.channel}
+        else if entry.channel != null && (model.channelCost or { }) ? ${entry.channel} then
+          model.channelCost.${entry.channel}
+        else if entry.channel == null && (model.cost or null) != null then
+          model.cost
+        else
+          null;
+    in
+    if cost == null then
+      null
+    else
+      {
+        inherit (cost) input output;
+      }
+      // lib.optionalAttrs ((cost.cacheRead or null) != null) {
+        cache_read = cost.cacheRead;
+      }
+      // lib.optionalAttrs ((cost.cacheWrite or null) != null) {
+        cache_write = cost.cacheWrite;
+      };
+
   mkModelPreset =
     workload:
+    let
+      pricing = pricingFor workload;
+      isBuiltin = lib.elem workload.modelKey builtinCatalogIds;
+    in
     {
       provider = workload.source;
       model = workload.modelId;
+      context_window = workload.model.contextWindow;
       max_output_tokens = workload.model.maxTokens;
+    }
+    // lib.optionalAttrs (isBuiltin && workload.modelId != workload.modelKey) {
+      extends = workload.modelKey;
     }
     // lib.optionalAttrs (workload.effort != null) {
       reasoning_effort = workload.effort;
+    }
+    // lib.optionalAttrs (pricing != null) {
+      inherit pricing;
     };
 
   modelTiers = [
@@ -122,15 +174,7 @@ let
     entry:
     let
       inherit (entry) model;
-      cost =
-        if entry.channel != null && (model.channelBilledCost or { }) ? ${entry.channel} then
-          model.channelBilledCost.${entry.channel}
-        else if entry.channel != null && (model.channelCost or { }) ? ${entry.channel} then
-          model.channelCost.${entry.channel}
-        else if entry.channel == null && (model.cost or null) != null then
-          model.cost
-        else
-          null;
+      pricing = pricingFor entry;
     in
     {
       id = entry.modelId;
@@ -149,20 +193,30 @@ let
     // lib.optionalAttrs ((model.maxAttachmentBytes or null) != null) {
       max_attachment_bytes = model.maxAttachmentBytes;
     }
-    // lib.optionalAttrs (cost != null) {
-      pricing = {
-        inherit (cost) input output;
-      }
-      // lib.optionalAttrs ((cost.cacheRead or null) != null) {
-        cache_read = cost.cacheRead;
-      }
-      // lib.optionalAttrs ((cost.cacheWrite or null) != null) {
-        cache_write = cost.cacheWrite;
-      };
+    // lib.optionalAttrs (pricing != null) {
+      inherit pricing;
     };
 
-  entriesByKey = lib.groupBy (entry: "${wireForApi entry.api}:${entry.modelId}") workloadEntries;
-  modelEntries = lib.mapAttrsToList (_: entries: mkModelEntry (lib.head entries)) entriesByKey;
+  customWorkloads = lib.filter (entry: !(lib.elem entry.modelKey builtinCatalogIds)) workloadEntries;
+  customById = lib.groupBy (entry: entry.modelId) customWorkloads;
+  customModelEntries = lib.mapAttrsToList (_: entries: mkModelEntry (lib.head entries)) customById;
+
+  builtinOverlayWorkloads = lib.filter (
+    entry: lib.elem entry.modelKey builtinCatalogIds && (entry.model.maxAttachmentBytes or null) != null
+  ) workloadEntries;
+  builtinOverlaysById = lib.groupBy (entry: entry.modelKey) builtinOverlayWorkloads;
+  builtinOverlayEntries = lib.mapAttrsToList (
+    _: entries:
+    let
+      first = lib.head entries;
+    in
+    {
+      id = first.modelKey;
+      max_attachment_bytes = first.model.maxAttachmentBytes;
+    }
+  ) builtinOverlaysById;
+
+  modelEntries = customModelEntries ++ builtinOverlayEntries;
 in
 {
   inherit
