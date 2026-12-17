@@ -22,6 +22,18 @@ let
     };
   };
 
+  autoFormat = import ./auto-format.nix {
+    inherit lib scriptsDir;
+    inherit (sharedHooks) mkNuHook timeouts;
+    inherit (sharedHooks.tools) fileFormatter;
+  };
+
+  commentGate = import ./comment-gate.nix {
+    inherit lib scriptsDir;
+    inherit (sharedHooks) mkNuHook timeouts;
+    inherit (sharedHooks.tools) commentGateCheck;
+  };
+
   workmux = import ./workmux.nix {
     inherit lib scriptsDir;
     inherit (sharedHooks) mkNuHook timeouts;
@@ -29,8 +41,8 @@ let
 
   installed = sharedHooks.install (
     [
-      sharedHooks.hooks.autoFormat
-      sharedHooks.hooks.commentGate
+      autoFormat
+      commentGate
     ]
     ++ lib.optional workmuxEnabled workmux.promptWait
   );

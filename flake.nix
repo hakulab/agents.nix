@@ -116,7 +116,10 @@
             markdownlint-cli2.settings.configPath = "";
             nu-check = {
               enable = true;
-              settings.libDirs = [ dk.nuLib ];
+              settings.libDirs = [
+                dk.nuLib
+                ./scripts/shared/hooks/lib
+              ];
             };
             prettier.enable = true;
             shellcheck.enable = true;
@@ -144,7 +147,9 @@
           inputsFrom = [
             preCommit
           ];
-          NU_LIB_DIRS = "${dk.nuLib}";
+          shellHook = ''
+            export NU_LIB_DIRS="${dk.nuLib}:$(git rev-parse --show-toplevel)/scripts/shared/hooks/lib"
+          '';
         };
 
         # ------------------------------------------------------------------------------------------

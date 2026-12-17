@@ -77,20 +77,6 @@ def "test edits forward paths from the event cwd" [] {
     }
     {
       input: {
-        tool_name: "edit"
-        tool_input: {path: "notes.md"}
-      }
-      paths: ["notes.md"]
-    }
-    {
-      input: {
-        tool_name: "write"
-        tool_input: {path: "notes.md"}
-      }
-      paths: ["notes.md"]
-    }
-    {
-      input: {
         tool_name: "apply_patch"
         tool_input: {
           command: ([
@@ -184,14 +170,6 @@ def "test malformed input exits cleanly without calling the formatter" [] {
       tool_name: "Write"
       tool_input: {}
     }
-    {
-      tool_name: "edit"
-      tool_input: {}
-    }
-    {
-      tool_name: "write"
-      tool_input: {}
-    }
   ] {
     let cwd = (mktemp --directory | path expand)
 
@@ -204,9 +182,9 @@ def "test malformed input exits cleanly without calling the formatter" [] {
 def "test failed tool calls exit cleanly without calling the formatter" [] {
   let cwd = (mktemp --directory | path expand)
   let input = {
-    tool_name: "edit"
+    tool_name: "Write"
     tool_is_error: true
-    tool_input: {path: "notes.md"}
+    tool_input: {file_path: "notes.md"}
   }
 
   let result = (run-event $input $cwd)

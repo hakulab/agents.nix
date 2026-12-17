@@ -13,11 +13,7 @@ const SCRIPT = ($SCRIPT_DIR | path join "comment-gate.nu")
 const CHECK_SCRIPT = ($SCRIPT_DIR | path join "check.nu")
 
 # The context the hook hands the agent, or null when it stays silent.
-def gate [
-  env_vars: record
-  --payload: any = null
-  --edits-log: string = ""
-]: nothing -> any {
+def gate [env_vars: record]: nothing -> any {
   let dir = (mktemp --directory)
   let check_config = ($dir | path join "check-config.json")
   let config_file = ($dir | path join "config.json")
@@ -32,15 +28,10 @@ def gate [
   | to json
   | save $check_config
 
-  let log_step = if ($edits_log | is-not-empty) {
-    $"tee '($edits_log)' | "
-  } else {
-    ""
-  }
   (
     $"
     #!/bin/sh
-    ($log_step)exec '($nu.current-exe)' --no-config-file '($CHECK_SCRIPT)' --config '($check_config)'
+    exec '($nu.current-exe)' --no-config-file '($CHECK_SCRIPT)' --config '($check_config)'
     "
     | str dedent
   )
@@ -54,27 +45,23 @@ def gate [
   | to json
   | save $config_file
 
-  let event_payload = if $payload != null {
-    $payload
-  } else {
-    {
-      tool_name: "Write"
-      tool_input: {
-        file_path: "/repo/load.py"
-        content: (
-          "
-          def load(path):
-              # Open the file and read it
-              return open(path).read()
-          "
-          | str dedent
-        )
-      }
+  let payload = {
+    tool_name: "Write"
+    tool_input: {
+      file_path: "/repo/load.py"
+      content: (
+        "
+        def load(path):
+            # Open the file and read it
+            return open(path).read()
+        "
+        | str dedent
+      )
     }
   }
 
   let run = with-env $env_vars {
-    $event_payload
+    $payload
     | to json
     | run-script $SCRIPT --config $config_file
   }
@@ -137,84 +124,4 @@ def "test a call without a verdict tells the agent why the text went unchecked" 
       | str dedent
     ) ($case.env_vars | to nuon)
   }
-}
-
-def "test ox-plugin-tools write and edit payloads are forwarded to the checker" [] {
-  let reply = "- Quote: `# bad comment`\n\nok: false"
-  let cases = [
-    {
-      name: "write"
-      payload: {
-        tool_name: "write"
-        tool_input: {
-          path: "/repo/load.py"
-          content: "# bad comment\npass\n"
-        }
-      }
-      expected_edits: [
-        {
-          path: "/repo/load.py"
-          text: "# bad comment\npass\n"
-        }
-      ]
-    }
-    {
-      name: "edit"
-      payload: {
-        tool_name: "edit"
-        tool_input: {
-          path: "/repo/load.py"
-          edits: [
-            {
-              old_text: "pass"
-              new_text: "# bad comment\npass"
-            }
-          ]
-        }
-      }
-      expected_edits: [
-        {
-          path: "/repo/load.py"
-          before: "pass"
-          text: "# bad comment\npass"
-        }
-      ]
-    }
-  ]
-
-  for case in $cases {
-    let dir = (mktemp --directory)
-    let edits_log = ($dir | path join "edits.json")
-
-    let context = (
-      gate {STUB_REPLY: $reply}
-        --payload $case.payload
-        --edits-log $edits_log
-    )
-
-    assert equal (open $edits_log) $case.expected_edits $case.name
-    assert ($context != null) $case.name
-  }
-}
-
-def "test failed tool calls stay silent without calling the checker" [] {
-  let dir = (mktemp --directory)
-  let edits_log = ($dir | path join "edits.json")
-  let payload = {
-    tool_name: "write"
-    tool_is_error: true
-    tool_input: {
-      path: "/repo/load.py"
-      content: "# bad comment\npass\n"
-    }
-  }
-
-  let context = (
-    gate {STUB_REPLY: "- Quote: `# bad comment`\n\nok: false"}
-      --payload $payload
-      --edits-log $edits_log
-  )
-
-  assert equal $context null
-  assert (not ($edits_log | path exists))
 }

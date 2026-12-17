@@ -3,6 +3,7 @@
 # ==================================================================================================
 
 {
+  lib,
   scriptsDir,
   mkNuHook,
   fileFormatter,
@@ -18,7 +19,8 @@
   statusMessage = "Formatting edited files";
   command = mkNuHook {
     slug = "auto-format";
-    script = scriptsDir + "/shared/hooks/auto-format/auto-format.nu";
+    script = lib.path.append scriptsDir "shared/hooks/auto-format/auto-format.nu";
+    libDirs = [ (lib.path.append scriptsDir "shared/hooks/lib") ];
     config = {
       inherit fileFormatter patchInput;
     };

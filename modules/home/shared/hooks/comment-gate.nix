@@ -3,6 +3,7 @@
 # ==================================================================================================
 
 {
+  lib,
   scriptsDir,
   mkNuHook,
   commentGateCheck,
@@ -19,7 +20,8 @@
   statusMessage = "Checking comments";
   command = mkNuHook {
     slug = "comment-gate";
-    script = scriptsDir + "/shared/hooks/comment-gate/comment-gate.nu";
+    script = lib.path.append scriptsDir "shared/hooks/comment-gate/comment-gate.nu";
+    libDirs = [ (lib.path.append scriptsDir "shared/hooks/lib") ];
     config = {
       inherit commentGateCheck patchInput;
     };

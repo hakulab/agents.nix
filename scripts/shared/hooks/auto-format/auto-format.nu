@@ -4,49 +4,24 @@
 # Auto-Format Hook
 # ==================================================================================================
 
-def collect-paths [input: record, parser: string]: nothing -> list<string> {
+use post-tool-use/auto-format.nu [run-post-tool-use]
+
+def collect-paths [input: record, config: record]: nothing -> list<string> {
   let args = $input.tool_input
   if $input.tool_name == "apply_patch" {
+    let parser = $config.patchInput
     $args.command
     | ^$parser
     | from json
     | where action != "Delete"
     | get path
   } else {
-    let path = ($args.file_path? | default $args.path?)
-    if $path == null { [] } else { [$path] }
+    [$args.file_path]
   }
-}
-
-def format-edited [config: record]: nothing -> any {
-  let input = (^cat | from json)
-  if ($input.tool_is_error? | default false) { return null }
-  cd $input.cwd
-  let paths = (collect-paths $input $config.patchInput | path expand)
-  if ($paths | is-empty) { return null }
-
-  let formatter = $config.fileFormatter
-  let run = (^$formatter ...$paths | complete)
-  if ($run.stderr | is-not-empty) { print --stderr --no-newline $run.stderr }
-  let report = ($run.stdout | str trim)
-  if ($report | is-empty) { return null }
-
-  {
-    hookSpecificOutput: {
-      hookEventName: "PostToolUse"
-      additionalContext: $report
-    }
-  }
-  | to json --raw
 }
 
 def main [
   --config: path # Wrapper-supplied JSON with the formatter and input parser
 ] {
-  let out = try {
-    format-edited (open $config)
-  } catch {
-    null
-  }
-  if $out != null { print $out }
+  run-post-tool-use (open $config) {|input, config| collect-paths $input $config }
 }

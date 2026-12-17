@@ -76,6 +76,7 @@ let
           slug,
           script,
           runtimeInputs ? [ ],
+          libDirs ? [ ],
           config ? null,
         }:
         let
@@ -83,7 +84,7 @@ let
         in
         lib.getExe (
           dk.writeNuApplication {
-            inherit name;
+            inherit name libDirs;
             text = builtins.readFile script;
             runtimeInputs = [ pkgs.coreutils ] ++ runtimeInputs;
             flags = lib.optionalAttrs (config != null) {
@@ -187,6 +188,7 @@ let
       hooks = {
         autoFormat = import ./auto-format.nix {
           inherit
+            lib
             scriptsDir
             mkNuHook
             fileFormatter
@@ -197,6 +199,7 @@ let
 
         commentGate = import ./comment-gate.nix {
           inherit
+            lib
             scriptsDir
             mkNuHook
             commentGateCheck
