@@ -89,7 +89,6 @@ let
         inherit
           flake-catalog
           agentsLib
-          repoRoot
           sharedModule
           ;
       }

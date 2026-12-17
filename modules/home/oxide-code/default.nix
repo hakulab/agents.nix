@@ -5,7 +5,6 @@
 {
   flake-catalog,
   agentsLib,
-  repoRoot,
   sharedModule,
 }:
 
@@ -19,7 +18,6 @@
 let
   cfg = config.agents.oxide-code;
   resolved = config.agents.resolved;
-  scriptsDir = lib.path.append repoRoot "scripts";
 in
 {
   imports = [
@@ -97,7 +95,6 @@ in
           lib
           config
           resolved
-          scriptsDir
           ;
       };
 
@@ -113,6 +110,7 @@ in
           cfg.auth.defaultProfile;
 
       guardConfig = {
+        file_edits.enabled = true;
         auto_classifier = {
           enabled = true;
         }
@@ -123,10 +121,7 @@ in
 
       oxConfig = {
         tui.preset = "nerd";
-        statusline.right = [
-          "status"
-          "expanded"
-        ];
+        guard = guardConfig;
       }
       // lib.optionalAttrs (cfg.auth.defaultProfile != null) {
         default_model = cfg.auth.defaultProfile;
@@ -139,6 +134,9 @@ in
       }
       // lib.optionalAttrs (profiles.profilesConfig != { }) {
         profiles = profiles.profilesConfig;
+      }
+      // lib.optionalAttrs (mcp.mcpConfig != { }) {
+        mcp = mcp.mcpConfig;
       }
       // lib.optionalAttrs (hooks.entries != [ ]) {
         hooks = hooks.entries;
@@ -170,21 +168,16 @@ in
       # Configuration files
       # --------------------------------------------------------------------------------------------
       xdg = {
-        configFile = {
-          "ox/guard.toml".source = toml.generate "ox-guard.toml" guardConfig;
-        }
-        // lib.optionalAttrs (resolved.instructions != "") {
-          "ox/AGENTS.md".text = resolved.instructions;
-        }
-        // lib.optionalAttrs (mcp.serversConfig != { }) {
-          "ox/mcp.toml".source = toml.generate "ox-mcp.toml" mcp.mcpConfig;
-        }
-        // lib.optionalAttrs (profiles.modelEntries != [ ]) {
-          "ox/models.toml".source = toml.generate "ox-models.toml" {
-            models = profiles.modelEntries;
-          };
-        }
-        // agents.profileFiles;
+        configFile =
+          lib.optionalAttrs (resolved.instructions != "") {
+            "ox/AGENTS.md".text = resolved.instructions;
+          }
+          // lib.optionalAttrs (profiles.modelEntries != [ ]) {
+            "ox/models.toml".source = toml.generate "ox-models.toml" {
+              models = profiles.modelEntries;
+            };
+          }
+          // agents.profileFiles;
 
         dataFile = hooks.dataFiles;
       };

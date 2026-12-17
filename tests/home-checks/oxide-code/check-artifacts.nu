@@ -27,9 +27,21 @@ def check-config [
   config: record
   minimal_config: record
   workmux_disabled_config: record
+  local_mcp_command: string
   data_home: string
   minimal_data_home: string
 ] {
+  assert equal $config.guard.auto_classifier.model "work-claude/mini"
+  assert ("model" not-in $minimal_config.guard.auto_classifier)
+
+  assert equal $config.mcp.servers.Local.command $local_mcp_command
+  assert ($config.mcp.servers.Local.command | str ends-with "/bin/local-mcp")
+  assert ("Excluded" not-in $config.mcp.servers)
+  assert ("mcp" not-in $minimal_config)
+
+  assert equal $config.models.work-claude.extends "claude-opus-5-5"
+  assert equal $config.models.work-claude.pricing.input 15.0
+
   let edit_hooks = (
     $config.hooks
     | where {|h| $h.event == "PostToolUse" and ($h.matchers? | default []) == ["edit" "write"] }
@@ -47,11 +59,11 @@ def check-config [
     | any {|h|
       (
         $h.event == "PromptWait"
-        and $h.command == [$"($data_home)/agents-nix/hooks/oxide-code-workmux-prompt-wait"]
+        and ($h.matchers? | default []) == ["permission_confirm"]
+        and $h.command == ["workmux" "set-window-status" "waiting"]
       )
     }
   )
-  assert ($config.hooks | any {|h| ($h.command | first) == "workmux" })
   assert ($config.hooks | all {|h| $h.event != "PermissionRequest" })
 
   assert (
@@ -76,15 +88,6 @@ def check-config [
 }
 
 # --------------------------------------------------------------------------------------------------
-# guard.toml
-# --------------------------------------------------------------------------------------------------
-
-def check-guard [guard: record, minimal_guard: record] {
-  assert equal $guard.auto_classifier.model "work-claude/mini"
-  assert ("model" not-in $minimal_guard.auto_classifier)
-}
-
-# --------------------------------------------------------------------------------------------------
 # Subagent profiles
 # --------------------------------------------------------------------------------------------------
 
@@ -103,42 +106,17 @@ def check-profiles [profiles: record, minimal_profiles: record] {
 }
 
 # --------------------------------------------------------------------------------------------------
-# models.toml
-# --------------------------------------------------------------------------------------------------
-
-def check-models [models: list] {
-  let model_keys = $models | each {|entry| $"($entry.provider_wire):($entry.id)" }
-  assert equal ($model_keys | length) ($model_keys | uniq | length)
-
-  let opus = $models | where id == "gw/primary" | first
-  assert equal $opus.pricing.input 15.0
-}
-
-# --------------------------------------------------------------------------------------------------
-# mcp.toml
-# --------------------------------------------------------------------------------------------------
-
-def check-mcp [mcp: record, local_mcp_command: string] {
-  assert equal $mcp.servers.Local.command $local_mcp_command
-  assert ($mcp.servers.Local.command | str ends-with "/bin/local-mcp")
-  assert ("Excluded" not-in $mcp.servers)
-}
-
-# --------------------------------------------------------------------------------------------------
 # Entry point
 # --------------------------------------------------------------------------------------------------
 
-# Verify generated config.toml, guard.toml, profiles, models.toml, mcp.toml, and multi-CA config.
+# Verify generated config.toml, profiles, and multi-CA config.
 def main [] {
   let artifacts = $env.ARTIFACTS | from json
 
   check-config (open $artifacts.configToml) (open $artifacts.minimalConfigToml) (
     open $artifacts.workmuxDisabledConfigToml
-  ) $artifacts.dataHome $artifacts.minimalDataHome
-  check-guard (open $artifacts.guardToml) (open $artifacts.minimalGuardToml)
+  ) $artifacts.localMcpCommand $artifacts.dataHome $artifacts.minimalDataHome
   check-profiles $artifacts.profiles $artifacts.minimalProfiles
-  check-models (open $artifacts.modelsToml).models
-  check-mcp (open $artifacts.mcpToml) $artifacts.localMcpCommand
 
   let multi_ca = open $artifacts.multiCaConfigToml
   assert equal $multi_ca.providers.prof-a.extra_ca_certs ["/run/secrets/ca-a.pem"]
