@@ -126,6 +126,49 @@ let
           };
         };
 
+      mkAutoFormat =
+        {
+          script ? lib.path.append scriptsDir "${assistant}/hooks/auto-format/auto-format.nu",
+          extraConfig ? { },
+        }:
+        {
+          event = "PostToolUse";
+          type = "command";
+          tools = [ "fileWrite" ];
+          timeout = resolvedTimeouts.postEdit;
+          statusMessage = "Formatting edited files";
+          command = mkNuHook {
+            slug = "auto-format";
+            inherit script;
+            config = {
+              inherit fileFormatter;
+            }
+            // extraConfig;
+          };
+        };
+
+      mkCommentGate =
+        {
+          event ? "PostToolUse",
+          extraConfig ? { },
+        }:
+        {
+          inherit event;
+          type = "command";
+          tools = [ "fileWrite" ];
+          usesModelCall = true;
+          timeout = resolvedTimeouts.modelCall + resolvedTimeouts.modelMargin;
+          statusMessage = "Checking comments";
+          command = mkNuHook {
+            slug = "comment-gate";
+            script = lib.path.append scriptsDir "${assistant}/hooks/comment-gate/comment-gate.nu";
+            config = {
+              inherit commentGateCheck;
+            }
+            // extraConfig;
+          };
+        };
+
       mkMatcher =
         tools: lib.concatStringsSep "|" (lib.unique (lib.concatMap (tool: toolClasses.${tool}) tools));
 
@@ -172,6 +215,8 @@ let
       inherit
         install
         mkNuHook
+        mkAutoFormat
+        mkCommentGate
         mkCompletenessCheck
         miniModel
         ;
@@ -179,24 +224,15 @@ let
       timeouts = resolvedTimeouts;
 
       tools = {
-        inherit
-          fileFormatter
-          commentGateCheck
-          modelCall
-          patchInput
-          ;
+        inherit patchInput;
       };
 
       hooks = {
-        autoFormat = import ./auto-format.nix {
-          inherit
-            lib
-            scriptsDir
-            mkNuHook
-            fileFormatter
-            patchInput
-            ;
-          timeouts = resolvedTimeouts;
+        autoFormat = mkAutoFormat {
+          script = lib.path.append scriptsDir "shared/hooks/auto-format/auto-format.nu";
+          extraConfig = {
+            inherit patchInput;
+          };
         };
       };
     };

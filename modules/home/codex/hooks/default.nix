@@ -20,10 +20,10 @@ let
     };
   };
 
-  commentGate = import ./comment-gate.nix {
-    inherit lib scriptsDir;
-    inherit (sharedHooks) mkNuHook timeouts;
-    inherit (sharedHooks.tools) commentGateCheck patchInput;
+  commentGate = sharedHooks.mkCommentGate {
+    extraConfig = {
+      inherit (sharedHooks.tools) patchInput;
+    };
   };
 
   compactContext = import ./compact-context.nix {

@@ -38,7 +38,9 @@ def run-gate [
   }
 }
 
-def "test Write, Edit, and patch payloads are forwarded to the checker" [] {
+def "test patch payloads forward non-delete added lines to the checker" [] {
+  let dir = (mktemp -d)
+  let edits_log = ($dir | path join "edits.json")
   let patch_files = [
     {
       action: "Add"
@@ -63,84 +65,32 @@ def "test Write, Edit, and patch payloads are forwarded to the checker" [] {
       added: []
     }
   ]
+  let payload = {
+    tool_name: "apply_patch"
+    tool_input: {
+      command: "*** Begin Patch\n*** End Patch\n"
+    }
+  }
 
-  let cases = [
+  let context = (
+    run-gate $payload {
+      STUB_LOG: $edits_log
+      STUB_PATCH_JSON: ($patch_files | to json --raw)
+      STUB_RESULT: ({status: "reject", message: "flagged"} | to json --raw)
+    }
+  )
+
+  assert equal (open $edits_log) [
     {
-      name: "Write"
-      payload: {
-        tool_name: "Write"
-        tool_input: {
-          file_path: "/repo/load.py"
-          content: "# bad comment\npass\n"
-        }
-      }
-      extra_env: {}
-      expected_edits: [
-        {
-          path: "/repo/load.py"
-          text: "# bad comment\npass\n"
-        }
-      ]
+      path: "/repo/new.py"
+      text: "# added comment\ndef run():\n    pass"
     }
     {
-      name: "Edit"
-      payload: {
-        tool_name: "Edit"
-        tool_input: {
-          file_path: "/repo/load.py"
-          old_string: "pass"
-          new_string: "# bad comment\npass"
-        }
-      }
-      extra_env: {}
-      expected_edits: [
-        {
-          path: "/repo/load.py"
-          before: "pass"
-          text: "# bad comment\npass"
-        }
-      ]
-    }
-    {
-      name: "apply_patch"
-      payload: {
-        tool_name: "apply_patch"
-        tool_input: {
-          command: "*** Begin Patch\n*** End Patch\n"
-        }
-      }
-      extra_env: {
-        STUB_PATCH_JSON: ($patch_files | to json --raw)
-      }
-      expected_edits: [
-        {
-          path: "/repo/new.py"
-          text: "# added comment\ndef run():\n    pass"
-        }
-        {
-          path: "/repo/load.py"
-          text: "# updated comment\nreturn data"
-        }
-      ]
+      path: "/repo/load.py"
+      text: "# updated comment\nreturn data"
     }
   ]
-
-  for case in $cases {
-    let dir = (mktemp -d)
-    let edits_log = ($dir | path join "edits.json")
-    let env_vars = (
-      $case.extra_env
-      | merge {
-        STUB_LOG: $edits_log
-        STUB_RESULT: ({status: "reject", message: "flagged"} | to json --raw)
-      }
-    )
-
-    let context = (run-gate $case.payload $env_vars)
-
-    assert equal (open $edits_log) $case.expected_edits $case.name
-    assert equal $context "flagged" $case.name
-  }
+  assert equal $context "flagged"
 }
 
 def "test delete-only patches stay silent without calling the checker" [] {

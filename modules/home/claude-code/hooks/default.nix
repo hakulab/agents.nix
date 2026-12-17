@@ -25,11 +25,7 @@ let
   # ------------------------------------------------------------------------------------------------
   # Assistant-specific hooks
   # ------------------------------------------------------------------------------------------------
-  commentGate = import ./comment-gate.nix {
-    inherit lib scriptsDir;
-    inherit (sharedHooks) mkNuHook timeouts;
-    inherit (sharedHooks.tools) commentGateCheck;
-  };
+  commentGate = sharedHooks.mkCommentGate { };
 
   completeness = import ./completeness.nix {
     inherit scriptsDir;

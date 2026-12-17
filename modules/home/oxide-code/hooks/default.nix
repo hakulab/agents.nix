@@ -22,17 +22,9 @@ let
     };
   };
 
-  autoFormat = import ./auto-format.nix {
-    inherit lib scriptsDir;
-    inherit (sharedHooks) mkNuHook timeouts;
-    inherit (sharedHooks.tools) fileFormatter;
-  };
+  autoFormat = sharedHooks.mkAutoFormat { };
 
-  commentGate = import ./comment-gate.nix {
-    inherit lib scriptsDir;
-    inherit (sharedHooks) mkNuHook timeouts;
-    inherit (sharedHooks.tools) commentGateCheck;
-  };
+  commentGate = sharedHooks.mkCommentGate { };
 
   workmux = import ./workmux.nix {
     inherit lib scriptsDir;
