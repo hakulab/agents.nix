@@ -270,8 +270,10 @@ in
             defaultResearcher = optedOutCfg.home.file."${agyConfigDir}/agents/researcher.md".text;
           in
           lib.hasInfix "mainAgent: true\n" researcher
+          && lib.hasInfix "subagent: false\n" researcher
           && lib.hasInfix "model: inherit\n" researcher
           && lib.hasInfix ''tools: ["read_file"]'' researcher
+          && lib.hasInfix "subagent: true\n" reviewer
           && lib.hasInfix managedCfg.agents.resolved.agentRoles.reviewer.prompt reviewer
           && lib.hasInfix "model: flash\n" defaultResearcher;
       }

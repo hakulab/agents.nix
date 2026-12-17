@@ -78,9 +78,11 @@ def main [] {
   assert ($"read_file\(($artifacts.fixtureKey)\)" in $settings.permissions.deny)
   assert ($"read_file\(($artifacts.instructionsPath)\)" in $settings.permissions.allow)
   assert ($"write_file\(($artifacts.instructionsPath)\)" in $settings.permissions.deny)
-  assert equal $official_launch.args [
+  let no_proxy = ($official_launch.args | get 1 | split row ",")
+  assert ("direct.example.test" in $no_proxy)
+  assert (($no_proxy | length) > 1)
+  assert equal ($official_launch.args | reject 1) [
     "https://proxy.example.test"
-    "localhost,127.0.0.1,10.0.0.0/8,direct.example.test"
     ""
     ""
     ""

@@ -13,13 +13,28 @@ def payload [input: record]: nothing -> list<record> {
         text: ($args | get -o Content | default "")
       }
     ]
-    "edit_file" => [
-      {
-        path: ($args | get -o Path | default "")
-        before: ($args | get -o Target | default "")
-        text: ($args | get -o Replacement | default "")
+    "edit_file" => {
+      let path = ($args | get -o Path | default "")
+      let edits = ($args | get -o Edits | default [])
+      if ($edits | is-not-empty) {
+        $edits
+        | each {|e|
+          {
+            path: $path
+            before: ($e | get -o Target | default "")
+            text: ($e | get -o Replacement | default "")
+          }
+        }
+      } else {
+        [
+          {
+            path: $path
+            before: ($args | get -o Target | default "")
+            text: ($args | get -o Replacement | default "")
+          }
+        ]
       }
-    ]
+    }
     _ => []
   }
 }

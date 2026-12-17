@@ -23,6 +23,9 @@ let
   renderFrontmatter =
     name: agent:
     let
+      isMainAgent = agent.agy.mainAgent or false;
+      isSubagent = agent.agy.subagent or (!isMainAgent);
+
       settings = {
         tools = defaultTools;
       }
@@ -30,13 +33,15 @@ let
         "name"
         "description"
         "mainAgent"
+        "subagent"
         "model"
       ];
 
       frontmatterLines = [
         "name: ${builtins.toJSON name}"
         "description: ${builtins.toJSON agent.description}"
-        "mainAgent: ${lib.boolToString (agent.agy.mainAgent or false)}"
+        "mainAgent: ${lib.boolToString isMainAgent}"
+        "subagent: ${lib.boolToString isSubagent}"
         "model: ${tierFor agent.workload}"
       ]
       ++ lib.mapAttrsToList (field: value: "${field}: ${builtins.toJSON value}") settings;
