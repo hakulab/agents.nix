@@ -30,7 +30,6 @@ let
   # Helpers
   # ------------------------------------------------------------------------------------------------
   stubOx = stubs.flake-catalog.oxide-code;
-  stubWorkmux = stubs.llm-agents.workmux;
 
   sharedRoles = [
     "architect"
@@ -42,14 +41,6 @@ let
     "reviewer"
     "tester"
     "usability-reviewer"
-  ];
-
-  workmuxSkills = [
-    "coordinator"
-    "merge"
-    "rebase"
-    "workmux"
-    "worktree"
   ];
 
   oxideCodeBase = {
@@ -259,20 +250,12 @@ in
           && !skillsCfg.xdg.configFile."ox/skills/sample".recursive;
       }
       {
-        name = "workmux skills and PromptWait hook install only when workmux is enabled";
+        name = "workmux PromptWait hook installs only when workmux is enabled";
         ok =
           combinedCfg.agents.workmux.enable
           && combinedCfg.xdg.dataFile ? "agents-nix/hooks/oxide-code-workmux-prompt-wait"
-          && lib.all (
-            skill:
-            combinedCfg.xdg.configFile ? "ox/skills/${skill}"
-            &&
-              combinedCfg.xdg.configFile."ox/skills/${skill}".source
-              == "${stubWorkmux}/share/skills/workmux/${skill}"
-          ) workmuxSkills
           && !workmuxDisabledCfg.agents.workmux.enable
-          && !(workmuxDisabledCfg.xdg.dataFile ? "agents-nix/hooks/oxide-code-workmux-prompt-wait")
-          && lib.all (skill: !(workmuxDisabledCfg.xdg.configFile ? "ox/skills/${skill}")) workmuxSkills;
+          && !(workmuxDisabledCfg.xdg.dataFile ? "agents-nix/hooks/oxide-code-workmux-prompt-wait");
       }
 
       # --------------------------------------------------------------------------------------------

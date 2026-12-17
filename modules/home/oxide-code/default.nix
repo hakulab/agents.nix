@@ -92,7 +92,7 @@ in
         inherit (profiles) validEfforts;
       };
 
-      hooks = import ./hooks.nix {
+      hooks = import ./hooks {
         inherit
           lib
           config

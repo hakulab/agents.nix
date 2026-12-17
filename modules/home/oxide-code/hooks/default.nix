@@ -22,14 +22,9 @@ let
     };
   };
 
-  workmuxPromptWait = {
-    event = "PromptWait";
-    type = "command";
-    command = sharedHooks.mkNuHook {
-      slug = "workmux-prompt-wait";
-      script = lib.path.append scriptsDir "oxide-code/hooks/workmux-prompt-wait/workmux-prompt-wait.nu";
-    };
-    timeout = sharedHooks.timeouts.tool;
+  workmux = import ./workmux.nix {
+    inherit lib scriptsDir;
+    inherit (sharedHooks) mkNuHook timeouts;
   };
 
   installed = sharedHooks.install (
@@ -37,7 +32,7 @@ let
       sharedHooks.hooks.autoFormat
       sharedHooks.hooks.commentGate
     ]
-    ++ lib.optional workmuxEnabled workmuxPromptWait
+    ++ lib.optional workmuxEnabled workmux.promptWait
   );
 
   sharedEntries = lib.concatLists (
@@ -61,50 +56,8 @@ let
       ) entries
     ) installed.events
   );
-
-  workmuxEntries = lib.optionals workmuxEnabled [
-    {
-      event = "SessionStart";
-      command = [
-        "workmux"
-        "register-agent"
-      ];
-    }
-    {
-      event = "UserPromptSubmit";
-      command = [
-        "workmux"
-        "set-window-status"
-        "working"
-      ];
-    }
-    {
-      event = "PostToolUse";
-      command = [
-        "workmux"
-        "set-window-status"
-        "working"
-      ];
-    }
-    {
-      event = "SubagentStop";
-      command = [
-        "workmux"
-        "set-window-status"
-        "working"
-      ];
-    }
-    {
-      event = "Stop";
-      command = [
-        "workmux"
-        "set-window-status"
-        "done"
-      ];
-    }
-  ];
 in
 {
-  entries = sharedEntries ++ workmuxEntries;
+  entries = sharedEntries ++ lib.optionals workmuxEnabled workmux.entries;
   inherit (installed) dataFiles;
 }
