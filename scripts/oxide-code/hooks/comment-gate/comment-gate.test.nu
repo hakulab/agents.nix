@@ -15,7 +15,7 @@ def run-gate [
   result: record
   --edits-log: string = ""
 ]: nothing -> any {
-  let dir = (mktemp --directory)
+  let dir = (mktemp -d)
   let config_file = ($dir | path join "config.json")
 
   {commentGateCheck: ($env.NU_TEST_STUBS | path join "comment-gate-check")}
@@ -82,7 +82,7 @@ def "test write and edit payloads are forwarded to the checker" [] {
   ]
 
   for case in $cases {
-    let dir = (mktemp --directory)
+    let dir = (mktemp -d)
     let edits_log = ($dir | path join "edits.json")
 
     let context = (
@@ -96,7 +96,7 @@ def "test write and edit payloads are forwarded to the checker" [] {
 }
 
 def "test failed tool calls stay silent without calling the checker" [] {
-  let dir = (mktemp --directory)
+  let dir = (mktemp -d)
   let edits_log = ($dir | path join "edits.json")
   let payload = {
     tool_name: "write"

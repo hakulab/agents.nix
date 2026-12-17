@@ -18,7 +18,7 @@ def run-event [
   --exit-code: int = 0
   --stderr: string = ""
 ]: nothing -> record {
-  let dir = (mktemp --directory)
+  let dir = (mktemp -d)
   let bin = ($dir | path join "bin")
   let log = ($dir | path join "calls.jsonl")
   let config_file = ($dir | path join "config.json")
@@ -114,7 +114,7 @@ def "test edits forward paths from the event cwd" [] {
   ]
 
   for case in $cases {
-    let cwd = (mktemp --directory | path expand)
+    let cwd = (mktemp -d | path expand)
 
     let result = (run-event $case.input $cwd)
 
@@ -134,7 +134,7 @@ def "test edits forward paths from the event cwd" [] {
 }
 
 def "test failed hook reports reach the hook response" [] {
-  let cwd = (mktemp --directory | path expand)
+  let cwd = (mktemp -d | path expand)
   let input = {
     tool_name: "Edit"
     tool_input: {file_path: "notes.md"}
@@ -171,7 +171,7 @@ def "test malformed input exits cleanly without calling the formatter" [] {
       tool_input: {}
     }
   ] {
-    let cwd = (mktemp --directory | path expand)
+    let cwd = (mktemp -d | path expand)
 
     let result = (run-event $input $cwd)
 
@@ -180,7 +180,7 @@ def "test malformed input exits cleanly without calling the formatter" [] {
 }
 
 def "test failed tool calls exit cleanly without calling the formatter" [] {
-  let cwd = (mktemp --directory | path expand)
+  let cwd = (mktemp -d | path expand)
   let input = {
     tool_name: "Write"
     tool_is_error: true
