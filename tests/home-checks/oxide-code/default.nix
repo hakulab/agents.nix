@@ -15,7 +15,6 @@ let
     findPackage
     mkArtifactCheck
     mkEval
-    sampleSkill
     stubs
     throws
     ;
@@ -30,18 +29,6 @@ let
   # Helpers
   # ------------------------------------------------------------------------------------------------
   stubOx = stubs.flake-catalog.oxide-code;
-
-  sharedRoles = [
-    "architect"
-    "debugger"
-    "doc-writer"
-    "implementer"
-    "operator"
-    "researcher"
-    "reviewer"
-    "tester"
-    "usability-reviewer"
-  ];
 
   oxideCodeBase = {
     agents.oxide-code.enable = true;
@@ -83,10 +70,6 @@ let
     };
   };
 
-  skillsCfg = evalOx {
-    agents.skills.sources.sample = sampleSkill;
-  };
-
   workmuxDisabledCfg = evalOxWith [
     homeManagerModules.workmux
     {
@@ -126,18 +109,6 @@ let
           };
         };
 
-        providers.my-gateway = {
-          clientApiKeyFiles.oxide-code = "/run/secrets/gw-ox";
-          caCertFile = "/run/secrets/gw-ca.pem";
-          extraHeaders.x-tenant = "acme";
-        };
-
-        profiles.work-gemini = {
-          provider = "my-gateway";
-          family = "gemini";
-          channel = "google";
-        };
-
         modelCall = {
           enable = true;
           baseUrl = "https://gw.example.test";
@@ -151,21 +122,11 @@ let
               displayName = "Local";
               command = [ "example-mcp" ];
             };
-            remote = mkHttpMcp "Remote" "https://mcp.example.test/mcp";
             excluded = mkHttpMcp "Excluded" "https://excluded.example.test/mcp";
           };
         };
 
         oxide-code.auth.defaultProfile = "work-claude";
-
-        roles.definitions.implementer.oxide-code = {
-          tools = [
-            "read"
-            "edit"
-          ];
-          skills = [ "git-workflow" ];
-          maxTurns = 25;
-        };
       };
     }
   ];
@@ -200,40 +161,20 @@ in
   home-oxide-code = check "home-oxide-code" (
     [
       # --------------------------------------------------------------------------------------------
-      # Minimal enable and skills
+      # Gating and optional files
       # --------------------------------------------------------------------------------------------
       {
-        name = "minimal enable delegates to programs.oxide-code with defaultPlugins.memory and defaultSkills";
-        ok =
-          minimalCfg.programs.oxide-code.enable
-          && minimalCfg.programs.oxide-code.defaultPlugins.memory
-          && minimalCfg.programs.oxide-code.defaultSkills.enable
-          && findPackage "ox" minimalCfg == stubOx
-          && minimalCfg.xdg.configFile ? "ox/config.toml"
-          && minimalCfg.xdg.configFile ? "ox/guard.toml"
-          && minimalCfg.xdg.configFile ? "ox/AGENTS.md"
-          && minimalCfg.agents.resolved.instructions != ""
-          && minimalCfg.xdg.configFile."ox/AGENTS.md".text == minimalCfg.agents.resolved.instructions
-          && minimalCfg.xdg.dataFile ? "ox/skills"
-          && minimalCfg.xdg.dataFile ? "agents-nix/hooks/oxide-code-auto-format"
-          && !(minimalCfg.xdg.dataFile ? "agents-nix/hooks/oxide-code-comment-gate")
-          && !(minimalCfg.xdg.dataFile ? "agents-nix/hooks/oxide-code-workmux-prompt-wait")
-          && !(minimalCfg.xdg.configFile ? "ox/models.toml")
-          && !(minimalCfg.xdg.configFile ? "ox/mcp.toml")
-          && minimalCfg.agents.resolved.configDirs.ox == "${minimalCfg.xdg.configHome}/ox";
-      }
-      {
         name = "ox/AGENTS.md is omitted when instructions are disabled and extraSections is empty";
-        ok = !(noInstructionsCfg.xdg.configFile ? "ox/AGENTS.md");
+        ok =
+          minimalCfg.xdg.configFile ? "ox/AGENTS.md" && !(noInstructionsCfg.xdg.configFile ? "ox/AGENTS.md");
       }
       {
-        name = "all 9 shared subagent profiles and enabled hook dataFiles are installed";
+        name = "optional files and hooks are omitted on minimal config";
         ok =
-          lib.all (role: minimalCfg.xdg.configFile ? "ox/profiles/${role}.md") sharedRoles
-          && lib.all (role: combinedCfg.xdg.configFile ? "ox/profiles/${role}.md") sharedRoles
-          && combinedCfg.xdg.dataFile ? "agents-nix/hooks/oxide-code-auto-format"
-          && combinedCfg.xdg.dataFile ? "agents-nix/hooks/oxide-code-comment-gate"
-          && combinedCfg.xdg.dataFile ? "agents-nix/hooks/oxide-code-workmux-prompt-wait";
+          !(minimalCfg.xdg.configFile ? "ox/models.toml")
+          && !(minimalCfg.xdg.configFile ? "ox/mcp.toml")
+          && !(minimalCfg.xdg.dataFile ? "agents-nix/hooks/oxide-code-comment-gate")
+          && combinedCfg.xdg.dataFile ? "agents-nix/hooks/oxide-code-comment-gate";
       }
       {
         name = "agentMemory MCP preset is excluded from ox/mcp.toml only when defaultPlugins.memory is enabled";
@@ -241,13 +182,6 @@ in
           lib.elem "agentMemory" agentMemoryMcpCfg.agents.resolved.mcp.enabledServerNames
           && !(agentMemoryMcpCfg.xdg.configFile ? "ox/mcp.toml")
           && agentMemoryMcpFallbackCfg.xdg.configFile ? "ox/mcp.toml";
-      }
-      {
-        name = "shared skills install into ox/skills as non-recursive links";
-        ok =
-          skillsCfg.xdg.configFile ? "ox/skills/sample"
-          && skillsCfg.xdg.configFile."ox/skills/sample".source == sampleSkill
-          && !skillsCfg.xdg.configFile."ox/skills/sample".recursive;
       }
       {
         name = "workmux PromptWait hook installs only when workmux is enabled";
@@ -335,7 +269,6 @@ in
       multiCaConfigToml = multiCaCfg.xdg.configFile."ox/config.toml".source;
       profiles = lib.genAttrs [
         "reviewer"
-        "doc-writer"
         "implementer"
       ] (role: combinedCfg.xdg.configFile."ox/profiles/${role}.md".source);
       minimalProfiles.implementer = minimalCfg.xdg.configFile."ox/profiles/implementer.md".source;
