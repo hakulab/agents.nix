@@ -60,7 +60,18 @@ let
       agents.mcp = {
         inherit disabledServers;
         servers = {
-          primary = mkHttpMcp primaryName "https://primary.example.test/mcp";
+          primary = mkHttpMcp primaryName "https://primary.example.test/mcp" // {
+            headers.X-Custom = "demo";
+            headerFiles.X-Secret = "/run/secrets/mcp-header";
+            bearerTokenFile = "/run/secrets/mcp-bearer";
+            authCommand = [
+              "example-auth"
+              "--token"
+            ];
+            extraCaCerts = [ "/run/secrets/mcp-ca.pem" ];
+            noProxy = true;
+            startupTimeout = 45;
+          };
           secondary = mkHttpMcp secondaryName "https://secondary.example.test/mcp";
         };
       };

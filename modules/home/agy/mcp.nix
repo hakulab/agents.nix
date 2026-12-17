@@ -13,7 +13,10 @@
     map (
       name:
       lib.nameValuePair resolved.mcp.displayNames.${name} (
-        removeAttrs resolved.mcp.servers.${name} [ "type" ]
+        builtins.intersectAttrs {
+          command = null;
+          url = null;
+        } resolved.mcp.servers.${name}
       )
     ) enabledServers
   );

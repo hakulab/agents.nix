@@ -35,7 +35,14 @@ let
   mkEntry =
     name:
     lib.nameValuePair resolved.mcp.displayNames.${name} (
-      resolved.mcp.servers.${name} // { timeout = resolved.mcp.timeouts.startup * 1000; }
+      builtins.intersectAttrs {
+        type = null;
+        command = null;
+        url = null;
+      } resolved.mcp.servers.${name}
+      // {
+        timeout = resolved.mcp.timeouts.startup * 1000;
+      }
     );
 in
 {

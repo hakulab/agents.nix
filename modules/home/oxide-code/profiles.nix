@@ -122,6 +122,15 @@ let
     entry:
     let
       inherit (entry) model;
+      cost =
+        if entry.channel != null && (model.channelBilledCost or { }) ? ${entry.channel} then
+          model.channelBilledCost.${entry.channel}
+        else if entry.channel != null && (model.channelCost or { }) ? ${entry.channel} then
+          model.channelCost.${entry.channel}
+        else if entry.channel == null && (model.cost or null) != null then
+          model.cost
+        else
+          null;
     in
     {
       id = entry.modelId;
@@ -139,6 +148,17 @@ let
     }
     // lib.optionalAttrs ((model.maxAttachmentBytes or null) != null) {
       max_attachment_bytes = model.maxAttachmentBytes;
+    }
+    // lib.optionalAttrs (cost != null) {
+      pricing = {
+        inherit (cost) input output;
+      }
+      // lib.optionalAttrs ((cost.cacheRead or null) != null) {
+        cache_read = cost.cacheRead;
+      }
+      // lib.optionalAttrs ((cost.cacheWrite or null) != null) {
+        cache_write = cost.cacheWrite;
+      };
     };
 
   entriesByKey = lib.groupBy (entry: "${wireForApi entry.api}:${entry.modelId}") workloadEntries;
@@ -150,5 +170,6 @@ in
     modelsConfig
     profilesConfig
     modelEntries
+    validEfforts
     ;
 }

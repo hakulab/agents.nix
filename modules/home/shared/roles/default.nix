@@ -66,6 +66,12 @@ let
         default = { };
         description = "Antigravity CLI-specific role fields";
       };
+
+      oxide-code = lib.mkOption {
+        type = lib.types.attrsOf lib.types.anything;
+        default = { };
+        description = "Oxide Code-specific role fields";
+      };
     };
   };
 

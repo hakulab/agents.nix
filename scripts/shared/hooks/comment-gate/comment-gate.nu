@@ -1,7 +1,7 @@
 #!/usr/bin/env nu
 
 # ==================================================================================================
-# Comment Gate Hook (Claude Code / Codex)
+# Comment Gate Hook
 # ==================================================================================================
 
 use std-rfc/str
@@ -22,6 +22,22 @@ def payload [input: record, config: record]: nothing -> list<record> {
         text: $args.new_string
       }
     ]
+    "write" => [
+      {
+        path: $args.path
+        text: $args.content
+      }
+    ]
+    "edit" => (
+      $args.edits
+      | each {|edit|
+        {
+          path: $args.path
+          before: $edit.old_text
+          text: $edit.new_text
+        }
+      }
+    )
     "apply_patch" => {
       let parser = $config.patchInput
       $args.command
@@ -63,6 +79,7 @@ def unchecked [problem: string]: nothing -> string {
 
 def gate [config: record]: nothing -> any {
   let input = (^cat | from json)
+  if ($input.tool_is_error? | default false) { return null }
   let edits = (payload $input $config)
   if ($edits | is-empty) { return null }
 

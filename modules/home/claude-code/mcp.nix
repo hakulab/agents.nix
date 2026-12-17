@@ -14,7 +14,11 @@ let
   serversConfig = builtins.listToAttrs (
     map (name: {
       name = resolved.mcp.displayNames.${name};
-      value = resolved.mcp.servers.${name};
+      value = builtins.intersectAttrs {
+        type = null;
+        command = null;
+        url = null;
+      } resolved.mcp.servers.${name};
     }) enabledServers
   );
 

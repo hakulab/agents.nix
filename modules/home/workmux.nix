@@ -32,12 +32,14 @@ let
     "worktree"
   ];
 
-  workmuxSkillFiles = lib.genAttrs' workmuxSkills (
-    name:
-    lib.nameValuePair ".agents/skills/${name}" {
-      source = "${package}/share/skills/workmux/${name}";
-    }
-  );
+  mkWorkmuxSkillFiles =
+    directory:
+    lib.genAttrs' workmuxSkills (
+      name:
+      lib.nameValuePair "${directory}/${name}" {
+        source = "${package}/share/skills/workmux/${name}";
+      }
+    );
 in
 {
   imports = [ sharedModule ];
@@ -86,9 +88,12 @@ in
   config = lib.mkIf cfg.enable {
     home.packages = [ package ];
 
-    home.file = workmuxSkillFiles;
+    home.file = mkWorkmuxSkillFiles ".agents/skills";
 
-    xdg.configFile."workmux/config.yaml".source = configFile;
+    xdg.configFile = {
+      "workmux/config.yaml".source = configFile;
+    }
+    // lib.optionalAttrs (config.agents.oxide-code.enable or false) (mkWorkmuxSkillFiles "ox/skills");
 
     programs.tmux.extraConfig = lib.mkBefore ''
       set -ag @catppuccin_window_text "#{?@workmux_status, #{@workmux_status},}"

@@ -11,6 +11,11 @@
 }:
 
 let
+  supportedInputModalities = [
+    "text"
+    "image"
+  ];
+
   mkModel =
     {
       channel,
@@ -23,10 +28,10 @@ let
         name
         contextWindow
         maxTokens
-        input
         reasoning
         thinking
         ;
+      input = lib.filter (modality: lib.elem modality supportedInputModalities) model.input;
       id = modelId;
     }
     // lib.optionalAttrs (channel != null && (model.channelBilledCost or { }) ? ${channel}) {

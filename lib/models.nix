@@ -78,6 +78,7 @@ let
     input = [
       "text"
       "image"
+      "pdf"
     ];
 
     reasoning = true;
@@ -224,6 +225,15 @@ let
       gemini-4-neon = geminiCommon // {
         name = "Gemini 4 Neon";
 
+        thinking = geminiCommon.thinking // {
+          efforts = [
+            "low"
+            "medium"
+            "high"
+            "xhigh"
+          ];
+        };
+
         channelCost.google = {
           input = 3.0;
           output = 15.0;
@@ -234,6 +244,15 @@ let
 
       gemini-4-hydrogen = geminiCommon // {
         name = "Gemini 4 Hydrogen";
+
+        thinking = geminiCommon.thinking // {
+          efforts = [
+            "low"
+            "medium"
+            "high"
+            "xhigh"
+          ];
+        };
 
         channelCost.google = {
           input = 1.5;

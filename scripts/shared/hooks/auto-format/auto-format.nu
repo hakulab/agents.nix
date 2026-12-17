@@ -13,12 +13,14 @@ def collect-paths [input: record, parser: string]: nothing -> list<string> {
     | where action != "Delete"
     | get path
   } else {
-    [$args.file_path]
+    let path = ($args.file_path? | default $args.path?)
+    if $path == null { [] } else { [$path] }
   }
 }
 
 def format-edited [config: record]: nothing -> any {
   let input = (^cat | from json)
+  if ($input.tool_is_error? | default false) { return null }
   cd $input.cwd
   let paths = (collect-paths $input $config.patchInput | path expand)
   if ($paths | is-empty) { return null }

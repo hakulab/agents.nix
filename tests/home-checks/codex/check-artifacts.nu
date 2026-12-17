@@ -27,6 +27,8 @@ def main [] {
   let local_catalog = open $gw_local.model_catalog_json
   let local_slugs = $local_catalog.models | get slug
   assert ("local/coder" in $local_slugs)
+  let local_coder = $local_catalog.models | where slug == "local/coder" | first
+  assert equal $local_coder.input_modalities ["text" "image"]
 
   let renamed = open $artifacts.renamedProfile
   assert equal $renamed.model "custom/renamed-gpt"

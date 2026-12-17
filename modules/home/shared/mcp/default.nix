@@ -73,6 +73,48 @@ let
           description = "Endpoint URL for HTTP MCP servers";
         };
 
+        headers = lib.mkOption {
+          type = lib.types.attrsOf lib.types.str;
+          default = { };
+          description = "Static HTTP headers sent to HTTP MCP servers";
+        };
+
+        headerFiles = lib.mkOption {
+          type = lib.types.attrsOf lib.types.str;
+          default = { };
+          description = "Runtime file paths read into HTTP headers for HTTP MCP servers";
+        };
+
+        bearerTokenFile = lib.mkOption {
+          type = lib.types.nullOr lib.types.str;
+          default = null;
+          description = "Runtime file path read as a Bearer token for HTTP MCP servers";
+        };
+
+        authCommand = lib.mkOption {
+          type = lib.types.listOf lib.types.str;
+          default = [ ];
+          description = "Command executed to obtain credentials for HTTP MCP servers";
+        };
+
+        extraCaCerts = lib.mkOption {
+          type = lib.types.listOf lib.types.str;
+          default = [ ];
+          description = "Additional CA certificate paths trusted for HTTP MCP servers";
+        };
+
+        noProxy = lib.mkOption {
+          type = lib.types.bool;
+          default = false;
+          description = "Bypass HTTP(S) proxy settings for HTTP MCP servers";
+        };
+
+        startupTimeout = lib.mkOption {
+          type = lib.types.nullOr lib.types.ints.positive;
+          default = null;
+          description = "Startup timeout in seconds for HTTP MCP servers";
+        };
+
         envVars = lib.mkOption {
           type = lib.types.attrsOf lib.types.str;
           default = { };
@@ -193,6 +235,27 @@ let
       {
         type = "http";
         inherit (server) url;
+      }
+      // lib.optionalAttrs (server.headers != { }) {
+        inherit (server) headers;
+      }
+      // lib.optionalAttrs (server.headerFiles != { }) {
+        inherit (server) headerFiles;
+      }
+      // lib.optionalAttrs (server.bearerTokenFile != null) {
+        inherit (server) bearerTokenFile;
+      }
+      // lib.optionalAttrs (server.authCommand != [ ]) {
+        inherit (server) authCommand;
+      }
+      // lib.optionalAttrs (server.extraCaCerts != [ ]) {
+        inherit (server) extraCaCerts;
+      }
+      // lib.optionalAttrs server.noProxy {
+        inherit (server) noProxy;
+      }
+      // lib.optionalAttrs (server.startupTimeout != null) {
+        inherit (server) startupTimeout;
       }
     else
       {

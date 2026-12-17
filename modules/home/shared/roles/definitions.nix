@@ -52,6 +52,8 @@ let
         "search_web"
       ];
     };
+
+    oxide-code.readOnly = true;
   };
 
   defaultRoles = {

@@ -57,6 +57,12 @@ let
   # ------------------------------------------------------------------------------------------------
   # Custom / non-GPT models
   # ------------------------------------------------------------------------------------------------
+  supportedInputModalities = [
+    "text"
+    "image"
+    "audio"
+  ];
+
   customModelMetadata = {
     models =
       lib.imap0
@@ -89,7 +95,7 @@ let
           max_context_window = model.contextWindow;
           auto_compact_token_limit = model.autoCompactTokens;
           experimental_supported_tools = [ ];
-          input_modalities = model.input;
+          input_modalities = lib.filter (modality: lib.elem modality supportedInputModalities) model.input;
         })
         (
           lib.unique (
