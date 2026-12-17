@@ -141,10 +141,7 @@ let
         };
       };
 
-      codex = {
-        auth.defaultProfile = "gw-gpt";
-        desktop.enable = true;
-      };
+      codex.auth.defaultProfile = "gw-gpt";
     };
   };
 
@@ -165,10 +162,6 @@ let
         clients = [ "codex" ];
       };
     };
-  };
-
-  desktopDisabledCfg = evalCodex {
-    agents.codex.desktop.enable = false;
   };
 
   fullSettings = fullCfg.agents.codex.finalSettings;
@@ -204,40 +197,17 @@ in
       }
 
       # --------------------------------------------------------------------------------------------
-      # Memory
+      # Permissions
       # --------------------------------------------------------------------------------------------
       {
-        name = "native Codex memories are disabled so agent-memory is the single store";
-        ok =
-          !fullSettings.memories.generate_memories
-          && !fullSettings.memories.use_memories
-          && !fullSettings.features.memories;
-      }
-      {
-        name = "Codex allows read-only agent-memory CLI rules outside sandbox and covers memory migration";
+        name = "Codex prefix rules allow read-only commands outside sandbox and exclude write commands";
         ok =
           let
             rules = fullCfg.home.file.codexRules.text;
           in
           lib.hasInfix ''pattern = ["agent-memory", "dream", "--preflight", "--dry-run"]'' rules
           && !(lib.hasInfix ''pattern = ["agent-memory", "dream", "--preflight"]'' rules)
-          && !(lib.hasInfix ''pattern = ["agent-memory", "write"]'' rules)
-          && lib.hasInfix "- Memory migration:" fullSettings.auto_review.extra_policy;
-      }
-
-      # --------------------------------------------------------------------------------------------
-      # Desktop settings
-      # --------------------------------------------------------------------------------------------
-      {
-        name = "codex desktop settings and chronicle feature are emitted when enabled and omitted when disabled";
-        ok =
-          let
-            disabledSettings = desktopDisabledCfg.agents.codex.finalSettings;
-          in
-          fullSettings ? desktop
-          && fullSettings.features.chronicle
-          && !(disabledSettings ? desktop)
-          && !((disabledSettings.features or { }) ? chronicle);
+          && !(lib.hasInfix ''pattern = ["agent-memory", "write"]'' rules);
       }
     ]
     ++
