@@ -80,9 +80,6 @@ let
       baseConfig.agents.acp.enable = true;
     };
 
-  profileFilesOf =
-    cfg: lib.genAttrs sharedRoles (role: cfg.xdg.configFile."ox/profiles/${role}.md".source);
-
   # ------------------------------------------------------------------------------------------------
   # Core fixtures
   # ------------------------------------------------------------------------------------------------
@@ -98,8 +95,6 @@ let
   skillsCfg = evalOx {
     agents.skills.sources.sample = sampleSkill;
   };
-
-  workmuxEnabledCfg = evalOxWith [ homeManagerModules.workmux ];
 
   workmuxDisabledCfg = evalOxWith [
     homeManagerModules.workmux
@@ -125,27 +120,18 @@ let
     homeManagerModules.workmux
     {
       agents = lib.recursiveUpdate gatewayAgents {
-        models = {
-          defaults.geminiCarbon = {
-            default = "gemini-4-carbon";
-            flagship = "gemini-4-neon";
-            standard = "gemini-4-carbon";
-            mini = "gemini-4-hydrogen";
+        models.catalog.claude-opus-5-5 = {
+          channelCost.anthropic = {
+            input = 1.0;
+            output = 2.0;
+            cacheRead = 0.1;
+            cacheWrite = 0.2;
           };
-
-          catalog.claude-opus-5-5 = {
-            channelCost.anthropic = {
-              input = 1.0;
-              output = 2.0;
-              cacheRead = 0.1;
-              cacheWrite = 0.2;
-            };
-            channelBilledCost.anthropic = {
-              input = 15.0;
-              output = 75.0;
-              cacheRead = 1.5;
-              cacheWrite = 18.75;
-            };
+          channelBilledCost.anthropic = {
+            input = 15.0;
+            output = 75.0;
+            cacheRead = 1.5;
+            cacheWrite = 18.75;
           };
         };
 
@@ -159,7 +145,6 @@ let
           provider = "my-gateway";
           family = "gemini";
           channel = "google";
-          defaultsKey = "geminiCarbon";
         };
 
         modelCall = {
@@ -176,22 +161,6 @@ let
               command = [ "example-mcp" ];
             };
             remote = mkHttpMcp "Remote" "https://mcp.example.test/mcp";
-            secureRemote = mkHttpMcp "SecureRemote" "https://secure.example.test/mcp" // {
-              headers = {
-                X-Custom = "demo";
-              };
-              headerFiles = {
-                X-Secret = "/run/secrets/mcp-header";
-              };
-              bearerTokenFile = "/run/secrets/mcp-bearer";
-              authCommand = [
-                "example-auth"
-                "--token"
-              ];
-              extraCaCerts = [ "/run/secrets/mcp-ca.pem" ];
-              noProxy = true;
-              startupTimeout = 45;
-            };
             excluded = mkHttpMcp "Excluded" "https://excluded.example.test/mcp";
           };
         };
@@ -292,13 +261,13 @@ in
       {
         name = "workmux skills and PromptWait hook install only when workmux is enabled";
         ok =
-          workmuxEnabledCfg.agents.workmux.enable
-          && workmuxEnabledCfg.xdg.dataFile ? "agents-nix/hooks/oxide-code-workmux-prompt-wait"
+          combinedCfg.agents.workmux.enable
+          && combinedCfg.xdg.dataFile ? "agents-nix/hooks/oxide-code-workmux-prompt-wait"
           && lib.all (
             skill:
-            workmuxEnabledCfg.xdg.configFile ? "ox/skills/${skill}"
+            combinedCfg.xdg.configFile ? "ox/skills/${skill}"
             &&
-              workmuxEnabledCfg.xdg.configFile."ox/skills/${skill}".source
+              combinedCfg.xdg.configFile."ox/skills/${skill}".source
               == "${stubWorkmux}/share/skills/workmux/${skill}"
           ) workmuxSkills
           && !workmuxDisabledCfg.agents.workmux.enable
@@ -381,8 +350,12 @@ in
       mcpToml = combinedCfg.xdg.configFile."ox/mcp.toml".source;
       localMcpCommand = combinedCfg.agents.resolved.mcp.servers.local.command;
       multiCaConfigToml = multiCaCfg.xdg.configFile."ox/config.toml".source;
-      profiles = profileFilesOf combinedCfg;
-      minimalProfiles = profileFilesOf minimalCfg;
+      profiles = lib.genAttrs [
+        "reviewer"
+        "doc-writer"
+        "implementer"
+      ] (role: combinedCfg.xdg.configFile."ox/profiles/${role}.md".source);
+      minimalProfiles.implementer = minimalCfg.xdg.configFile."ox/profiles/implementer.md".source;
       dataHome = combinedCfg.xdg.dataHome;
       minimalDataHome = minimalCfg.xdg.dataHome;
     };

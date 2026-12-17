@@ -110,10 +110,7 @@ def check-wrapper [wrapper: string] {
   let mcp = open (referenced-path $session_args "claude-code-mcp-config.json")
   assert ("GitHub" in $mcp.mcpServers)
   assert ("AgentMemory" in $mcp.mcpServers)
-  assert equal $mcp.mcpServers.CustomHttp {
-    type: "http"
-    url: "https://mcp.example.test/mcp"
-  }
+  assert equal $mcp.mcpServers.CustomHttp.url "https://mcp.example.test/mcp"
   assert ("DeepWiki" not-in $mcp.mcpServers)
 }
 

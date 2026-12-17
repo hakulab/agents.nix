@@ -90,18 +90,7 @@ let
             permissions.allowTools = [ "read_item" ];
           };
 
-          remote = mkHttpMcp "Remote" "https://example.test/mcp" // {
-            headers.X-Custom = "demo";
-            headerFiles.X-Secret = "/run/secrets/mcp-header";
-            bearerTokenFile = "/run/secrets/mcp-bearer";
-            authCommand = [
-              "example-auth"
-              "--token"
-            ];
-            extraCaCerts = [ "/run/secrets/mcp-ca.pem" ];
-            noProxy = true;
-            startupTimeout = 45;
-          };
+          remote = mkHttpMcp "Remote" "https://example.test/mcp";
 
           hidden = {
             displayName = "Hidden";

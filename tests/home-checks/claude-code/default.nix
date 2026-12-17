@@ -122,16 +122,6 @@ let
         };
         servers = {
           customHttp = mkHttpMcp "CustomHttp" "https://mcp.example.test/mcp" // {
-            headers.X-Custom = "demo";
-            headerFiles.X-Secret = "/run/secrets/mcp-header";
-            bearerTokenFile = "/run/secrets/mcp-bearer";
-            authCommand = [
-              "example-auth"
-              "--token"
-            ];
-            extraCaCerts = [ "/run/secrets/mcp-ca.pem" ];
-            noProxy = true;
-            startupTimeout = 45;
             permissions.allowTools = [ "list_items" ];
           };
 

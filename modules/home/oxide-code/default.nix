@@ -123,23 +123,10 @@ in
 
       oxConfig = {
         tui.preset = "nerd";
-
-        statusline = {
-          enabled = true;
-          style = "pill";
-          left = [
-            "model"
-            "context"
-          ];
-          right = [
-            "status"
-            "expanded"
-          ];
-          context_thresholds = {
-            warn_pct = 50;
-            error_pct = 80;
-          };
-        };
+        statusline.right = [
+          "status"
+          "expanded"
+        ];
       }
       // lib.optionalAttrs (cfg.auth.defaultProfile != null) {
         default_model = cfg.auth.defaultProfile;

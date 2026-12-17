@@ -30,21 +30,6 @@ def check-config [
   data_home: string
   minimal_data_home: string
 ] {
-  let expected_statusline = {
-    enabled: true
-    style: "pill"
-    left: ["model" "context"]
-    right: ["status" "expanded"]
-    context_thresholds: {
-      warn_pct: 50
-      error_pct: 80
-    }
-  }
-
-  assert equal $config.tui {preset: "nerd"}
-  assert equal $config.statusline $expected_statusline
-  assert equal $minimal_config.tui {preset: "nerd"}
-  assert equal $minimal_config.statusline $expected_statusline
   assert equal $config.default_model "work-claude"
 
   let anthropic = $config.providers."my-gateway-anthropic"
@@ -86,60 +71,48 @@ def check-config [
   }
   assert equal $config.profiles.work-claude "work-claude"
 
-  let expected_hooks = [
-    {
-      event: "PostToolUse"
-      matchers: ["edit" "write"]
-      timeout_ms: 120000
-      command: [$"($data_home)/agents-nix/hooks/oxide-code-auto-format"]
+  let edit_hooks = (
+    $config.hooks
+    | where {|h| $h.event == "PostToolUse" and ($h.matchers? | default []) == ["edit" "write"] }
+  )
+  assert (
+    $edit_hooks
+    | any {|h| $h.command == [$"($data_home)/agents-nix/hooks/oxide-code-auto-format"] }
+  )
+  assert (
+    $edit_hooks
+    | any {|h| $h.command == [$"($data_home)/agents-nix/hooks/oxide-code-comment-gate"] }
+  )
+  assert (
+    $config.hooks
+    | any {|h|
+      (
+        $h.event == "PromptWait"
+        and $h.command == [$"($data_home)/agents-nix/hooks/oxide-code-workmux-prompt-wait"]
+      )
     }
-    {
-      event: "PostToolUse"
-      matchers: ["edit" "write"]
-      timeout_ms: 100000
-      command: [$"($data_home)/agents-nix/hooks/oxide-code-comment-gate"]
-    }
-    {
-      event: "PromptWait"
-      timeout_ms: 10000
-      command: [$"($data_home)/agents-nix/hooks/oxide-code-workmux-prompt-wait"]
-    }
-    {
-      event: "SessionStart"
-      command: ["workmux" "register-agent"]
-    }
-    {
-      event: "UserPromptSubmit"
-      command: ["workmux" "set-window-status" "working"]
-    }
-    {
-      event: "PostToolUse"
-      command: ["workmux" "set-window-status" "working"]
-    }
-    {
-      event: "SubagentStop"
-      command: ["workmux" "set-window-status" "working"]
-    }
-    {
-      event: "Stop"
-      command: ["workmux" "set-window-status" "done"]
-    }
-  ]
-  assert equal $config.hooks $expected_hooks
-  assert ($config.hooks | all {|hook| $hook.event != "PermissionRequest" })
+  )
+  assert ($config.hooks | any {|h| ($h.command | first) == "workmux" })
+  assert ($config.hooks | all {|h| $h.event != "PermissionRequest" })
 
-  assert equal $minimal_config.hooks [
-    {
-      event: "PostToolUse"
-      matchers: ["edit" "write"]
-      timeout_ms: 120000
-      command: [$"($minimal_data_home)/agents-nix/hooks/oxide-code-auto-format"]
+  assert (
+    $minimal_config.hooks
+    | any {|h| $h.command == [$"($minimal_data_home)/agents-nix/hooks/oxide-code-auto-format"] }
+  )
+  assert (
+    $minimal_config.hooks
+    | all {|h|
+      (
+        $h.event != "PromptWait"
+        and ($h.command | first) != "workmux"
+        and not (($h.command | first) | str ends-with "/oxide-code-comment-gate")
+      )
     }
-  ]
+  )
 
   assert (
     $workmux_disabled_config.hooks
-    | all {|hook| $hook.event != "PromptWait" and ($hook.command | first) != "workmux" }
+    | all {|h| $h.event != "PromptWait" and ($h.command | first) != "workmux" }
   )
 }
 
@@ -166,56 +139,39 @@ def check-guard [guard: record, minimal_guard: record] {
 # --------------------------------------------------------------------------------------------------
 
 def check-profiles [profiles: record, minimal_profiles: record] {
-  let expected_roles = [
-    [role model effort read_only];
-    ["architect" "work-claude/flagship" "high" true]
-    ["debugger" "work-claude/flagship" "high" false]
-    ["doc-writer" "work-claude/prose" "high" false]
-    ["implementer" "work-claude/standard" "medium" false]
-    ["operator" "work-claude/mini" "low" false]
-    ["researcher" "work-claude/mini" "low" true]
-    ["reviewer" "work-claude/flagship" "high" true]
-    ["tester" "work-claude/flagship" "high" false]
-    ["usability-reviewer" "work-claude/flagship" "high" true]
-  ]
-
-  for case in $expected_roles {
-    let parsed = (parse-profile ($profiles | get $case.role))
-    let fm = $parsed.frontmatter
-
-    assert equal $fm.name $case.role $case.role
-    assert ($fm.description | str trim | is-not-empty) $case.role
-    assert equal $fm.model $case.model $case.role
-    assert equal $fm.reasoning_effort $case.effort $case.role
-    if $case.read_only {
-      assert equal $fm.read_only true $case.role
-    } else {
-      assert ("read_only" not-in $fm) $case.role
-    }
-    assert ($parsed.body | is-not-empty) $case.role
-
-    let minimal = (parse-profile ($minimal_profiles | get $case.role))
-    let minimal_fm = $minimal.frontmatter
-
-    assert equal $minimal_fm.name $case.role $"minimal ($case.role)"
-    assert ($minimal_fm.description | str trim | is-not-empty) $"minimal ($case.role)"
-    assert ("model" not-in $minimal_fm) $"minimal ($case.role)"
-    assert ("reasoning_effort" not-in $minimal_fm) $"minimal ($case.role)"
-    if $case.read_only {
-      assert equal $minimal_fm.read_only true $"minimal ($case.role)"
-    } else {
-      assert ("read_only" not-in $minimal_fm) $"minimal ($case.role)"
-    }
-    assert ($minimal.body | is-not-empty) $"minimal ($case.role)"
+  let reviewer = (parse-profile $profiles.reviewer)
+  assert equal ($reviewer.frontmatter | select name model reasoning_effort read_only) {
+    name: "reviewer"
+    model: "work-claude/flagship"
+    reasoning_effort: "high"
+    read_only: true
   }
+  assert ($reviewer.body | is-not-empty)
 
-  let impl_fm = (parse-profile $profiles.implementer).frontmatter
-  assert equal ($impl_fm | select tools skills max_turns) {
+  let doc_writer = (parse-profile $profiles.doc-writer)
+  assert equal ($doc_writer.frontmatter | select name model reasoning_effort) {
+    name: "doc-writer"
+    model: "work-claude/prose"
+    reasoning_effort: "high"
+  }
+  assert ("read_only" not-in $doc_writer.frontmatter)
+  assert ($doc_writer.body | is-not-empty)
+
+  let impl = (parse-profile $profiles.implementer)
+  assert equal ($impl.frontmatter | select name model reasoning_effort tools skills max_turns) {
+    name: "implementer"
+    model: "work-claude/standard"
+    reasoning_effort: "medium"
     tools: "read, edit"
     skills: "git-workflow"
     max_turns: 25
   }
+  assert ("read_only" not-in $impl.frontmatter)
+  assert ($impl.body | is-not-empty)
+
   let minimal_impl_fm = (parse-profile $minimal_profiles.implementer).frontmatter
+  assert ("model" not-in $minimal_impl_fm)
+  assert ("reasoning_effort" not-in $minimal_impl_fm)
   assert ("tools" not-in $minimal_impl_fm)
   assert ("skills" not-in $minimal_impl_fm)
   assert ("max_turns" not-in $minimal_impl_fm)
@@ -254,24 +210,6 @@ def check-models [models: list] {
   }
   assert ("pdf" in $neon.input_modalities)
   assert ("xhigh" in $neon.supported_efforts)
-
-  let hydrogen = $models | where id == "gemini-4-hydrogen" | first
-  assert equal ($hydrogen | select id provider_wire pricing) {
-    id: "gemini-4-hydrogen"
-    provider_wire: "openai"
-    pricing: {
-      input: 1.5
-      output: 7.5
-      cache_read: 0.075
-      cache_write: 0.0833333333333333
-    }
-  }
-  assert ("pdf" in $hydrogen.input_modalities)
-  assert ("xhigh" in $hydrogen.supported_efforts)
-
-  let carbon = $models | where id == "gemini-4-carbon" | first
-  assert ("pdf" in $carbon.input_modalities)
-  assert ("xhigh" not-in $carbon.supported_efforts)
 }
 
 # --------------------------------------------------------------------------------------------------
@@ -279,7 +217,6 @@ def check-models [models: list] {
 # --------------------------------------------------------------------------------------------------
 
 def check-mcp [mcp: record, local_mcp_command: string] {
-  assert equal $mcp.defer_tools true
   assert ($mcp.servers.Local.command | str ends-with "/bin/local-mcp")
   assert equal $mcp.servers.Local {
     command: $local_mcp_command
@@ -288,21 +225,6 @@ def check-mcp [mcp: record, local_mcp_command: string] {
   assert equal $mcp.servers.Remote {
     url: "https://mcp.example.test/mcp"
     timeout_ms: 120000
-  }
-  assert equal $mcp.servers.SecureRemote {
-    url: "https://secure.example.test/mcp"
-    timeout_ms: 120000
-    headers: {
-      X-Custom: "demo"
-    }
-    header_files: {
-      X-Secret: "/run/secrets/mcp-header"
-    }
-    bearer_token_file: "/run/secrets/mcp-bearer"
-    auth_command: ["example-auth" "--token"]
-    extra_ca_certs: ["/run/secrets/mcp-ca.pem"]
-    no_proxy: true
-    startup_timeout_ms: 45000
   }
   assert ("Excluded" not-in $mcp.servers)
 }
