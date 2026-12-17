@@ -72,32 +72,22 @@ let
   # ------------------------------------------------------------------------------------------------
   # Matches oxide-code's built-in crates/ox-core/catalog/models.toml.
   builtinCatalogIds = [
-    "claude-haiku-5-5"
     "claude-opus-5-5"
     "claude-sonnet-5-5"
+    "claude-haiku-5-5"
+
     "gemini-4-carbon"
-    "gemini-4-hydrogen"
     "gemini-4-neon"
-    "gpt-6-luna"
-    "gpt-6.1-terra"
-    "gpt-6.2-sol"
+    "gemini-4-hydrogen"
+
     "gpt-6.3-astra"
+    "gpt-6.2-sol"
+    "gpt-6.1-terra"
+    "gpt-6-luna"
   ];
 
-  pricingFor =
-    entry:
-    let
-      inherit (entry) model;
-      cost =
-        if entry.channel != null && (model.channelBilledCost or { }) ? ${entry.channel} then
-          model.channelBilledCost.${entry.channel}
-        else if entry.channel != null && (model.channelCost or { }) ? ${entry.channel} then
-          model.channelCost.${entry.channel}
-        else if entry.channel == null && (model.cost or null) != null then
-          model.cost
-        else
-          null;
-    in
+  mkPricing =
+    cost:
     if cost == null then
       null
     else
@@ -111,19 +101,53 @@ let
         cache_write = cost.cacheWrite;
       };
 
+  pricingFor =
+    {
+      billedOnly ? false,
+    }:
+    entry:
+    let
+      inherit (entry) channel model;
+      hasBilled = channel != null && (model.channelBilledCost or { }) ? ${channel};
+      hasChannelCost = channel != null && (model.channelCost or { }) ? ${channel};
+      # resolvedModelCatalog defaults channelBilledCost to channelCost, so treat it as an explicit
+      # override only when it is set without channelCost or differs from channelCost.
+      billedOverride =
+        hasBilled
+        && (!hasChannelCost || model.channelBilledCost.${channel} != model.channelCost.${channel});
+      cost =
+        if billedOnly then
+          if billedOverride then model.channelBilledCost.${channel} else null
+        else if hasBilled then
+          model.channelBilledCost.${channel}
+        else if hasChannelCost then
+          model.channelCost.${channel}
+        else if channel == null && (model.cost or null) != null then
+          model.cost
+        else
+          null;
+    in
+    mkPricing cost;
+
   mkModelPreset =
     workload:
     let
-      pricing = pricingFor workload;
       isBuiltin = lib.elem workload.modelKey builtinCatalogIds;
+      needsExtends =
+        isBuiltin
+        && workload.modelId != workload.modelKey
+        && !(lib.hasSuffix "/${workload.modelKey}" workload.modelId);
+      pricing = pricingFor { billedOnly = isBuiltin; } workload;
     in
     {
       provider = workload.source;
       model = workload.modelId;
+    }
+    // lib.optionalAttrs (!isBuiltin) {
       context_window = workload.model.contextWindow;
       max_output_tokens = workload.model.maxTokens;
     }
-    // lib.optionalAttrs (isBuiltin && workload.modelId != workload.modelKey) {
+    // lib.optionalAttrs needsExtends {
       extends = workload.modelKey;
     }
     // lib.optionalAttrs (workload.effort != null) {
@@ -174,7 +198,7 @@ let
     entry:
     let
       inherit (entry) model;
-      pricing = pricingFor entry;
+      pricing = pricingFor { } entry;
     in
     {
       id = entry.modelId;

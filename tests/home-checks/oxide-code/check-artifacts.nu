@@ -50,8 +50,16 @@ def check-config [
 
   assert equal $config.models.work-claude.model "gw/primary"
   assert equal $config.models.work-claude.extends "claude-opus-5-5"
-  assert equal $config.models.work-claude.context_window 1000000
+  assert ("context_window" not-in $config.models.work-claude)
+  assert ("max_output_tokens" not-in $config.models.work-claude)
   assert equal $config.models.work-claude.pricing.input 15.0
+
+  let sonnet = ($config.models | get "work-claude/standard")
+  assert equal $sonnet.model "anthropic/claude-sonnet-5-5"
+  assert ("extends" not-in $sonnet)
+  assert ("context_window" not-in $sonnet)
+  assert ("max_output_tokens" not-in $sonnet)
+  assert ("pricing" not-in $sonnet)
 
   let edit_hooks = (
     $config.hooks
@@ -129,6 +137,9 @@ def check-custom-models [models: list, custom_config: record] {
   assert equal $custom.context_window 128000
   assert equal $custom.max_output_tokens 16384
   assert equal $custom.pricing.input 3.0
+  assert equal $custom_config.models.custom-dev.context_window 128000
+  assert equal $custom_config.models.custom-dev.max_output_tokens 16384
+  assert equal $custom_config.models.custom-dev.pricing.input 3.0
   assert ("extends" not-in $custom_config.models.custom-dev)
 
   let overlay = $models | where id == "claude-opus-5-5" | first
@@ -137,6 +148,9 @@ def check-custom-models [models: list, custom_config: record] {
     max_attachment_bytes: 10485760
   }
   assert ("extends" not-in $custom_config.models.builtin-dev)
+  assert ("context_window" not-in $custom_config.models.builtin-dev)
+  assert ("max_output_tokens" not-in $custom_config.models.builtin-dev)
+  assert ("pricing" not-in $custom_config.models.builtin-dev)
 }
 
 # --------------------------------------------------------------------------------------------------

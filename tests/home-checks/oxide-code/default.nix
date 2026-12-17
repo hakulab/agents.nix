@@ -148,18 +148,27 @@ let
     homeManagerModules.workmux
     {
       agents = lib.recursiveUpdate gatewayAgents {
-        models.catalog.claude-opus-5-5 = {
-          channelCost.anthropic = {
-            input = 1.0;
-            output = 2.0;
-            cacheRead = 0.1;
-            cacheWrite = 0.2;
+        models.catalog = {
+          claude-opus-5-5 = {
+            channelCost.anthropic = {
+              input = 1.0;
+              output = 2.0;
+              cacheRead = 0.1;
+              cacheWrite = 0.2;
+            };
+            channelBilledCost.anthropic = {
+              input = 15.0;
+              output = 75.0;
+              cacheRead = 1.5;
+              cacheWrite = 18.75;
+            };
           };
-          channelBilledCost.anthropic = {
-            input = 15.0;
-            output = 75.0;
-            cacheRead = 1.5;
-            cacheWrite = 18.75;
+          claude-sonnet-5-5 = {
+            channelId.anthropic = "anthropic/claude-sonnet-5-5";
+            channelCost.anthropic = {
+              input = 3.0;
+              output = 15.0;
+            };
           };
         };
 
