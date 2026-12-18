@@ -31,3 +31,12 @@ Each ban states its reason because a bare rule gets satisfied on the surface whi
 
    - **Emphasis that carries its own reason inline stays**, as in `the choice matters because calibrating on essays sets the floor 2.8 points too low`.
    - **An instruction to the reader stays**, as in `read this first, the result is discouraging`.
+
+10. **Parenthetical enumerations**: listing fields, methods, variants, or examples inside parentheses, as in `(a, b, c, ...)`, in prose, comments, or documentation. The inline list clutters the sentence and drifts from the source of truth as the underlying set changes, so link to the canonical source or promote an essential list into its own structure.
+
+    - **A short parenthetical aside** that reads naturally without enumerating a changing set.
+    - **A brief parenthetical example** needed when the reader could not otherwise tell what a general term covers.
+
+11. **Hardcoded volatile counts**: writing counts such as `four`, `five`, or `three-layer` in prose, comments, or documentation when the underlying set can grow or shrink. A prose count goes stale on the next addition or removal without triggering any build or test failure, so name the set or link to its canonical source.
+
+    - **A fixed count** defined by a protocol, format, or mathematical constant, or a recorded measurement tied to a specific run.
