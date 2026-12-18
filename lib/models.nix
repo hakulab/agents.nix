@@ -272,7 +272,7 @@ let
       };
 
       "deepseek-v4.1-flash" = localCommon // {
-        name = "DeepSeek V4.1 Flash 1017";
+        name = "DeepSeek V4.1 Flash";
         vendor = "deepseek";
 
         contextWindow = 1048576;
