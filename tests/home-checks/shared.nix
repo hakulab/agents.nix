@@ -580,10 +580,18 @@ in
       {
         name = "outOfStore skill rejects Nix path literal source";
         config.agents.skills.sources.bad-path = {
-          source = sampleSkill;
+          source = globSkill;
           outOfStore = true;
         };
         expected = "agents.skills.sources.bad-path.source must be an absolute string path when outOfStore is true";
+      }
+      {
+        name = "outOfStore skill rejects derivation source";
+        config.agents.skills.sources.bad-derivation = {
+          source = sampleSkill;
+          outOfStore = true;
+        };
+        expected = "agents.skills.sources.bad-derivation.source must be an absolute string path when outOfStore is true";
       }
     ]
   );
