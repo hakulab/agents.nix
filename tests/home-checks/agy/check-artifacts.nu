@@ -87,7 +87,7 @@ def main [] {
     ""
     ""
     "--model"
-    "gemini-4-hydrogen-medium"
+    "gemini-helium-medium"
     "--model"
     "gemini-pro-orchestrator-neon"
     ""

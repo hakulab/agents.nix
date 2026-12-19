@@ -65,12 +65,12 @@ let
 
       models = {
         defaults = {
-          gemini.default = "gemini-4-hydrogen";
+          gemini.default = "gemini-helium";
           native-api = uniformDefaults "gemini-4-neon";
         };
 
         workloadPolicy.gemini.default = "medium";
-        catalog.gemini-4-hydrogen.channelId.google = "gemini/gemini-4-hydrogen";
+        catalog.gemini-helium.channelId.google = "gemini/gemini-helium";
       };
 
       proxy = {
@@ -304,11 +304,11 @@ in
         ok =
           let
             models = managedCfg.programs.statusline.settings.models;
-            expectedName = managedCfg.agents.resolved.modelCatalog.models.gemini-4-hydrogen.name;
+            expectedName = managedCfg.agents.resolved.modelCatalog.models.gemini-helium.name;
           in
           managedCfg.programs.statusline.enable
-          && models.gemini-4-hydrogen == expectedName
-          && models."gemini/gemini-4-hydrogen" == expectedName;
+          && models.gemini-helium == expectedName
+          && models."gemini/gemini-helium" == expectedName;
       }
       {
         name = "setting custom statusline models alongside agy preserves catalog entries";

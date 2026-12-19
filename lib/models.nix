@@ -140,7 +140,7 @@ let
       default = "gemini-4-neon";
       flagship = "gemini-4-neon";
       standard = "gemini-4-neon";
-      mini = "gemini-4-hydrogen";
+      mini = "gemini-helium";
     };
   };
 
@@ -230,8 +230,8 @@ let
         };
       };
 
-      gemini-4-hydrogen = geminiCommon // {
-        name = "Gemini 4 Hydrogen";
+      gemini-helium = geminiCommon // {
+        name = "Gemini Helium";
 
         channelCost.google = {
           input = 1.5;
