@@ -217,6 +217,9 @@ in
         message = "agents.skills.sources.${name}.source must be an absolute string path when outOfStore is true";
       }) normalizedSkills;
 
+      # --------------------------------------------------------------------------------------------
+      # Shared configuration
+      # --------------------------------------------------------------------------------------------
       agents = {
         skills.sources = lib.mkIf cfg.modelCall.enable {
           prose-polish = lib.mkDefault {

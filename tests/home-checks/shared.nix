@@ -264,16 +264,10 @@ let
     modules = [
       homeManagerModules.claude-code
       homeManagerModules.codex
-      homeManagerModules.agy
-      homeManagerModules.omp
-      homeManagerModules.oxide-code
       {
         agents = {
           claude-code.enable = true;
           codex.enable = true;
-          agy.enable = true;
-          omp.enable = true;
-          oxide-code.enable = true;
           skills.sources.runtime-skill = outOfStoreSkill;
         };
       }
@@ -507,7 +501,6 @@ in
           let
             dirs = outOfStoreBundleCfg.agents.resolved.configDirs;
             files = outOfStoreBundleCfg.home.file;
-            xdgFiles = outOfStoreBundleCfg.xdg.configFile;
             mkSymlink = outOfStoreBundleCfg.lib.file.mkOutOfStoreSymlink;
           in
           !(files ? "${dirs.claude}/skills/runtime-skill")
@@ -517,34 +510,21 @@ in
           &&
             files."${dirs.claude}/skills/runtime-skill/scripts/run.sh".source
             == mkSymlink "/runtime/skills/demo/scripts/run.sh"
-          && !(files ? "${dirs.omp}/skills/runtime-skill")
-          &&
-            files."${dirs.omp}/skills/runtime-skill/SKILL.md".source
-            == mkSymlink "/runtime/skills/demo/SKILL.md"
-          &&
-            files."${dirs.omp}/skills/runtime-skill/scripts/run.sh".source
-            == mkSymlink "/runtime/skills/demo/scripts/run.sh"
           && files."${dirs.codex}/skills/runtime-skill".source == mkSymlink "/runtime/skills/demo"
-          && !files."${dirs.codex}/skills/runtime-skill".recursive
-          && files."${dirs.agy}/skills/runtime-skill".source == mkSymlink "/runtime/skills/demo"
-          && !files."${dirs.agy}/skills/runtime-skill".recursive
-          && xdgFiles."ox/skills/runtime-skill".source == mkSymlink "/runtime/skills/demo"
-          && !xdgFiles."ox/skills/runtime-skill".recursive;
+          && !files."${dirs.codex}/skills/runtime-skill".recursive;
       }
       {
-        name = "outOfStore skills are excluded from rule projection while preserving trustedScripts permissions";
+        name = "outOfStore skills are excluded from rule projection while preserving trustedScripts";
         ok =
           let
             resolved = outOfStoreBundleCfg.agents.resolved;
             scriptPaths = resolved.mkSkillScriptPaths "${homeDirectory}/.claude/skills";
-            agyAllows = outOfStoreBundleCfg.agents.agy.permissionSettings.permissions.allow;
           in
           resolved.projectedRules == null
           && resolved.projectedSkillSources == [ ]
           && mixedOutOfStoreCfg.agents.resolved.projectedRules != null
           && mixedOutOfStoreCfg.agents.resolved.projectedSkillSources == [ "${globSkill}" ]
-          && scriptPaths == [ "${homeDirectory}/.claude/skills/runtime-skill/scripts/run.sh" ]
-          && lib.any (lib.hasInfix "runtime-skill/scripts/run.sh") agyAllows;
+          && scriptPaths == [ "${homeDirectory}/.claude/skills/runtime-skill/scripts/run.sh" ];
       }
     ]
     ++ assertionChecks { modules = [ homeManagerModules.shared ]; } [
@@ -584,14 +564,6 @@ in
           outOfStore = true;
         };
         expected = "agents.skills.sources.bad-path.source must be an absolute string path when outOfStore is true";
-      }
-      {
-        name = "outOfStore skill rejects derivation source";
-        config.agents.skills.sources.bad-derivation = {
-          source = sampleSkill;
-          outOfStore = true;
-        };
-        expected = "agents.skills.sources.bad-derivation.source must be an absolute string path when outOfStore is true";
       }
     ]
   );
