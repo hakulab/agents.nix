@@ -84,6 +84,7 @@ in
         keepComputerAwake = "false";
         fileViewerWordWrap = "false";
         reviewChangesIgnoreWhitespace = "false";
+        defaultLinkOpenTarget = "external";
       };
 
       activateConfig = dk.writeNuApplication {
