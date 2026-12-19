@@ -21,7 +21,7 @@ Choose a structure that helps the reader understand, compare, or act, whether in
 - Keep lists of single-paragraph items tight, even when nested in a loose list.
 - Keep a table readable in raw source as well as rendered, and factor shared types or constraints into prose above the table when every row would repeat them. When its cells would carry whole sentences, give each item a heading and list its fields under bold labels.
 - Reserve inline code for short identifiers, literals, single-flag tokens, and brief command references so prose and table cells stay scannable without awkward wraps. Move standalone copy-pasteable commands, multi-flag invocations, composite type definitions, and config snippets into fenced code blocks.
-- Use inline links by default. Use reference links when explicitly requested or when long URLs make table columns too wide in source. When a table needs reference links, consider using them consistently throughout the document.
+- Use inline links by default. Use reference links when explicitly requested or when long URLs make table columns too wide in source. When a repository already uses reference links or has tables that need them, use reference links consistently across all documentation files in the repository.
 
 ## Punctuation
 
