@@ -40,6 +40,12 @@ let
         default = [ ];
         description = "Relative script paths inside this skill allowed to run without prompting";
       };
+
+      outOfStore = lib.mkOption {
+        type = lib.types.bool;
+        default = false;
+        description = "Link runtime paths outside the Nix store instead of copying at build time";
+      };
     };
   };
 
@@ -72,6 +78,7 @@ let
       {
         source = entry;
         trustedScripts = [ ];
+        outOfStore = false;
       };
 
   normalizedSkills = lib.mapAttrs (_: normalizeSkillEntry) cfg.skills.sources;
@@ -87,23 +94,51 @@ let
 
   mkSkillFiles =
     { directory, recursive }:
-    lib.mapAttrs' (
+    lib.concatMapAttrs (
       name: entry:
-      lib.nameValuePair "${directory}/${name}" {
-        inherit (entry) source;
-        inherit recursive;
-      }
+      if !entry.outOfStore then
+        {
+          "${directory}/${name}" = {
+            inherit (entry) source;
+            inherit recursive;
+          };
+        }
+      else
+        let
+          sourcePath = lib.removeSuffix "/" entry.source;
+        in
+        if !recursive then
+          {
+            "${directory}/${name}" = {
+              source = config.lib.file.mkOutOfStoreSymlink sourcePath;
+              recursive = false;
+            };
+          }
+        else
+          # Claude Code and OMP skip symlinked skill directories, and Home Manager's
+          # recursive = true cannot traverse out-of-store paths at eval time, so link
+          # SKILL.md and any trustedScripts into a real directory instead.
+          builtins.listToAttrs (
+            map (
+              relPath:
+              lib.nameValuePair "${directory}/${name}/${relPath}" {
+                source = config.lib.file.mkOutOfStoreSymlink "${sourcePath}/${relPath}";
+              }
+            ) (lib.unique ([ "SKILL.md" ] ++ entry.trustedScripts))
+          )
     ) normalizedSkills;
 
   # ------------------------------------------------------------------------------------------------
   # Rule projection
   # ------------------------------------------------------------------------------------------------
+  storeSkills = lib.filterAttrs (_: entry: !entry.outOfStore) normalizedSkills;
+
   skillsManifest = json.generate "skills-manifest.json" (
-    lib.mapAttrs (_: entry: "${entry.source}") normalizedSkills
+    lib.mapAttrs (_: entry: "${entry.source}") storeSkills
   );
 
   projectedRules =
-    if cfg.skills.projectRules && normalizedSkills != { } then
+    if cfg.skills.projectRules && storeSkills != { } then
       pkgs.runCommand "projected-skill-rules" { nativeBuildInputs = [ dk.nushell ]; } ''
         nu --no-config-file ${projectRulesScript} \
           --manifest ${skillsManifest} \
@@ -114,7 +149,7 @@ let
 
   projectedSkillSources =
     if projectedRules != null then
-      lib.unique (lib.mapAttrsToList (_: entry: "${entry.source}") normalizedSkills)
+      lib.unique (lib.mapAttrsToList (_: entry: "${entry.source}") storeSkills)
     else
       [ ];
 
@@ -174,6 +209,17 @@ in
   # ------------------------------------------------------------------------------------------------
   config = lib.mkMerge [
     {
+      # --------------------------------------------------------------------------------------------
+      # Assertions
+      # --------------------------------------------------------------------------------------------
+      assertions = lib.mapAttrsToList (name: entry: {
+        assertion = entry.outOfStore -> (builtins.isString entry.source && lib.hasPrefix "/" entry.source);
+        message = "agents.skills.sources.${name}.source must be an absolute string path when outOfStore is true";
+      }) normalizedSkills;
+
+      # --------------------------------------------------------------------------------------------
+      # Shared configuration
+      # --------------------------------------------------------------------------------------------
       agents = {
         skills.sources = lib.mkIf cfg.modelCall.enable {
           prose-polish = lib.mkDefault {
