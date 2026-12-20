@@ -78,7 +78,7 @@ let
 
     "gemini-4-carbon"
     "gemini-4-neon"
-    "gemini-4-hydrogen"
+    "gemini-helium"
 
     "gpt-6.3-astra"
     "gpt-6.2-sol"
