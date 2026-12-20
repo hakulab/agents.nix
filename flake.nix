@@ -34,7 +34,7 @@
     # Development tools
     # ----------------------------------------------------------------------------------------------
     devkit = {
-      url = "github:hakulab/devkit/v8";
+      url = "github:hakulab/devkit/v9";
       inputs = {
         nixpkgs.follows = "nixpkgs";
         nixpkgs-unstable.follows = "nixpkgs-unstable";
