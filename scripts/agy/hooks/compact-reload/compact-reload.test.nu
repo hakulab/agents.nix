@@ -44,7 +44,13 @@ def "test agy reminds once per checkpoint about distinct prior reads" [] {
     transcriptPath: ($dir | path join "transcript.jsonl")
     artifactDirectoryPath: $dir
   }
-  let skill = (read-file "/skills/nix/SKILL.md")
+  cd $dir
+  let skill_path = ($dir | path join "skills/nix/SKILL.md")
+  let writing = ($dir | path join "instructions/writing.md")
+  mkdir "skills/nix" "docs" "instructions"
+  touch $skill_path $writing "docs/setup.md" "docs/later.md" "README.md" "docs/setup.txt"
+
+  let skill = (read-file $skill_path)
   let guide = {
     name: "read_file"
     args: {Path: "docs/setup.md"}
@@ -52,6 +58,7 @@ def "test agy reminds once per checkpoint about distinct prior reads" [] {
   let ignored = [
     (read-file "README.md")
     (read-file "docs/setup.txt")
+    (read-file ($dir | path join "deleted-worktree/docs/guide.md"))
     ($guide | update name "write_file")
   ]
   let entries = [
@@ -59,7 +66,7 @@ def "test agy reminds once per checkpoint about distinct prior reads" [] {
     (checkpoint 2)
     (response [$skill $skill])
     (checkpoint 4)
-    (response [$guide (read-file "/instructions/writing.md")])
+    (response [$guide (read-file $writing)])
     (checkpoint 6)
     (response [(read-file "docs/later.md")])
   ]
@@ -67,8 +74,8 @@ def "test agy reminds once per checkpoint about distinct prior reads" [] {
     [count paths];
     [1 []]
     [3 []]
-    [5 ['"/skills/nix/SKILL.md"']]
-    [7 ['"/skills/nix/SKILL.md"' '"docs/setup.md"' '"/instructions/writing.md"']]
+    [5 [($skill_path | to json --raw)]]
+    [7 [($skill_path | to json --raw) '"docs/setup.md"' ($writing | to json --raw)]]
   ]
 
   mkdir ($dir | path join "scratch")

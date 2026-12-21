@@ -45,6 +45,7 @@ def main [] {
     }
     | where $it =~ '(^|/)(SKILL\.md|(docs|instructions)/.+\.md)$'
     | uniq
+    | where { $in | path exists }
     | each { to json --raw }
     | str join (char nl)
   )
