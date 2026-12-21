@@ -143,10 +143,6 @@ let
       provider = workload.source;
       model = workload.modelId;
     }
-    // lib.optionalAttrs (!isBuiltin) {
-      context_window = workload.model.contextWindow;
-      max_output_tokens = workload.model.maxTokens;
-    }
     // lib.optionalAttrs needsExtends {
       extends = workload.modelKey;
     }

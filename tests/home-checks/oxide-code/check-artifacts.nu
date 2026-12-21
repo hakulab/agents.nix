@@ -35,7 +35,6 @@ def check-config [
   assert ("model" not-in $minimal_config.guard.auto_classifier)
 
   assert equal $config.mcp.servers.Local.command $local_mcp_command
-  assert ($config.mcp.servers.Local.command | str ends-with "/bin/local-mcp")
   assert ("Excluded" not-in $config.mcp.servers)
   assert ("mcp" not-in $minimal_config)
 

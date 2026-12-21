@@ -159,8 +159,6 @@ in
       programs.oxide-code = {
         enable = true;
         package = flake-catalog.packages.${pkgs.stdenv.hostPlatform.system}.oxide-code;
-        defaultPlugins.memory = lib.mkDefault true;
-        defaultResources.enable = lib.mkDefault true;
         settings = oxConfig;
       };
 
