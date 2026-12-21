@@ -41,6 +41,15 @@ let
     event = "PreToolUse";
   };
 
+  compactReload = {
+    event = "PreInvocation";
+    type = "command";
+    command = sharedHooks.mkNuHook {
+      slug = "compact-reload";
+      script = lib.path.append scriptsDir "agy/hooks/compact-reload/compact-reload.nu";
+    };
+  };
+
   completeness = import ./completeness.nix {
     inherit scriptsDir;
     inherit (sharedHooks)
@@ -55,6 +64,7 @@ let
   installed = sharedHooks.install [
     autoFormat
     commentGate
+    compactReload
     completeness
   ];
 

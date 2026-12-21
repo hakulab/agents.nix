@@ -14,10 +14,21 @@ def take-settings [result: record, offset: int]: nothing -> record {
   }
 }
 
-# Verify the generated ACP registrations, auth wrappers, and permissions.
+# Verify the generated hooks, ACP registrations, auth wrappers, and permissions.
 def main [] {
   hide-env --ignore-errors HTTPS_PROXY NO_PROXY GEMINI_API_KEY GOOGLE_GEMINI_BASE_URL AGY_ADC_AUTH
   let artifacts = $env.ARTIFACTS | from json
+
+  # ------------------------------------------------------------------------------------------------
+  # Compact reload hook
+  # ------------------------------------------------------------------------------------------------
+  let hook = {
+    type: "command"
+    command: ($artifacts.hookDir | path join "agy-compact-reload")
+  }
+  assert ($hook in (open $artifacts.hooks).agents-nix.PreInvocation)
+  let result = ({invocationNum: 1} | to json | ^$artifacts.compactReload | from json)
+  assert equal $result {}
 
   # ------------------------------------------------------------------------------------------------
   # ACP registrations

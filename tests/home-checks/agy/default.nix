@@ -364,6 +364,9 @@ in
       inherit explicitExecutable fixtureKey;
       profileAgy = "${managedCfg.home.profileDirectory}/bin/agy";
       instructionsPath = "${managedCfg.xdg.dataHome}/agents-nix/instructions";
+      hooks = managedCfg.home.file.".gemini/config/hooks.json".source;
+      hookDir = "${managedCfg.xdg.dataHome}/agents-nix/hooks";
+      compactReload = managedCfg.xdg.dataFile."agents-nix/hooks/agy-compact-reload".source;
       managedAcp = acpConfig managedCfg;
       fallbackAcp = acpConfig fallbackCfg;
       explicitAcp = acpConfig explicitExecutableCfg;
