@@ -71,9 +71,11 @@ let
           script,
           runtimeInputs ? [ ],
           config ? null,
+          configFile ? null,
         }:
         let
           name = "${assistant}-${slug}";
+          file = if config == null then configFile else json.generate "${name}.json" config;
         in
         lib.getExe (
           dk.writeNuApplication {
@@ -81,8 +83,8 @@ let
             libDirs = [ nuLib ];
             text = builtins.readFile script;
             runtimeInputs = [ pkgs.coreutils ] ++ runtimeInputs;
-            flags = lib.optionalAttrs (config != null) {
-              config = json.generate "${name}.json" config;
+            flags = lib.optionalAttrs (file != null) {
+              config = file;
             };
           }
         );
@@ -160,6 +162,24 @@ let
           };
         };
 
+      mkSkillGate =
+        { configFile }:
+        {
+          event = "PreToolUse";
+          type = "command";
+          tools = [
+            "fileWrite"
+            "skillGateExtra"
+          ];
+          timeout = resolvedTimeouts.tool;
+          statusMessage = "Checking required skills";
+          command = mkNuHook {
+            slug = "skill-gate";
+            script = lib.path.append scriptsDir "${assistant}/hooks/skill-gate/skill-gate.nu";
+            inherit configFile;
+          };
+        };
+
       mkMatcher =
         tools: lib.concatStringsSep "|" (lib.unique (lib.concatMap (tool: toolClasses.${tool}) tools));
 
@@ -209,6 +229,7 @@ let
         mkAutoFormat
         mkCommentGate
         mkCompletenessCheck
+        mkSkillGate
         miniModel
         ;
       inherit (promptFragments) readPrompt;

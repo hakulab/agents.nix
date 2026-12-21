@@ -20,7 +20,72 @@ def check-settings [settings: record, home_directory: string] {
     $settings.autoMode.environment | any {|entry| $entry | str contains "github.com/example-org" }
   )
   assert equal $settings.enabledPlugins."rust-analyzer-lsp@claude-plugins-official" true
+
+  let gates = (
+    $settings.hooks.PreToolUse
+    | where matcher == "Edit|Write|MultiEdit|Agent"
+  )
+  assert (has-hook-command $gates "claude-code-skill-gate")
   assert (has-hook-command $settings.hooks.PostToolUse "claude-code-comment-gate")
+}
+
+def check-skill-gate [gate: path, home_directory: string] {
+  let skill = $home_directory | path join ".claude/skills/nix-rules/SKILL.md"
+  let guide = (
+    $home_directory
+    | path join ".local/share/agents-nix/instructions/editing-and-comments.md"
+  )
+  let root = mktemp --directory
+  let edit = {
+    transcript_path: ($root | path join "session.jsonl")
+    agent_id: "abc"
+    tool_name: "MultiEdit"
+    tool_input: {file_path: "/project/module.nix"}
+  }
+
+  let reads = (
+    [$skill $guide]
+    | each {|path|
+      {
+        type: "tool_use"
+        name: "Read"
+        input: {file_path: $path}
+      }
+    }
+  )
+
+  {
+    type: "assistant"
+    message: {content: $reads}
+  }
+  | to json --raw
+  | save --raw $edit.transcript_path
+
+  # A subagent cannot rely on the parent's reads.
+  let response = (
+    $edit
+    | to json
+    | ^$gate
+    | from json
+  )
+  let output = $response.hookSpecificOutput
+
+  assert equal $output.hookEventName "PreToolUse"
+  assert equal $output.permissionDecision "deny"
+  assert ($output.permissionDecisionReason | str contains $skill)
+
+  let agents = $root | path join "session/subagents"
+  mkdir $agents
+  mv $edit.transcript_path ($agents | path join "agent-abc.jsonl")
+
+  let allowed = (
+    $edit
+    | to json
+    | ^$gate
+    | complete
+  )
+  assert equal $allowed.exit_code 0 $allowed.stderr
+  assert equal $allowed.stdout ""
 }
 
 def referenced-path [text: string, filename: string]: nothing -> string {
@@ -78,6 +143,7 @@ def check-profiles [profiles: record] {
 def main [] {
   let artifacts = $env.ARTIFACTS | from json
   check-settings (open $artifacts.settings) $env.HOME_DIRECTORY
+  check-skill-gate $artifacts.skillGate $env.HOME_DIRECTORY
   check-wrapper (open --raw $artifacts.wrapper)
   check-profiles $artifacts.profiles
 }

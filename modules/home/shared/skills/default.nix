@@ -133,19 +133,51 @@ let
   # ------------------------------------------------------------------------------------------------
   storeSkills = lib.filterAttrs (_: entry: !entry.outOfStore) normalizedSkills;
 
-  skillsManifest = json.generate "skills-manifest.json" (
-    lib.mapAttrs (_: entry: "${entry.source}") storeSkills
-  );
+  mkGate =
+    directory:
+    let
+      skillsDir = "${directory}/skills";
+    in
+    {
+      inherit skillsDir;
+      reloadPaths =
+        lib.attrValues resolved.instructionPaths
+        ++ map (name: "${skillsDir}/${name}/SKILL.md") (lib.attrNames normalizedSkills);
+      rules =
+        lib.optional (normalizedSkills ? code-layout) {
+          glob = "**/*";
+          path = "${skillsDir}/code-layout/SKILL.md";
+        }
+        ++ lib.optionals cfg.instructions.enable [
+          {
+            glob = "**/*";
+            path = resolved.instructionPaths."editing-and-comments.md";
+          }
+          {
+            glob = "**/*.md";
+            path = resolved.instructionPaths."writing.md";
+          }
+          {
+            glob = "**/*.md";
+            path = resolved.instructionPaths."documentation.md";
+          }
+        ];
+    };
 
-  projectedRules =
-    if cfg.skills.projectRules && storeSkills != { } then
-      pkgs.runCommand "projected-skill-rules" { nativeBuildInputs = [ dk.nushell ]; } ''
-        nu --no-config-file ${projectRulesScript} \
-          --manifest ${skillsManifest} \
-          --out "$out"
-      ''
-    else
-      null;
+  skillsManifest = json.generate "skills-manifest.json" {
+    skills = lib.mapAttrs (_: entry: "${entry.source}") storeSkills;
+    gates = lib.mapAttrs (_: mkGate) { inherit (resolved.configDirs) agy claude; };
+  };
+
+  # A skill may be a derivation. Parse its YAML once when building the static hook configs and
+  # projected rules, without importing a derivation during evaluation.
+  projection = pkgs.runCommand "projected-skill-rules" { nativeBuildInputs = [ dk.nushell ]; } ''
+    nu --no-config-file ${projectRulesScript} \
+      --manifest ${skillsManifest} \
+      --out "$out"
+  '';
+
+  projectedRules = if cfg.skills.projectRules && storeSkills != { } then projection else null;
 
   projectedSkillSources =
     if projectedRules != null then
@@ -201,6 +233,12 @@ in
         internal = true;
         readOnly = true;
       };
+
+      skillGateConfigs = lib.mkOption {
+        type = lib.types.attrsOf lib.types.str;
+        internal = true;
+        readOnly = true;
+      };
     };
   };
 
@@ -230,6 +268,10 @@ in
 
         resolved = {
           inherit mkSkillScriptPaths projectedRules projectedSkillSources;
+          skillGateConfigs = {
+            agy = "${projection}/agy.json";
+            claude = "${projection}/claude.json";
+          };
         };
       };
     }

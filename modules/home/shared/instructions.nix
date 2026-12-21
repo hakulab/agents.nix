@@ -73,6 +73,12 @@ in
       };
     };
 
+    resolved.instructionPaths = lib.mkOption {
+      type = lib.types.attrsOf lib.types.str;
+      internal = true;
+      readOnly = true;
+    };
+
     resolved.instructions = lib.mkOption {
       type = lib.types.str;
       readOnly = true;
@@ -86,6 +92,9 @@ in
   config = lib.mkMerge [
     {
       agents.resolved.instructions = resolvedInstructions;
+      agents.resolved.instructionPaths = lib.optionalAttrs cfg.instructions.enable (
+        lib.mapAttrs (name: _: "${installedDocsDir}/${name}") defaultDocs
+      );
     }
 
     (lib.mkIf cfg.instructions.enable {

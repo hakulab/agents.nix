@@ -14,10 +14,58 @@ def take-settings [result: record, offset: int]: nothing -> record {
   }
 }
 
-# Verify the generated ACP registrations, auth wrappers, and permissions.
+# Verify the generated hooks, ACP registrations, auth wrappers, and permissions.
 def main [] {
   hide-env --ignore-errors HTTPS_PROXY NO_PROXY GEMINI_API_KEY GOOGLE_GEMINI_BASE_URL AGY_ADC_AUTH
   let artifacts = $env.ARTIFACTS | from json
+
+  # ------------------------------------------------------------------------------------------------
+  # Markdown skill gate
+  # ------------------------------------------------------------------------------------------------
+  let edit = {
+    transcriptPath: (mktemp)
+    toolCall: {
+      name: "edit_file"
+      args: {Path: "/project/README.md"}
+    }
+  }
+
+  let gate = (
+    $edit
+    | to json
+    | ^$artifacts.skillGate
+    | from json
+  )
+
+  assert equal $gate.decision "deny"
+  assert ($gate.reason | str contains "/.gemini/config/skills/code-layout/SKILL.md")
+  for guide in ["editing-and-comments.md" "writing.md" "documentation.md"] {
+    assert ($gate.reason | str contains ($artifacts.instructionsPath | path join $guide))
+  }
+
+  # ------------------------------------------------------------------------------------------------
+  # Batched reviewer dispatch
+  # ------------------------------------------------------------------------------------------------
+  let batch = [
+    [TypeName Prompt];
+    ["researcher" "Find the affected files."]
+    ["reviewer" "Lens: security"]
+    ["reviewer" "Review the diff."]
+  ]
+  let call = {
+    name: "invoke_subagent"
+    args: {Subagents: $batch}
+  }
+
+  let dispatch = (
+    {toolCall: $call}
+    | to json
+    | ^$artifacts.skillGate
+    | from json
+  )
+
+  assert equal $dispatch.decision "deny"
+  assert ($dispatch.reason | str contains "review skill")
 
   # ------------------------------------------------------------------------------------------------
   # ACP registrations

@@ -18,6 +18,7 @@ let
     mkArtifactCheck
     mkEval
     mkStub
+    sampleSkill
     ;
   inherit (harness.fixtures) mkHttpMcp uniformDefaults;
 
@@ -62,6 +63,8 @@ let
         mainAgent = true;
         tools = [ "read_file" ];
       };
+
+      skills.sources.code-layout = sampleSkill;
 
       models = {
         defaults = {
@@ -282,6 +285,20 @@ in
       # Hooks
       # --------------------------------------------------------------------------------------------
       {
+        name = "agy gates edits and reviewer dispatch and registers a flat reload hook without modelCall";
+        ok =
+          let
+            hooks = managedCfg.home.file.".gemini/config/hooks.json".source.value.agents-nix;
+            hookDir = "${managedCfg.xdg.dataHome}/agents-nix/hooks";
+          in
+          lib.any (
+            group:
+            group.matcher == "write_file|edit_file|invoke_subagent"
+            && lib.any (h: h.command == "${hookDir}/agy-skill-gate") group.hooks
+          ) hooks.PreToolUse
+          && lib.any (h: h.command == "${hookDir}/agy-skill-reload") hooks.PreInvocation;
+      }
+      {
         name = "agy gates modelCall hooks and emits flat Stop hook entries";
         ok =
           let
@@ -364,6 +381,7 @@ in
       inherit explicitExecutable fixtureKey;
       profileAgy = "${managedCfg.home.profileDirectory}/bin/agy";
       instructionsPath = "${managedCfg.xdg.dataHome}/agents-nix/instructions";
+      skillGate = managedCfg.xdg.dataFile."agents-nix/hooks/agy-skill-gate".source;
       managedAcp = acpConfig managedCfg;
       fallbackAcp = acpConfig fallbackCfg;
       explicitAcp = acpConfig explicitExecutableCfg;

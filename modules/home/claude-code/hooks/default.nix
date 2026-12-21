@@ -19,6 +19,10 @@ let
         "Edit"
         "Write"
       ];
+      skillGateExtra = [
+        "MultiEdit"
+        "Agent"
+      ];
     };
   };
 
@@ -42,6 +46,10 @@ let
     inherit projectNotify;
   };
 
+  skillGate = sharedHooks.mkSkillGate {
+    configFile = resolved.skillGateConfigs.claude;
+  };
+
   teammateIdle = import ./teammate-idle.nix {
     inherit scriptsDir;
     inherit (sharedHooks) mkNuHook;
@@ -62,6 +70,7 @@ let
       commentGate
       completeness
       notify.stop
+      skillGate
       teammateIdle
     ]
     ++ worktree

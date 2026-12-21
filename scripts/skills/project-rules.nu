@@ -72,7 +72,7 @@ def extract-rule-spec [fm: record]: nothing -> oneof<record, nothing> {
   {
     mode: (if $always { "always" } else { "glob" })
     description: $desc
-    globs: (if $always { [] } else { $globs })
+    globs: $globs
   }
 }
 
@@ -178,19 +178,18 @@ def render-rule [harness: string, spec: record, body: string]: nothing -> string
 
 # Project always-on and glob-scoped skills from a JSON manifest into harness rule directories.
 def main [
-  --manifest: path # JSON object mapping skill names to store directory paths
-  --out: path # Output directory receiving claude/, agy/, and omp/
+  --manifest: path # Skill store directories and per-harness gate settings
+  --out: path # Output directory receiving rule directories and gate configs
 ] {
-  let skills = (open $manifest)
-  if not ($skills | describe | str starts-with "record") {
-    error make {msg: $"Expected JSON object in manifest: ($manifest)"}
-  }
+  let settings = (open $manifest)
+  let skills = $settings.skills
 
   let harnesses = ["claude" "agy" "omp"]
   for harness in $harnesses {
     mkdir ($out | path join $harness)
   }
 
+  mut rules = []
   for name in ($skills | columns | sort) {
     let skill_dir = ($skills | get $name)
     let skill_file = ($skill_dir | path join "SKILL.md")
@@ -213,10 +212,34 @@ def main [
       continue
     }
 
+    for glob in $spec.globs {
+      $rules = ($rules | append {
+        glob: $glob
+        name: $name
+      })
+    }
+
     let body = (rewrite-relative-links $parsed.body $skill_dir)
     for harness in $harnesses {
       render-rule $harness $spec $body
       | save --raw --force ($out | path join $harness $"($name).md")
     }
+  }
+
+  for gate in ($settings.gates | transpose harness config) {
+    let paths = (
+      $rules
+      | each {|rule|
+        {
+          glob: $rule.glob
+          path: ($gate.config.skillsDir | path join $rule.name "SKILL.md")
+        }
+      }
+    )
+    {
+      rules: ($gate.config.rules | append $paths)
+      reloadPaths: $gate.config.reloadPaths
+    }
+    | save ($out | path join $"($gate.harness).json")
   }
 }

@@ -20,6 +20,7 @@ let
         "write_file"
         "edit_file"
       ];
+      skillGateExtra = [ "invoke_subagent" ];
     };
     allowedHandlerFields = [
       "type"
@@ -52,8 +53,25 @@ let
     model = sharedHooks.miniModel;
   };
 
+  skillGate = sharedHooks.mkSkillGate {
+    configFile = resolved.skillGateConfigs.agy;
+  };
+
+  skillReload = {
+    event = "PreInvocation";
+    type = "command";
+    timeout = sharedHooks.timeouts.tool;
+    command = sharedHooks.mkNuHook {
+      slug = "skill-reload";
+      script = lib.path.append scriptsDir "agy/hooks/skill-gate/reload.nu";
+      configFile = resolved.skillGateConfigs.agy;
+    };
+  };
+
   installed = sharedHooks.install [
     autoFormat
+    skillGate
+    skillReload
     commentGate
     completeness
   ];

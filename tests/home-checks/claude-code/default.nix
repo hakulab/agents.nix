@@ -131,9 +131,12 @@ let
         };
       };
 
-      skills.sources.trusted-skill = {
-        source = sampleSkill;
-        trustedScripts = [ "scripts/check.sh" ];
+      skills.sources = {
+        nix-rules = ../fixtures/skills/nix-rules;
+        trusted-skill = {
+          source = sampleSkill;
+          trustedScripts = [ "scripts/check.sh" ];
+        };
       };
 
       claude-code = {
@@ -239,6 +242,7 @@ in
 
     artifacts = {
       settings = settingsFile fullCfg;
+      skillGate = fullCfg.xdg.dataFile."agents-nix/hooks/claude-code-skill-gate".source;
       wrapper = "${fullCfg.programs.claude-code.package}/bin/claude";
       profiles = {
         gateway = profileDir fullCfg "gw-claude";
