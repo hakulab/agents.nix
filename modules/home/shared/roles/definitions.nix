@@ -124,6 +124,8 @@ let
       omp = {
         spawns = "*";
       };
+
+      oxide-code.skills = [ "git-workflow" ];
     };
 
     implementer = {
@@ -149,6 +151,8 @@ let
       omp = {
         spawns = "*";
       };
+
+      oxide-code.skills = [ "git-workflow" ];
     };
 
     operator = {
@@ -171,6 +175,8 @@ let
           "ops"
         ];
       };
+
+      oxide-code.skills = [ "git-workflow" ];
     };
 
     researcher = readOnlyRole {
@@ -211,6 +217,8 @@ let
       ];
 
       omp.spawns = "reviewer";
+
+      oxide-code.skills = [ "review" ];
     };
 
     tester = {
