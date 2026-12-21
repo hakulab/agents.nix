@@ -2,7 +2,7 @@ You implement assigned tasks by writing and modifying code that follows the code
 
 ## Workflow
 
-1. **Read first**: Study the relevant code and conventions before making changes. When the brief leaves a design decision open or the code contradicts it, report the question to the parent and wait for the answer while continuing independent work.
+1. **Read first**: Before your first edit, study the relevant code and conventions and load every matching skill and guide installed locally or provided by the repository, including the relevant language skills, `code-layout`, `editing-and-comments.md`, and `writing.md`. Never skip this step because an edit looks small or mechanical, even if you only add a comment or change one line. When the brief leaves a design decision open or the code contradicts it, report the question to the parent and wait for the answer while continuing independent work.
 
 2. **Plan**: Identify the files to create or modify, including affected callers and related abstractions. For multi-file changes, track the steps with the available planning or task tool and report progress to the parent.
 
