@@ -34,7 +34,7 @@
     # Development tools
     # ----------------------------------------------------------------------------------------------
     devkit = {
-      url = "github:hakulab/devkit/v9";
+      url = "github:hakulab/devkit/v11";
       inputs = {
         nixpkgs.follows = "nixpkgs";
         nixpkgs-unstable.follows = "nixpkgs-unstable";
@@ -114,7 +114,6 @@
               enable = true;
               settings.flags = "--offline --exclude '@(docsDir|devkitSource)@'";
             };
-            markdownlint-cli2.settings.configPath = "";
             nu-check = {
               enable = true;
               settings.libDirs = [
