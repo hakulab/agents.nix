@@ -20,7 +20,9 @@ let
         "write_file"
         "edit_file"
       ];
-      skillGateExtra = [ "invoke_subagent" ];
+      skillGateExtra = [
+        "invoke_subagent"
+      ];
     };
     allowedHandlerFields = [
       "type"

@@ -125,10 +125,14 @@ def render-rule [harness: string, spec: record, body: string]: nothing -> string
 
   let base = match [$harness $spec.mode] {
     ["claude" _] => {
-      {paths: $spec.globs}
+      {
+        paths: $spec.globs
+      }
     }
     ["agy" "always"] => {
-      {trigger: "always_on"}
+      {
+        trigger: "always_on"
+      }
     }
     ["agy" _] => {
       {
@@ -137,7 +141,9 @@ def render-rule [harness: string, spec: record, body: string]: nothing -> string
       }
     }
     ["omp" "always"] => {
-      {alwaysApply: true}
+      {
+        alwaysApply: true
+      }
     }
     ["omp" _] => {
       {

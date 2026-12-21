@@ -127,7 +127,9 @@ let
         {
           event = "PostToolUse";
           type = "command";
-          tools = [ "fileWrite" ];
+          tools = [
+            "fileWrite"
+          ];
           timeout = resolvedTimeouts.postEdit;
           statusMessage = "Formatting edited files";
           command = mkNuHook {
@@ -148,7 +150,9 @@ let
         {
           inherit event;
           type = "command";
-          tools = [ "fileWrite" ];
+          tools = [
+            "fileWrite"
+          ];
           usesModelCall = true;
           timeout = resolvedTimeouts.modelCall + resolvedTimeouts.modelMargin;
           statusMessage = "Checking comments";
