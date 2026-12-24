@@ -60,6 +60,7 @@ let
         standard = "standard";
         mini = "small";
       };
+      gemini = uniformDefaults "writer";
       hybrid = uniformDefaults "writer" // {
         mini = "small";
       };
@@ -186,6 +187,25 @@ let
     allowedProviders = [ "direct" ];
     client = "claude-code";
   };
+
+  resolvedNativeProfiles = resolver.resolveProfiles {
+    profiles.anthropic = {
+      provider = "direct";
+      family = "claude";
+    };
+    nativeProfiles = {
+      anthropic = "claude";
+      google = "gemini";
+    };
+  };
+
+  resolvedNativeSubset = resolver.resolveProfiles {
+    nativeProfiles = {
+      anthropic = "claude";
+      google = "gemini";
+    };
+    enabledProfiles = [ "google" ];
+  };
 in
 check "lib-profiles" [
   {
@@ -204,6 +224,17 @@ check "lib-profiles" [
       && resolvedClaude.official.roles.plan.effort == "high"
       && resolvedClaude.official.roles.small.modelId == "small"
       && resolvedClaude.official.workloads.prose.modelId == "primary";
+  }
+  {
+    name = "synthesizes nativeProfiles without official and respects overrides and enabledProfiles";
+    ok =
+      builtins.attrNames resolvedNativeProfiles == [
+        "anthropic"
+        "google"
+      ]
+      && resolvedNativeProfiles.google.provider == null
+      && resolvedNativeProfiles.anthropic.provider == "direct"
+      && builtins.attrNames resolvedNativeSubset == [ "google" ];
   }
   {
     name = "resolves direct provider without channel rewriting";

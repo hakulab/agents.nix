@@ -13,12 +13,21 @@ def main [] {
   assert equal $profile.modelRoles.prose "my-gateway-google/alt/writer:high"
   assert equal $profile.compaction.modelThresholds."my-gateway-anthropic/gw/primary" 400000
 
+  let google_ai_ultra = open $artifacts.googleAiUltraProfile
+  assert equal $google_ai_ultra.modelRoles.default "google-ai-ultra/gemini-4-neon:medium"
+  assert equal $google_ai_ultra.modelRoles.mini "google-ai-ultra/gemini-helium:low"
+  assert equal $google_ai_ultra.compaction.modelThresholds."google-ai-ultra/gemini-4-neon" 400000
+
+  let openai_codex = open $artifacts.openaiCodexProfile
+  assert equal $openai_codex.modelRoles.default "openai-codex/gpt-6.3-astra:medium"
+
   let models_path = (
     $artifacts.modelsActivation
     | parse --regex '(?<path>/nix/store/[^\s]+omp-models\.yml)'
     | get 0.path
   )
   let models = open $models_path
+  assert equal ($models.providers | columns | sort) ["my-gateway-anthropic" "my-gateway-google"]
   let anthropic = $models.providers."my-gateway-anthropic"
   assert equal $anthropic.baseUrl "https://gw.example.test/anthropic"
   assert equal $anthropic.auth "apiKey"

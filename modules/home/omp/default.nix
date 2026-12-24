@@ -69,7 +69,11 @@ in
 
   options.agents.resolved.clientProfiles.omp = agentsLib.profiles.mkClientProfilesOption (
     resolved.resolveProfiles {
-      nativeFamily = "gpt";
+      predicate = _: profile: (profile.oauthTokenFile or null) == null;
+      nativeProfiles = {
+        google-ai-ultra = "gemini";
+        openai-codex = "gpt";
+      };
       client = "omp";
     }
   );

@@ -22,6 +22,7 @@ let
     gatewayAgents
     missingBaseUrlAgents
     mkHttpMcp
+    uniformDefaults
     ;
 
   # ------------------------------------------------------------------------------------------------
@@ -44,6 +45,8 @@ let
   # ------------------------------------------------------------------------------------------------
   # Core fixtures
   # ------------------------------------------------------------------------------------------------
+  defaultCfg = evalOmp { };
+
   combinedCfg = evalOmp {
     agents = lib.recursiveUpdate gatewayAgents {
       providers.my-gateway.clientApiKeyFiles.omp = "/run/secrets/gw-omp";
@@ -67,6 +70,44 @@ let
     };
 
   mcpConfig = cfg: cfg.home.file.".omp/agent/mcp.json".source.value;
+
+  builtinExtraCfg = evalOmp {
+    agents.profiles = {
+      claude-sub = {
+        provider = null;
+        family = "claude";
+      };
+
+      oauth-token-sub = {
+        provider = null;
+        family = "claude";
+        oauthTokenFile = "/run/secrets/token";
+      };
+    };
+  };
+
+  unsupportedBuiltinCfg =
+    family:
+    evalOmp {
+      agents = {
+        models = {
+          catalog.local-test = {
+            inherit family;
+            apis = [ "openai-responses" ];
+            autoCompactTokens = 100000;
+          };
+
+          defaults.local-test = uniformDefaults "local-test";
+        };
+
+        profiles.unsupported-sub = {
+          provider = null;
+          inherit family;
+          defaultsKey = "local-test";
+        };
+      };
+    };
+
   missingBaseUrlCfg = evalOmp { agents = missingBaseUrlAgents; };
   stateDir = "${combinedCfg.xdg.stateHome}/omp";
 in
@@ -98,6 +139,39 @@ in
       # --------------------------------------------------------------------------------------------
       # Profiles and activation
       # --------------------------------------------------------------------------------------------
+      {
+        name = "zero-config OMP defaults to google-ai-ultra and generates built-in OAuth profiles";
+        ok =
+          defaultCfg.agents.omp.auth.defaultProfile == "google-ai-ultra"
+          &&
+            builtins.attrNames defaultCfg.agents.resolved.clientProfiles.omp == [
+              "google-ai-ultra"
+              "openai-codex"
+            ];
+      }
+      {
+        name = "OMP excludes oauthTokenFile profiles and keeps user-declared built-in subscriptions";
+        ok =
+          builtins.attrNames builtinExtraCfg.agents.resolved.clientProfiles.omp == [
+            "claude-sub"
+            "google-ai-ultra"
+            "openai-codex"
+          ]
+          &&
+            builtins.isString
+              builtinExtraCfg.home.file."${stateDir}/profiles/claude-sub.config.yml".source.drvPath;
+      }
+      {
+        name = "OMP rejects built-in subscription profiles with unsupported or null families";
+        ok =
+          throws
+            (unsupportedBuiltinCfg "local")
+            .home.file."${stateDir}/profiles/unsupported-sub.config.yml".source.drvPath
+          &&
+            throws
+              (unsupportedBuiltinCfg null)
+              .home.file."${stateDir}/profiles/unsupported-sub.config.yml".source.drvPath;
+      }
       {
         name = "ompModelsYaml activation installs generated models.yml with 0600 mode";
         ok =
@@ -148,6 +222,9 @@ in
 
     artifacts = {
       workClaudeProfile = combinedCfg.home.file."${stateDir}/profiles/work-claude.config.yml".source;
+      googleAiUltraProfile =
+        defaultCfg.home.file."${stateDir}/profiles/google-ai-ultra.config.yml".source;
+      openaiCodexProfile = defaultCfg.home.file."${stateDir}/profiles/openai-codex.config.yml".source;
       modelsActivation = combinedCfg.home.activation.ompModelsYaml.data;
       agentMemoryExt = combinedCfg.home.file.".omp/agent/extensions/agent-memory.ts".source;
       ompWrapper = "${findPackage "omp" combinedCfg}/bin/omp";
