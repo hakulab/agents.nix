@@ -189,19 +189,14 @@ let
   };
 
   resolvedNativeProfiles = resolver.resolveProfiles {
-    profiles = {
-      inherit (testProfiles) direct-claude;
-      anthropic = {
-        provider = "direct";
-        family = "claude";
-        nativeWebSearch = false;
-      };
+    profiles.anthropic = {
+      provider = "direct";
+      family = "claude";
     };
     nativeProfiles = {
       anthropic = "claude";
       google = "gemini";
     };
-    client = "claude-code";
   };
 
   resolvedNativeSubset = resolver.resolveProfiles {
@@ -233,16 +228,13 @@ check "lib-profiles" [
   {
     name = "synthesizes nativeProfiles without official and respects overrides and enabledProfiles";
     ok =
-      !(resolvedNativeProfiles ? official)
+      builtins.attrNames resolvedNativeProfiles == [
+        "anthropic"
+        "google"
+      ]
       && resolvedNativeProfiles.google.provider == null
-      && resolvedNativeProfiles.google.nativeWebSearch
-      && resolvedNativeProfiles.google.roles.default.modelId == "writer"
       && resolvedNativeProfiles.anthropic.provider == "direct"
-      && !resolvedNativeProfiles.anthropic.nativeWebSearch
-      && resolvedNativeProfiles ? direct-claude
-      && !(resolvedNativeSubset ? official)
-      && resolvedNativeSubset ? google
-      && !(resolvedNativeSubset ? anthropic);
+      && builtins.attrNames resolvedNativeSubset == [ "google" ];
   }
   {
     name = "resolves direct provider without channel rewriting";

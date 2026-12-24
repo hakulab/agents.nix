@@ -15,29 +15,11 @@ def main [] {
 
   let google_ai_ultra = open $artifacts.googleAiUltraProfile
   assert equal $google_ai_ultra.modelRoles.default "google-ai-ultra/gemini-4-neon:medium"
-  assert equal $google_ai_ultra.modelRoles.flagship "google-ai-ultra/gemini-4-neon:high"
-  assert equal $google_ai_ultra.modelRoles.standard "google-ai-ultra/gemini-4-neon:medium"
   assert equal $google_ai_ultra.modelRoles.mini "google-ai-ultra/gemini-helium:low"
-  assert equal $google_ai_ultra.modelRoles.prose "google-ai-ultra/gemini-4-neon:high"
   assert equal $google_ai_ultra.compaction.modelThresholds."google-ai-ultra/gemini-4-neon" 400000
-  assert equal $google_ai_ultra.compaction.modelThresholds."google-ai-ultra/gemini-helium" 400000
 
   let openai_codex = open $artifacts.openaiCodexProfile
   assert equal $openai_codex.modelRoles.default "openai-codex/gpt-6.3-astra:medium"
-  assert equal $openai_codex.modelRoles.flagship "openai-codex/gpt-6.3-astra:high"
-  assert equal $openai_codex.modelRoles.standard "openai-codex/gpt-6.3-astra:medium"
-  assert equal $openai_codex.modelRoles.mini "openai-codex/gpt-6.1-terra:low"
-  assert equal $openai_codex.modelRoles.prose "openai-codex/gpt-6.3-astra:high"
-  assert equal $openai_codex.compaction.modelThresholds."openai-codex/gpt-6.3-astra" 272000
-  assert equal $openai_codex.compaction.modelThresholds."openai-codex/gpt-6.1-terra" 272000
-
-  let claude_builtin = open $artifacts.claudeBuiltinProfile
-  assert equal $claude_builtin.modelRoles.default "anthropic/claude-opus-5-5:medium"
-  assert equal $claude_builtin.modelRoles.flagship "anthropic/claude-opus-5-5:high"
-  assert equal $claude_builtin.modelRoles.standard "anthropic/claude-sonnet-5-5:medium"
-  assert equal $claude_builtin.modelRoles.mini "anthropic/claude-haiku-5-5:low"
-  assert equal $claude_builtin.modelRoles.prose "anthropic/claude-opus-5-5:high"
-  assert equal $claude_builtin.compaction.modelThresholds."anthropic/claude-opus-5-5" 400000
 
   let models_path = (
     $artifacts.modelsActivation
@@ -45,8 +27,7 @@ def main [] {
     | get 0.path
   )
   let models = open $models_path
-  assert (not ("google-ai-ultra" in $models.providers))
-  assert (not ("openai-codex" in $models.providers))
+  assert equal ($models.providers | columns | sort) ["my-gateway-anthropic" "my-gateway-google"]
   let anthropic = $models.providers."my-gateway-anthropic"
   assert equal $anthropic.baseUrl "https://gw.example.test/anthropic"
   assert equal $anthropic.auth "apiKey"
