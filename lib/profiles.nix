@@ -237,6 +237,7 @@ let
         {
           profiles ? { },
           nativeFamily ? null,
+          nativeProfiles ? { },
           allowedProviders ? null,
           allowedChannels ? null,
           client ? null,
@@ -244,17 +245,23 @@ let
           requiredApi ? null,
         }:
         let
-          defaultOfficial = lib.optionalAttrs (nativeFamily != null && !(profiles ? official)) {
-            official = {
-              provider = null;
-              channel = null;
-              family = nativeFamily;
-              nativeWebSearch = true;
-              oauthTokenFile = null;
-            };
+          mkNativeProfile = family: {
+            provider = null;
+            channel = null;
+            inherit family;
+            nativeWebSearch = true;
+            oauthTokenFile = null;
           };
 
-          allProfiles = defaultOfficial // profiles;
+          nativeSpecs =
+            lib.optionalAttrs (nativeFamily != null) {
+              official = nativeFamily;
+            }
+            // nativeProfiles;
+
+          defaultNative = lib.mapAttrs (_: mkNativeProfile) nativeSpecs;
+
+          allProfiles = defaultNative // profiles;
           channelAllowed = channel: allowedChannels == null || lib.elem channel allowedChannels;
 
           profileSupported =

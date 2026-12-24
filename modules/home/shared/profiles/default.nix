@@ -96,7 +96,7 @@ let
       provider = lib.mkOption {
         type = lib.types.nullOr lib.types.str;
         default = null;
-        description = "Provider name from agents.providers, or null for an official subscription";
+        description = "Provider name from agents.providers, or null for a built-in subscription";
       };
 
       oauthTokenFile = lib.mkOption {

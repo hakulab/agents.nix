@@ -19,8 +19,23 @@ let
   # ------------------------------------------------------------------------------------------------
   # Profile assembly
   # ------------------------------------------------------------------------------------------------
+  builtinProviders = {
+    claude = "anthropic";
+    gemini = "google-ai-ultra";
+    gpt = "openai-codex";
+  };
+
+  builtinProviderFor =
+    profileName: workload:
+    let
+      family = if (workload.model.family or null) != null then workload.model.family else workload.family;
+      familyLabel = if family == null then "null" else family;
+    in
+    builtinProviders.${familyLabel}
+      or (throw "OMP: profile `${profileName}` has no built-in OAuth provider for family `${familyLabel}`");
+
   mkProfile =
-    _:
+    name:
     {
       provider,
       workloads,
@@ -30,7 +45,7 @@ let
       modelRef =
         workload:
         let
-          providerName = if provider == null then "openai-codex" else workload.source;
+          providerName = if provider == null then builtinProviderFor name workload else workload.source;
         in
         "${providerName}/${workload.modelId}";
 
@@ -106,7 +121,9 @@ in
   # ------------------------------------------------------------------------------------------------
   # Module options
   # ------------------------------------------------------------------------------------------------
-  options = agentsLib.profiles.mkOptions { };
+  options = agentsLib.profiles.mkOptions {
+    defaultProfile = "google-ai-ultra";
+  };
 
   # ------------------------------------------------------------------------------------------------
   # Module config
