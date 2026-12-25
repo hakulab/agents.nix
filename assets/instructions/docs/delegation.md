@@ -30,13 +30,29 @@ When subagents or teammates are available, the top-level interactive agent coord
 ### Ownership and Approvals
 
 - **Ownership**: The agent that implements a change owns its branch and PR / MR until the request merges or is abandoned. It publishes the request, reads it back, and applies review fixes and the user's follow-ups on the change, which the coordinator forwards to it verbatim.
-- **Operations**: Send each approval to a newly spawned operator, with the approval quoted verbatim in its spawn prompt, together with the PR / MR it names, the spawn-prompt data the `git-workflow` skill lists, and any further steps the user asked for (syncing forges, switching or deploying hosts). In Claude Code, an operator resumed with a later approval was denied while a freshly spawned one was allowed. The operator merges, waits for CI, cleans up, and reports the remote state.
+
+- **Operations**: Send each approval to a newly spawned operator, since in Claude Code an operator resumed with a later approval was denied while a freshly spawned one was allowed.
+
+  - **Spawn prompt**: Quote the approval verbatim, together with the PR / MR it names, the spawn-prompt data the `git-workflow` skill lists, and any further steps the user asked for (syncing forges, switching or deploying hosts).
+  - **Lifecycle**: The operator merges, waits for CI, cleans up, and reports the remote state.
+
 - **Verification evidence**: Accept a delegate's verification when each check names its command, the commit SHA it ran on, the exact worktree path, and its outcome, provided that commit is the branch head. Spot-check one item, and rerun a check only when its evidence is missing, stale, or contradicted.
-- **Review gate**: Run the `review` skill's multi-lens workflow once for every code, configuration, or documentation change before reporting completion or handing an approved PR / MR to an operator. Never skip the skill or its workflow because a change looks small, seems mechanical, or affects only one line. Assign lenses to independent reviewers under the `review` skill, using one applicable lens per reviewer on standard and large targets to avoid attention dilution across dimensions. For large diffs or whole-repository reviews, batch the work by file slice and include a global pass to catch issues across slices. Keep briefs blinded by passing only the target and its assigned lens, the revision or diff range, and verification command results. Omit the coordinator's implementation brief, checklist, and ad hoc rule interpretations. Attach a design document separately only when checking plan conformance. Inspect the actual `git diff` hunks alongside the reviewers' summaries. Verify and triage findings under the `review` skill before forwarding them to the implementer, filtering external or cross-model findings against [Code Design](code-design.md#simplicity) to drop speculative defensive code and unnecessary complexity. Ask each reviewer to verify the commits that address their findings. For follow-up reviews, spawn a new reviewer only after a redesign invalidates the earlier review.
+
+### Review Gate
+
+Run the `review` skill's multi-lens workflow once for every code, configuration, or documentation change before reporting completion or handing an approved PR / MR to an operator. Never skip the skill or its workflow because a change looks small, seems mechanical, or affects only one line.
+
+- **Lens assignment**: Assign lenses to independent reviewers under the `review` skill, using one applicable lens per reviewer on standard and large targets to avoid attention dilution across dimensions. For large diffs or whole-repository reviews, batch the work by file slice and include a global pass to catch issues across slices.
+- **Blinded briefs**: Pass only the target and its assigned lens, the revision or diff range, and verification command results. Omit the coordinator's implementation brief, checklist, and ad hoc rule interpretations. Attach a design document separately only when checking plan conformance.
+- **Triage and forwarding**: Inspect the actual `git diff` hunks alongside the reviewers' summaries. Verify and triage findings under the `review` skill before forwarding them to the implementer, filtering external or cross-model findings against [Code Design](code-design.md#simplicity) to drop speculative defensive code and unnecessary complexity.
+- **Follow-up verification**: Ask each reviewer to verify the commits that address their findings. For follow-up reviews, spawn a new reviewer only after a redesign invalidates the earlier review.
 
 ### Following Delegates
 
-- **Reports**: Delegates return progress and final reports as messages or their final response and write no report files, so briefs name no report-file path. When an expected message never arrives, read the delegate's transcript directly and extract only its final assistant message or report section (`jq` on the last assistant entry). Claude Code writes subagent transcripts under `~/.claude/projects/<project>/<session>/subagents/`, Codex under `~/.codex/sessions/`, and OMP under `~/.omp/agent/sessions/`.
+- **Reports**: Delegates return progress and final reports as messages or their final response and write no report files, so briefs name no report-file path.
+
+  - **Missing messages**: When an expected message never arrives, read the delegate's transcript directly and extract only its final assistant message or report section (`jq` on the last assistant entry).
+  - **Transcript paths**: Claude Code writes subagent transcripts under `~/.claude/projects/<project>/<session>/subagents/`, Codex under `~/.codex/sessions/`, and OMP under `~/.omp/agent/sessions/`.
 
 - **Waiting**:
 
@@ -70,7 +86,7 @@ When subagents or teammates are available, the top-level interactive agent coord
 Custom agents set their own model tier or pinned model.
 
 - **Flagship tier**: Choose a flagship-tier agent (`architect`, `debugger`, `reviewer`, `tester`, `usability-reviewer`) for design planning, root-cause debugging, review, and test writing.
-- **Standard tier**: Have an independent reviewer review changes from the standard tier (`implementer` and generic subagents) before accepting them, scaling review depth as **Review gate** describes.
+- **Standard tier**: Have an independent reviewer review changes from the standard tier (`implementer` and generic subagents) before accepting them, scaling review depth as [Review Gate](#review-gate) describes.
 - **Mini tier**: Restrict the mini tier (`researcher`, `operator`) to read-only lookups, background checks, and approved operations.
 - **Documentation and prose**: Use `doc-writer` (pinned to Gemini 4 Neon on Claude Code and OMP gateway profiles, and flagship elsewhere) for authoring, restructuring, translating, or polishing documentation and prose across languages, and `prose-polish` for batch paragraph polishing under mechanical fidelity checks.
 - **Effort**: Effort follows the configured tier within the native client's capabilities, and tasks may raise it up to the maximum when warranted. Explicit user choices and task-specific policies take precedence. Report an unavailable route before switching.
