@@ -68,10 +68,10 @@ def main [
         [$title]
       }
       if ($app | is-not-empty) {
-        $args = ($args | append [--app $app])
+        $args ++= [--app $app]
       }
       if ($icon | is-not-empty) {
-        $args = ($args | append [--icon $icon])
+        $args ++= [--icon $icon]
       }
 
       run-notifier (env-or-default "TOASTY_BIN" "toasty.exe") $args
@@ -80,12 +80,12 @@ def main [
     "linux" => {
       mut args: list<string> = []
       if ($app | is-not-empty) {
-        $args = ($args | append [-a $app])
+        $args ++= [-a $app]
       }
       if ($icon | is-not-empty) {
-        $args = ($args | append [-i $icon])
+        $args ++= [-i $icon]
       }
-      $args = ($args | append [-- $title $body])
+      $args ++= [-- $title $body]
 
       run-notifier (env-or-default "NOTIFY_SEND_BIN" "notify-send") $args
     }

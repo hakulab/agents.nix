@@ -80,12 +80,12 @@ def main [
 
   mut args: list<string> = []
   if ($app | is-not-empty) {
-    $args = ($args | append [--app $app])
+    $args ++= [--app $app]
   }
   if ($icon | is-not-empty) {
-    $args = ($args | append [--icon $icon])
+    $args ++= [--icon $icon]
   }
-  $args = ($args | append [$title $body])
+  $args ++= [$title $body]
 
   if $notify != null {
     ^$notify ...$args

@@ -90,7 +90,7 @@ def rewrite-relative-links [body: string, skill_dir: path]: nothing -> string {
     # Opening or closing backtick or tilde fence line.
     if ($line | str trim) =~ '^(`{3,}[^`]*|~{3,}[^~]*)$' {
       $in_fence = not $in_fence
-      $out = ($out | append $line)
+      $out ++= [$line]
       continue
     }
 
@@ -109,7 +109,7 @@ def rewrite-relative-links [body: string, skill_dir: path]: nothing -> string {
         }
       }
     }
-    $out = ($out | append $rewritten)
+    $out ++= [$rewritten]
   }
 
   $out | str join "\n"

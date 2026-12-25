@@ -56,12 +56,11 @@ def hook-hash [event: string, matcher: any, handler: record]: nothing -> string 
 # the managed settings, so activation records each command hook's hash in Codex's state table.
 def trust-hooks [hooks: record, state: record, source: string]: nothing -> record {
   $hooks
-  | transpose event groups
-  | each {|entry|
-    let event = ($entry.event | str snake-case)
+  | items {|event, groups|
+    let event = ($event | str snake-case)
     # Codex ignores the matcher on these events.
     let matcherless = ($event in ["user_prompt_submit" "stop" "interrupt"])
-    $entry.groups
+    $groups
     | enumerate
     | each {|group|
       let matcher = if $matcherless {
@@ -114,13 +113,13 @@ def main [
   )
   let prior_state = ($current | get -o hooks.state | default {})
   let hook_state = (trust-hooks $config.settings.hooks $prior_state $target)
-  if not ($hook_state | is-empty) {
+  if ($hook_state | is-not-empty) {
     $settings = ($settings | upsert hooks.state $hook_state)
   }
 
   save-atomic ($settings | to toml) $target
 
-  if not ($config.keybindings | is-empty) {
+  if ($config.keybindings | is-not-empty) {
     let keybindings_target = ($config_dir | path join "keybindings.json")
     let current_keybindings = if ($keybindings_target | path exists) {
       open $keybindings_target

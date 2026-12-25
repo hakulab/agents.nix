@@ -11,18 +11,18 @@ def parse-patch [command: string]: nothing -> list<record> {
   for line in $lines {
     let header = ($line | parse --regex '^\*\*\* (?<action>Add|Update|Delete) File: (?<path>.+)$')
     if ($header | is-not-empty) {
-      if $current != null { $files = ($files | append $current) }
+      if $current != null { $files ++= [$current] }
       $current = ($header.0 | merge {added: []})
     } else if $current != null {
       if ($line | str starts-with "*** Move to: ") {
         $current.path = ($line | str replace "*** Move to: " "")
       }
       if ($line | str starts-with "+") {
-        $current.added = ($current.added | append ($line | str substring 1..))
+        $current.added ++= [($line | str substring 1..)]
       }
     }
   }
-  if $current != null { $files = ($files | append $current) }
+  if $current != null { $files ++= [$current] }
   $files
 }
 
