@@ -34,6 +34,13 @@ def check-config [
   assert equal $config.guard.auto_classifier.model "work-claude/mini"
   assert ("model" not-in $minimal_config.guard.auto_classifier)
 
+  assert equal $config.sandbox.writable_paths ["$XDG_DATA_HOME/agent-memory"]
+  assert ("sandbox" not-in $minimal_config)
+
+  assert equal $config.statusline.git.show_worktree true
+  assert ("statusline" not-in $minimal_config)
+  assert ("statusline" not-in $workmux_disabled_config)
+
   assert equal $config.mcp.servers.Local.command $local_mcp_command
   assert ("Excluded" not-in $config.mcp.servers)
   assert ("mcp" not-in $minimal_config)
@@ -73,8 +80,7 @@ def check-config [
     $minimal_config.hooks
     | all {|h|
       (
-        $h.event != "PromptWait"
-        and ($h.command | first) != "workmux"
+        ($h.command | first) != "workmux"
         and not (($h.command | first) | str ends-with "/oxide-code-comment-gate")
       )
     }
@@ -82,7 +88,7 @@ def check-config [
 
   assert (
     $workmux_disabled_config.hooks
-    | all {|h| $h.event != "PromptWait" and ($h.command | first) != "workmux" }
+    | all {|h| ($h.command | first) != "workmux" }
   )
 }
 
