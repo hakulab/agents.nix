@@ -149,13 +149,12 @@ def has-pending-background-tasks [transcript_path: path]: nothing -> bool {
           let is_bg = ($input | get -o run_in_background | default false)
           let tool_use_id = ($block | get -o id | default "")
           if $is_bg == true and ($tool_use_id | is-not-empty) {
-            $pending = (
-              $pending
-              | append {
+            $pending ++= [
+              {
                 task_id: ""
                 tool_use_id: $tool_use_id
               }
-            )
+            ]
           }
         } else if $name == "TaskStop" {
           let stopped_id = ($input | get -o task_id | default "")

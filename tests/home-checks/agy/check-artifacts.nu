@@ -58,11 +58,13 @@ def main [] {
   # ------------------------------------------------------------------------------------------------
   # Official profile wrapper
   # ------------------------------------------------------------------------------------------------
-  $env.GEMINI_API_KEY = "stale"
-  $env.GOOGLE_GEMINI_BASE_URL = "https://stale.example.test"
-  $env.AGY_ADC_AUTH = "stale"
-  $env.HOME = (mktemp --directory)
-  let settings_dir = $env.HOME | path join ".gemini" "antigravity-cli"
+  load-env {
+    GEMINI_API_KEY: "stale"
+    GOOGLE_GEMINI_BASE_URL: "https://stale.example.test"
+    AGY_ADC_AUTH: "stale"
+    HOME: (mktemp --directory)
+  }
+  let settings_dir = $env.HOME | path join ".gemini/antigravity-cli"
   mkdir $settings_dir
   let native_settings = $settings_dir | path join "settings.json"
 

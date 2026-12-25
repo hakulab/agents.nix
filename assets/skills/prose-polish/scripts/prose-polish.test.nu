@@ -283,8 +283,8 @@ def "test a long document is batched with the whole document as context" [] {
 
   assert equal $result.run.exit_code 0 $result.run.stderr
   assert equal ($calls | length) 2 "the passages split into two batches"
-  assert equal ($calls | get 0.passages | get id) (seq 0 54) "the first batch stops at the budget"
-  assert equal ($calls | get 1.passages | get id) (seq 55 59) "the second batch takes the rest"
+  assert equal ($calls | get 0.passages.id) (seq 0 54) "the first batch stops at the budget"
+  assert equal ($calls | get 1.passages.id) (seq 55 59) "the second batch takes the rest"
   for call in $calls {
     assert str contains $call.user $document "each call carries the whole document"
   }

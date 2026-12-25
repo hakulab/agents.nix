@@ -48,28 +48,22 @@ def main [
   }
   mut curl_args = [$"($api_url)/chat/completions" ...$config.curlArgs]
   if ($ca_file | is-not-empty) {
-    $curl_args = ($curl_args | append [--cacert $ca_file])
+    $curl_args ++= [--cacert $ca_file]
   }
   if ($token_file | is-not-empty) {
     # Keep the token off curl's command line, which other local users can read.
-    $curl_args = (
-      $curl_args
-      | append [
-        --variable $"token@($token_file)"
-        --expand-header "Authorization: Bearer {{token:trim}}"
-      ]
-    )
+    $curl_args ++= [
+      --variable $"token@($token_file)"
+      --expand-header "Authorization: Bearer {{token:trim}}"
+    ]
   }
   for entry in ($extra_headers | transpose key value | sort-by key) {
-    $curl_args = ($curl_args | append [--header $"($entry.key): ($entry.value)"])
+    $curl_args ++= [--header $"($entry.key): ($entry.value)"]
   }
-  $curl_args = (
-    $curl_args
-    | append [
-      --header "content-type: application/json"
-      --data @-
-    ]
-  )
+  $curl_args ++= [
+    --header "content-type: application/json"
+    --data @-
+  ]
 
   let run = (
     $shaped

@@ -104,7 +104,7 @@ def pieces [text: string]: nothing -> list<record> {
         $fenced = true
       }
     }
-    $out = ($out | append ($piece | insert prose (not $fenced)))
+    $out ++= [($piece | insert prose (not $fenced))]
   }
   $out
 }
@@ -147,7 +147,7 @@ def assemble [text: string, edits: list<record>]: nothing -> string {
     } else {
       reframe $slot.item.block (match-endings $slot.item.block $row.after)
     }
-    $out = ($out | append ($block + $slot.item.sep))
+    $out ++= [($block + $slot.item.sep)]
   }
   $out | str join ""
 }
@@ -252,9 +252,9 @@ def violations [before: string, after: string]: nothing -> list<string> {
     let previous = $pair.0
     let current = $pair.1
     if ($previous.spans | sort) != ($current.spans | sort) {
-      $found = ($found | append (span-diff $current.kind $previous.spans $current.spans))
+      $found ++= [(span-diff $current.kind $previous.spans $current.spans)]
     } else if $current.ordered and $previous.spans != $current.spans {
-      $found = ($found | append $"the rewrite reordered the ($current.kind)s")
+      $found ++= [$"the rewrite reordered the ($current.kind)s"]
     }
   }
   # A rewrite may merge lines, since rejoining clipped sentences is the point, but gaining one means
@@ -262,15 +262,14 @@ def violations [before: string, after: string]: nothing -> list<string> {
   let before_lines = ($before | lines | length)
   let after_lines = ($after | lines | length)
   if $after_lines > $before_lines {
-    $found = (
-      $found
-      | append $"the rewrite holds ($after_lines) lines where the input holds ($before_lines), so a paragraph was split"
-    )
+    $found ++= [
+      $"the rewrite holds ($after_lines) lines where the input holds ($before_lines), so a paragraph was split"
+    ]
   }
   let added = (adds-mark $before $after)
   if ($added | is-not-empty) {
     let banned = ($added | each {|mark| $mark | to json } | str join ", ")
-    $found = ($found | append $"the rewrite added the banned mark ($banned)")
+    $found ++= [$"the rewrite added the banned mark ($banned)"]
   }
   $found
 }
@@ -363,15 +362,15 @@ def batches [passages: list<record>, size: int]: nothing -> list<list<record>> {
   for passage in $passages {
     let length = ($passage.text | str length --utf-8-bytes)
     if ($current | is-not-empty) and (($used + $length) > $size) {
-      $out = ($out | append [$current])
+      $out ++= [$current]
       $current = []
       $used = 0
     }
-    $current = ($current | append $passage)
-    $used = $used + $length
+    $current ++= [$passage]
+    $used += $length
   }
   if ($current | is-not-empty) {
-    $out = ($out | append [$current])
+    $out ++= [$current]
   }
   $out
 }
@@ -389,7 +388,7 @@ def call-batches [
     if ($reply | is-empty) {
       break
     }
-    $replies = ($replies ++ $reply)
+    $replies ++= $reply
   }
   $replies
 }
