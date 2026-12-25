@@ -4,13 +4,11 @@
 
 {
   lib,
-  config,
   resolved,
+  workmuxEnabled,
 }:
 
 let
-  workmuxEnabled = config.agents.workmux.enable or false;
-
   sharedHooks = resolved.mkHooks {
     assistant = "oxide-code";
     toolClasses = {

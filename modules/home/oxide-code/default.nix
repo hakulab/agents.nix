@@ -57,6 +57,9 @@ in
       # --------------------------------------------------------------------------------------------
       # Subsystem assembly
       # --------------------------------------------------------------------------------------------
+      agentMemoryEnabled = config.agents.agent-memory.enable or false;
+      workmuxEnabled = config.agents.workmux.enable or false;
+
       # oxide-code uses ox-plugin-memory natively when defaultPlugins.memory is enabled, so skip
       # the duplicate agentMemory MCP server.
       enabledMcpServers =
@@ -93,8 +96,8 @@ in
       hooks = import ./hooks {
         inherit
           lib
-          config
           resolved
+          workmuxEnabled
           ;
       };
 
@@ -122,6 +125,12 @@ in
       oxConfig = {
         tui.preset = "nerd";
         guard = guardConfig;
+      }
+      // lib.optionalAttrs agentMemoryEnabled {
+        sandbox.writable_paths = [ "$XDG_DATA_HOME/agent-memory" ];
+      }
+      // lib.optionalAttrs workmuxEnabled {
+        statusline.git.show_worktree = true;
       }
       // lib.optionalAttrs (cfg.auth.defaultProfile != null) {
         default_model = cfg.auth.defaultProfile;

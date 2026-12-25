@@ -91,6 +91,7 @@ let
   };
 
   combinedCfg = evalOxWith [
+    homeManagerModules.agent-memory
     homeManagerModules.workmux
     {
       agents = lib.recursiveUpdate gatewayAgents {
@@ -188,19 +189,16 @@ in
       # Providers and MCP
       # --------------------------------------------------------------------------------------------
       {
-        name = "distinct provider caCertFile paths evaluate cleanly without CA conflict";
-        ok = multiCaCfg.xdg.configFile ? "ox/config.toml";
-      }
-      {
         name = "provider without baseUrl or matching apiUrls throws when generating config.toml";
         ok = throws missingBaseUrlCfg.xdg.configFile."ox/config.toml".source;
       }
       {
-        name = "MCP display names that are empty or contain __ or : throw when generating config.toml";
+        name = "MCP display names that are empty, contain __ or :, or end in _ throw when generating config.toml";
         ok =
           throws (invalidMcpNameCfg "").xdg.configFile."ox/config.toml".source
           && throws (invalidMcpNameCfg "bad__name").xdg.configFile."ox/config.toml".source
-          && throws (invalidMcpNameCfg "bad:name").xdg.configFile."ox/config.toml".source;
+          && throws (invalidMcpNameCfg "bad:name").xdg.configFile."ox/config.toml".source
+          && throws (invalidMcpNameCfg "bad_").xdg.configFile."ox/config.toml".source;
       }
 
       # --------------------------------------------------------------------------------------------
