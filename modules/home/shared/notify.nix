@@ -28,8 +28,8 @@ let
       pkgs.runCommand "toasty" { } ''
         install -Dm0755 ${
           pkgs.fetchurl {
-            url = "https://github.com/shanselman/toasty/releases/download/v0.8.1/toasty-x64.exe";
-            hash = "sha256-HGx6JBXNkqEUjPngj9LoX6SOq1dSzj1+D9wfjqH6LaI=";
+            url = "https://github.com/shanselman/toasty/releases/download/v0.8.2/toasty-x64.exe";
+            hash = "sha256-Oh0jLAeTVYS6gZjnfrn0wp9Zxoqs4YJt2lvvh36pLac=";
           }
         } "$out/bin/toasty.exe"
       ''

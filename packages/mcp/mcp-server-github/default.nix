@@ -9,23 +9,23 @@
 
 let
   inherit (pkgs.stdenv.hostPlatform) isLinux;
-  version = "2.3.0";
+  version = "2.4.2";
   baseUrl = "https://github.com/github/github-mcp-server/releases/download/v${version}";
 
   sources = {
     aarch64-darwin = {
       url = "${baseUrl}/github-mcp-server_Darwin_arm64.tar.gz";
-      hash = "sha256-2+gyKyerUK+ON44M7rq7mFEqxIHkmL1dI52VqMKoqT4=";
+      hash = "sha256-m1Cd4gewmS3yg/V6pb9Z6uPnisxh18LibAkp+GWTMQg=";
     };
 
     aarch64-linux = {
       url = "${baseUrl}/github-mcp-server_Linux_arm64.tar.gz";
-      hash = "sha256-b3nZdAarasWhn0GPJa1eyipzn41lHTtZWVy7kMC4tkg=";
+      hash = "sha256-YSEY/FyHb/b9/uN3WE9IK9uV81KlAvpYIacqOt5LeQg=";
     };
 
     x86_64-linux = {
       url = "${baseUrl}/github-mcp-server_Linux_x86_64.tar.gz";
-      hash = "sha256-xCCSbmpZvymxjrgMNvD0j6+3M8PACLsdSHwpT008b9c=";
+      hash = "sha256-R6CEQktxEXWrRcWWci2MHAu73g0jACwCcC1/3xxn2pw=";
     };
   };
 
