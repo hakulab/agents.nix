@@ -9,20 +9,20 @@
 
 pkgs.stdenvNoCC.mkDerivation (finalAttrs: {
   pname = "acpx";
-  version = "0.23.0";
+  version = "0.27.4";
 
   src = pkgs.fetchFromGitHub {
     owner = "openclaw";
     repo = "acpx";
     tag = "v${finalAttrs.version}";
-    hash = "sha256-dNUJ89yNhLC7LmYOUY2lIGnFCw6lzx/h++OTHC84t4w=";
+    hash = "sha256-CF3LZeb9HXYkEfShsJTwVnAMoEUD27UMzpyZzHtO5Bs=";
   };
 
   pnpmDeps = pkgs.fetchPnpmDeps {
     inherit (finalAttrs) pname version src;
     inherit (pkgs) pnpm;
     fetcherVersion = 5;
-    hash = "sha256-p80vi5pyM+CdZig25giHX4K0ieGeQgyMAKgvQtqGb/Q=";
+    hash = "sha256-PFivOSwiUCM+c1LZxZaJ2NypvSEzXGBjnxJi49PcxpA=";
   };
 
   nativeBuildInputs = [
