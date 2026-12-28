@@ -19,9 +19,12 @@ Rules for debugging, verification, and test suites across repositories.
 
   - **Structural-only assertions**: Avoid checks such as `assert_eq!(items.len(), 3)` that pass even when behavior is wrong.
   - **Negative-diff assertions**: Never write assertions that only check removed headings or deleted text are absent.
-  - **Mirror-implementation and constant-mirroring tests**: Never write tests that duplicate production logic, static configuration, or constants.
+  - **Mirror-implementation and constant-mirroring tests**: Never write tests that duplicate production logic, static configuration, or constants. Skip Nix module eval assertions that copy static option defaults or constants one-to-one, and skip stub-based CLI-flag assertions such as `*.stub.nu` scripts or fake binaries checking the exact flags passed to external tools like `rsync`, `curl`, or `restic`.
 
-- Keep the suite lean and aimed at the project's core behavior. Skip tests for static configuration and trivial glue scripts unless a concrete regression risk or non-obvious contract applies, and test wrapper code only with the one or two cases that pin a non-obvious contract.
+- Keep the suite lean and aimed at the project's core behavior. Skip tests for static configuration unless a concrete regression risk or non-obvious contract applies.
+
+  - **One-shot scripts and thin wrappers**: Leave one-shot scripts and thin wrappers around one or two external commands with zero unit tests and zero stubs, and verify them once through static lints, eval, and a real run. Modifying or extending one does not justify backfilling a test suite unless the change introduces non-trivial state, parsing, or a data or security invariant.
+  - **Permanent script tests**: Add permanent tests only when a script implements non-trivial state machines, parsing, or data or security invariants, and assert observable outcomes without checking internal CLI flags.
 
 - Drop or merge tests whose coverage is subsumed by others.
 
