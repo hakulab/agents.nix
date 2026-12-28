@@ -41,7 +41,7 @@ let
       inherit (resolveRoleModel agent) modelKey effort;
       oxRole = agent.oxide-code or { };
       tools = oxRole.tools or [ ];
-      skills = oxRole.skills or [ ];
+      skills = oxRole.skills or agent.skills;
       maxTurns = oxRole.maxTurns or null;
 
       frontmatterLines = [
