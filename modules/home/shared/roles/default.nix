@@ -43,6 +43,12 @@ let
         description = "Workload tier selected for this role";
       };
 
+      skills = lib.mkOption {
+        type = lib.types.listOf lib.types.str;
+        default = [ ];
+        description = "Skills preloaded for this role by harnesses that support role skill lists";
+      };
+
       claude = lib.mkOption {
         type = lib.types.attrsOf lib.types.anything;
         default = { };

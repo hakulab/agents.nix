@@ -11,19 +11,19 @@
 let
   inherit (promptFragments) readPrompt roleSections;
 
-  rolesDir = assetsDir + "/agent-roles";
+  rolesDir = lib.path.append assetsDir "agent-roles";
 
   composePrompt =
     name:
     let
       coordination = lib.concatStrings [
         roleSections.coordination
-        (readPrompt (rolesDir + "/coordination/${name}.md"))
+        (readPrompt (lib.path.append rolesDir "coordination/${name}.md"))
       ];
     in
     ''
       ${roleSections.preamble}
-      ${readPrompt (rolesDir + "/prompts/${name}.md")}
+      ${readPrompt (lib.path.append rolesDir "prompts/${name}.md")}
       ${roleSections.memory}
       ${coordination}
       ${roleSections.status}
@@ -66,6 +66,8 @@ let
 
       workload = "flagship";
 
+      skills = [ "plan" ];
+
       claude = {
         color = "cyan";
       };
@@ -83,6 +85,8 @@ let
       '';
 
       workload = "flagship";
+
+      skills = [ "debug" ];
 
       claude = {
         color = "red";
@@ -109,9 +113,10 @@ let
 
       workload = "prose";
 
+      skills = [ "git-workflow" ];
+
       claude = {
         color = "purple";
-        skills = [ "git-workflow" ];
       };
 
       codex = {
@@ -124,8 +129,6 @@ let
       omp = {
         spawns = "*";
       };
-
-      oxide-code.skills = [ "git-workflow" ];
     };
 
     implementer = {
@@ -136,9 +139,10 @@ let
 
       workload = "standard";
 
+      skills = [ "git-workflow" ];
+
       claude = {
         color = "yellow";
-        skills = [ "git-workflow" ];
       };
 
       codex = {
@@ -151,8 +155,6 @@ let
       omp = {
         spawns = "*";
       };
-
-      oxide-code.skills = [ "git-workflow" ];
     };
 
     operator = {
@@ -164,9 +166,10 @@ let
 
       workload = "mini";
 
+      skills = [ "git-workflow" ];
+
       claude = {
         color = "orange";
-        skills = [ "git-workflow" ];
       };
 
       codex = {
@@ -175,8 +178,6 @@ let
           "ops"
         ];
       };
-
-      oxide-code.skills = [ "git-workflow" ];
     };
 
     researcher = readOnlyRole {
@@ -206,9 +207,10 @@ let
 
       workload = "flagship";
 
+      skills = [ "review" ];
+
       claude = {
         color = "green";
-        skills = [ "review" ];
       };
 
       codex.nicknameCandidates = [
@@ -217,8 +219,6 @@ let
       ];
 
       omp.spawns = "reviewer";
-
-      oxide-code.skills = [ "review" ];
     };
 
     tester = {
@@ -247,8 +247,9 @@ let
 
     usability-reviewer = readOnlyRole {
       description = ''
-        Usability and clarity review from a first-time user's perspective. Use after implementation to
-        evaluate user-facing surfaces such as APIs, docs, CLI help text, error messages, and UI copy.
+        Usability and clarity review from a first-time user's perspective.
+        Use after implementation to evaluate user-facing surfaces such as APIs, docs, CLI help text,
+        error messages, and UI copy.
       '';
 
       workload = "flagship";

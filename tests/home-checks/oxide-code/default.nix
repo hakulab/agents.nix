@@ -254,8 +254,10 @@ in
       localMcpCommand = combinedCfg.agents.resolved.mcp.servers.local.command;
       multiCaConfigToml = multiCaCfg.xdg.configFile."ox/config.toml".source;
       profiles = lib.genAttrs [
-        "reviewer"
+        "architect"
+        "debugger"
         "implementer"
+        "reviewer"
       ] (role: combinedCfg.xdg.configFile."ox/profiles/${role}.md".source);
       minimalProfiles.implementer = minimalCfg.xdg.configFile."ox/profiles/implementer.md".source;
       dataHome = combinedCfg.xdg.dataHome;

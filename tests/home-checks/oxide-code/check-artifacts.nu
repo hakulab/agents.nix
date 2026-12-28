@@ -97,14 +97,39 @@ def check-config [
 # --------------------------------------------------------------------------------------------------
 
 def check-profiles [profiles: record, minimal_profiles: record] {
-  let reviewer = (parse-profile $profiles.reviewer)
-  assert equal $reviewer.frontmatter.read_only true
-  assert ($reviewer.body | is-not-empty)
-
-  let impl = (parse-profile $profiles.implementer)
-  assert ("model" in $impl.frontmatter)
-  assert ("read_only" not-in $impl.frontmatter)
-  assert ($impl.body | is-not-empty)
+  for expected in [
+    {
+      name: "architect"
+      read_only: true
+      skills: "plan"
+    }
+    {
+      name: "debugger"
+      read_only: false
+      skills: "debug"
+    }
+    {
+      name: "implementer"
+      read_only: false
+      skills: "git-workflow"
+    }
+    {
+      name: "reviewer"
+      read_only: true
+      skills: "review"
+    }
+  ] {
+    let profile = parse-profile ($profiles | get $expected.name)
+    let fm = $profile.frontmatter
+    assert ("model" in $fm) $"model for ($expected.name)"
+    if $expected.read_only {
+      assert equal $fm.read_only true $"read_only for ($expected.name)"
+    } else {
+      assert ("read_only" not-in $fm) $"read_only for ($expected.name)"
+    }
+    assert equal $fm.skills $expected.skills $"skills for ($expected.name)"
+    assert ($profile.body | is-not-empty) $"body for ($expected.name)"
+  }
 
   let minimal_impl = (parse-profile $minimal_profiles.implementer)
   assert ("model" not-in $minimal_impl.frontmatter)

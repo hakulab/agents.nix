@@ -27,6 +27,9 @@ let
           effort = efforts.${agent.workload};
         };
 
+      skills = settings.skills or agent.skills;
+      tools = settings.tools or [ ];
+
       frontmatterLines = [
         "name: ${name}"
         "description: ${builtins.toJSON agent.description}"
@@ -41,8 +44,8 @@ let
         "isolation"
       ]
       ++ lib.optional (settings ? background) "background: ${lib.boolToString settings.background}"
-      ++ lib.optionals (settings ? skills) ([ "skills:" ] ++ map (skill: "  - ${skill}") settings.skills)
-      ++ lib.optional (settings ? tools) "tools: ${lib.concatStringsSep ", " settings.tools}";
+      ++ lib.optionals (skills != [ ]) ([ "skills:" ] ++ map (skill: "  - ${skill}") skills)
+      ++ lib.optional (tools != [ ]) "tools: ${lib.concatStringsSep ", " tools}";
     in
     lib.concatStringsSep "\n" ([ "---" ] ++ frontmatterLines ++ [ "---" ]);
 

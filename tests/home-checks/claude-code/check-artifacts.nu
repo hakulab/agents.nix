@@ -42,6 +42,19 @@ def check-wrapper [wrapper: string] {
   assert ("DeepWiki" not-in $mcp.mcpServers)
 }
 
+def parse-agent [path: string]: nothing -> record {
+  let matched = (
+    open --raw $path
+    | parse --regex '(?s)^---\n(?<frontmatter>.*?)\n---\n\n(?<body>.*)$'
+  )
+  assert equal ($matched | length) 1 $"invalid frontmatter in ($path)"
+  let parts = ($matched | first)
+  {
+    frontmatter: ($parts.frontmatter | from yaml)
+    body: ($parts.body | str trim)
+  }
+}
+
 def check-profiles [profiles: record] {
   let gateway_env = open --raw ($profiles.gateway | path join "env.sh")
   assert ($gateway_env | str contains "ANTHROPIC_AUTH_TOKEN")
@@ -58,8 +71,43 @@ def check-profiles [profiles: record] {
   let oauth_env = open --raw ($profiles.oauth | path join "env.sh")
   assert ($oauth_env | str contains "CLAUDE_CODE_OAUTH_TOKEN")
 
-  let reviewer = $profiles.gateway | path join "agents/reviewer.md"
-  assert ("name: reviewer" in (open --raw $reviewer | lines))
+  for expected in [
+    {
+      name: "architect"
+      read_only: true
+      skills: ["plan"]
+    }
+    {
+      name: "debugger"
+      read_only: false
+      skills: ["debug"]
+    }
+    {
+      name: "researcher"
+      read_only: true
+      skills: []
+    }
+    {
+      name: "reviewer"
+      read_only: true
+      skills: ["review"]
+    }
+  ] {
+    let agent = parse-agent ($profiles.gateway | path join "agents" $"($expected.name).md")
+    let fm = $agent.frontmatter
+    assert equal $fm.name $expected.name $"name for ($expected.name)"
+    if $expected.read_only {
+      assert equal $fm.permissionMode "plan" $"permissionMode for ($expected.name)"
+    } else {
+      assert ("permissionMode" not-in $fm) $"permissionMode for ($expected.name)"
+    }
+    if ($expected.skills | is-not-empty) {
+      assert equal $fm.skills $expected.skills $"skills for ($expected.name)"
+    } else {
+      assert ("skills" not-in $fm) $"skills for ($expected.name)"
+    }
+    assert ($agent.body | is-not-empty) $"body for ($expected.name)"
+  }
 
   let gateway = open (referenced-path $gateway_env "claude-code-settings-gw-claude.json")
   assert ($gateway.modelSettings.claude-sonnet-5-5.autoCompactWindow > 0)
