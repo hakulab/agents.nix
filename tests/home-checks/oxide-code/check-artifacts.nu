@@ -31,8 +31,17 @@ def check-config [
   data_home: string
   minimal_data_home: string
 ] {
-  assert equal $config.guard.auto_classifier.model "work-claude/mini"
-  assert ("model" not-in $minimal_config.guard.auto_classifier)
+  assert ("default_model" not-in $config)
+  assert ("default_model" not-in $minimal_config)
+  assert ("guard" not-in $config)
+  assert ("guard" not-in $minimal_config)
+
+  assert equal $minimal_config.providers.openai-codex {
+    wire: "openai"
+    auth_plugin: "auth-openai"
+  }
+  assert ("openai-codex" in $minimal_config.models)
+  assert ("openai-codex/mini" in $minimal_config.models)
 
   assert equal $config.sandbox.writable_paths ["$XDG_DATA_HOME/agent-memory"]
   assert ("sandbox" not-in $minimal_config)
@@ -93,10 +102,36 @@ def check-config [
 }
 
 # --------------------------------------------------------------------------------------------------
-# Subagent profiles
+# Profile bundles and subagent profiles
 # --------------------------------------------------------------------------------------------------
 
-def check-profiles [profiles: record, minimal_profiles: record] {
+def check-profile-bundles [bundles: record] {
+  for case in [
+    {
+      key: "openaiCodex"
+      name: "openai-codex"
+      auto_classifier: "openai-codex/mini"
+    }
+    {
+      key: "workClaude"
+      name: "work-claude"
+      auto_classifier: "work-claude/mini"
+    }
+    {
+      key: "workGoogle"
+      name: "work-google"
+      auto_classifier: "work-google/mini"
+    }
+  ] {
+    let dir = ($bundles | get $case.key)
+    let drop_in = (open ($dir | path join "config.toml"))
+    assert equal $drop_in.default_model $case.name
+    assert equal $drop_in.guard.auto_classifier.model $case.auto_classifier
+    assert ("enabled" not-in $drop_in.guard.auto_classifier)
+    assert ("file_edits" not-in $drop_in.guard)
+  }
+
+  let work_profiles = ($bundles.workClaude | path join "profiles")
   for expected in [
     {
       name: "architect"
@@ -119,9 +154,9 @@ def check-profiles [profiles: record, minimal_profiles: record] {
       skills: "review"
     }
   ] {
-    let profile = parse-profile ($profiles | get $expected.name)
+    let profile = parse-profile ($work_profiles | path join $"($expected.name).md")
     let fm = $profile.frontmatter
-    assert ("model" in $fm) $"model for ($expected.name)"
+    assert ($fm.model | str starts-with "work-claude") $"model for ($expected.name)"
     if $expected.read_only {
       assert equal $fm.read_only true $"read_only for ($expected.name)"
     } else {
@@ -131,24 +166,28 @@ def check-profiles [profiles: record, minimal_profiles: record] {
     assert ($profile.body | is-not-empty) $"body for ($expected.name)"
   }
 
-  let minimal_impl = (parse-profile $minimal_profiles.implementer)
-  assert ("model" not-in $minimal_impl.frontmatter)
+  let codex_impl = (parse-profile ($bundles.openaiCodex | path join "profiles" "implementer.md"))
+  assert ($codex_impl.frontmatter.model | str starts-with "openai-codex")
 }
 
 # --------------------------------------------------------------------------------------------------
 # Entry point
 # --------------------------------------------------------------------------------------------------
 
-# Verify generated config.toml, profiles, and multi-CA config.
+# Verify generated config.toml, profile bundles, multi-CA config, and ox-switch.
 def main [] {
   let artifacts = $env.ARTIFACTS | from json
 
   check-config (open $artifacts.configToml) (open $artifacts.minimalConfigToml) (
     open $artifacts.workmuxDisabledConfigToml
   ) $artifacts.localMcpCommand $artifacts.dataHome $artifacts.minimalDataHome
-  check-profiles $artifacts.profiles $artifacts.minimalProfiles
+  check-profile-bundles $artifacts.profileBundles
 
   let multi_ca = open $artifacts.multiCaConfigToml
   assert equal $multi_ca.providers.prof-a.extra_ca_certs ["/run/secrets/ca-a.pem"]
   assert equal $multi_ca.providers.prof-b.extra_ca_certs ["/run/secrets/ca-b.pem"]
+
+  let switch_help = ^$artifacts.oxSwitch --help | complete
+  assert equal $switch_help.exit_code 0 $switch_help.stderr
+  assert ($switch_help.stdout | str contains "ox-switch")
 }
