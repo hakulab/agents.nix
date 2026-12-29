@@ -212,6 +212,24 @@ let
     }
   ];
 
+  sandboxEnabledCfg = evalAcpWith [
+    {
+      agents.acp.agyAdapter = {
+        enable = true;
+        sandbox = true;
+      };
+    }
+  ];
+
+  sandboxDisabledCfg = evalAcpWith [
+    {
+      agents.acp.agyAdapter = {
+        enable = true;
+        sandbox = false;
+      };
+    }
+  ];
+
   # ------------------------------------------------------------------------------------------------
   # Statusline and hooks
   # ------------------------------------------------------------------------------------------------
@@ -362,6 +380,7 @@ in
 
     artifacts = {
       inherit explicitExecutable fixtureKey;
+      defaultSandbox = !pkgs.stdenv.hostPlatform.isDarwin;
       profileAgy = "${managedCfg.home.profileDirectory}/bin/agy";
       instructionsPath = "${managedCfg.xdg.dataHome}/agents-nix/instructions";
       hooks = managedCfg.home.file.".gemini/config/hooks.json".source;
@@ -370,6 +389,8 @@ in
       managedAcp = acpConfig managedCfg;
       fallbackAcp = acpConfig fallbackCfg;
       explicitAcp = acpConfig explicitExecutableCfg;
+      sandboxEnabledAcp = acpConfig sandboxEnabledCfg;
+      sandboxDisabledAcp = acpConfig sandboxDisabledCfg;
       optOutAcp = acpConfig optedOutCfg;
       managedWrapper = officialProfile.wrapper;
       fallbackWrapper = "${findPackage "agy" fallbackCfg}/bin/agy";

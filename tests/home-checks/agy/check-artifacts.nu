@@ -33,14 +33,19 @@ def main [] {
   # ------------------------------------------------------------------------------------------------
   # ACP registrations
   # ------------------------------------------------------------------------------------------------
+  let default_flags = if $artifacts.defaultSandbox { ["acp" "--sandbox"] } else { ["acp"] }
   for path in [$artifacts.managedAcp $artifacts.fallbackAcp] {
-    assert equal (open $path).agents.agy.argv [$artifacts.profileAgy "acp" "--sandbox"]
+    assert equal (open $path).agents.agy.argv ([$artifacts.profileAgy] | append $default_flags)
   }
-  assert equal (open $artifacts.explicitAcp).agents.agy.argv [
-    $artifacts.explicitExecutable
+  assert equal (open $artifacts.explicitAcp).agents.agy.argv (
+    [$artifacts.explicitExecutable] | append $default_flags
+  )
+  assert equal (open $artifacts.sandboxEnabledAcp).agents.agy.argv [
+    $artifacts.profileAgy
     "acp"
     "--sandbox"
   ]
+  assert equal (open $artifacts.sandboxDisabledAcp).agents.agy.argv [$artifacts.profileAgy "acp"]
   assert ("agy" not-in (open $artifacts.optOutAcp).agents)
 
   # ------------------------------------------------------------------------------------------------
