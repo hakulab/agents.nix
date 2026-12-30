@@ -10,6 +10,7 @@
 
 {
   config,
+  options,
   pkgs,
   lib,
   ...
@@ -90,6 +91,18 @@ in
       };
 
       # --------------------------------------------------------------------------------------------
+      # Package wrapper
+      # --------------------------------------------------------------------------------------------
+      # Wrap the upstream module's bare ox default so defaultPlugins and ox-resources stay
+      # independent of the bundled flake-catalog package.
+      oxBin = agentsLib.wrapPackage {
+        inherit pkgs;
+        pkg = options.programs.oxide-code.package.default;
+        bin = "ox";
+        wrapArgs = agentsLib.proxy.mkProxyWrapArgs config.agents.proxy;
+      };
+
+      # --------------------------------------------------------------------------------------------
       # Configuration
       # --------------------------------------------------------------------------------------------
       oxConfig = {
@@ -97,9 +110,6 @@ in
       }
       // lib.optionalAttrs agentMemoryEnabled {
         sandbox.writable_paths = [ "$XDG_DATA_HOME/agent-memory" ];
-      }
-      // lib.optionalAttrs workmuxEnabled {
-        statusline.git.show_worktree = true;
       }
       // lib.optionalAttrs (profiles.providersConfig != { }) {
         providers = profiles.providersConfig;
@@ -126,7 +136,7 @@ in
         # ------------------------------------------------------------------------------------------
         programs.oxide-code = {
           enable = true;
-          package = flake-catalog.packages.${pkgs.stdenv.hostPlatform.system}.oxide-code;
+          package = lib.mkIf config.agents.proxy.enable (lib.mkDefault oxBin);
           settings = oxConfig;
         };
 

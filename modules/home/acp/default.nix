@@ -106,9 +106,12 @@ let
   oxideCode = import ./oxide-code.nix {
     inherit
       config
+      pkgs
       lib
+      agentsLib
       flakeCatalogPackages
       profileBin
+      programPackage
       ;
   };
 

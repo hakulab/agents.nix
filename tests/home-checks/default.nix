@@ -51,6 +51,13 @@ let
         printf '%s\n' "$@"
       '';
 
+      ox = evalPkgs.writeShellScriptBin "ox" ''
+        printf '%s\n' \
+          "''${HTTPS_PROXY-}" \
+          "''${NO_PROXY-}" \
+          "$@"
+      '';
+
       t3codeBase = stub "t3code";
       t3code = t3codeBase // {
         override = _: t3codeBase;
@@ -80,7 +87,7 @@ let
         activity-report = stub "activity-report";
         agent-memory = stub "agent-memory";
         agent-project-move = stub "agent-project-move";
-        oxide-code = stub "ox";
+        oxide-code = ox;
         statusline = stub "statusline";
       };
 

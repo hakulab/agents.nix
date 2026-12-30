@@ -46,10 +46,6 @@ def check-config [
   assert equal $config.sandbox.writable_paths ["$XDG_DATA_HOME/agent-memory"]
   assert ("sandbox" not-in $minimal_config)
 
-  assert equal $config.statusline.git.show_worktree true
-  assert ("statusline" not-in $minimal_config)
-  assert ("statusline" not-in $workmux_disabled_config)
-
   assert equal $config.mcp.servers.Local.command $local_mcp_command
   assert ("Excluded" not-in $config.mcp.servers)
   assert ("mcp" not-in $minimal_config)
@@ -174,8 +170,9 @@ def check-profile-bundles [bundles: record] {
 # Entry point
 # --------------------------------------------------------------------------------------------------
 
-# Verify generated config.toml, profile bundles, multi-CA config, and ox-switch.
+# Verify generated config.toml, profile bundles, multi-CA config, proxy wrapper, and ox-switch.
 def main [] {
+  hide-env --ignore-errors HTTPS_PROXY NO_PROXY
   let artifacts = $env.ARTIFACTS | from json
 
   check-config (open $artifacts.configToml) (open $artifacts.minimalConfigToml) (
@@ -186,6 +183,15 @@ def main [] {
   let multi_ca = open $artifacts.multiCaConfigToml
   assert equal $multi_ca.providers.prof-a.extra_ca_certs ["/run/secrets/ca-a.pem"]
   assert equal $multi_ca.providers.prof-b.extra_ca_certs ["/run/secrets/ca-b.pem"]
+
+  let proxy_run = ^$artifacts.standaloneProxyWrapper acp | complete
+  assert equal $proxy_run.exit_code 0 $proxy_run.stderr
+  let proxy_lines = $proxy_run.stdout | split row "\n"
+  assert equal ($proxy_lines | get 0) "https://proxy.example.test"
+  let no_proxy = $proxy_lines | get 1 | split row ","
+  assert ("direct.example.test" in $no_proxy)
+  assert (($no_proxy | length) > 1)
+  assert equal ($proxy_lines | skip 2) ["acp" ""]
 
   let switch_help = ^$artifacts.oxSwitch --help | complete
   assert equal $switch_help.exit_code 0 $switch_help.stderr

@@ -4,17 +4,32 @@
 
 {
   config,
+  pkgs,
   lib,
+  agentsLib,
   flakeCatalogPackages,
   profileBin,
+  programPackage,
 }:
 
 let
   adapterCfg = config.agents.acp.oxideCodeAdapter;
 
-  defaultExecutable = if config.agents.oxide-code.enable or false then profileBin "ox" else null;
+  defaultExecutable =
+    if programPackage (config.programs.oxide-code or { }) != null then profileBin "ox" else null;
 
   needsOxPackage = adapterCfg.executable == null && defaultExecutable == null;
+
+  package =
+    if config.agents.proxy.enable then
+      agentsLib.wrapPackage {
+        inherit pkgs;
+        pkg = flakeCatalogPackages.oxide-code;
+        bin = "ox";
+        wrapArgs = agentsLib.proxy.mkProxyWrapArgs config.agents.proxy;
+      }
+    else
+      flakeCatalogPackages.oxide-code;
 in
 {
   options = {
@@ -32,7 +47,7 @@ in
     };
   };
 
-  packages = lib.optional (adapterCfg.enable && needsOxPackage) flakeCatalogPackages.oxide-code;
+  packages = lib.optional (adapterCfg.enable && needsOxPackage) package;
 
   agents = lib.optionalAttrs adapterCfg.enable {
     ox.argv = [

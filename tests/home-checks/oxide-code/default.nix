@@ -15,6 +15,7 @@ let
     findPackage
     mkArtifactCheck
     mkEval
+    mkStub
     stubs
     throws
     ;
@@ -29,6 +30,7 @@ let
   # Helpers
   # ------------------------------------------------------------------------------------------------
   stubOx = stubs.flake-catalog.oxide-code;
+  customOx = mkStub "ox";
 
   oxideCodeBase = {
     agents.oxide-code.enable = true;
@@ -88,6 +90,23 @@ let
 
   multiCaCfg = evalOx {
     agents = conflictingCaAgents "gpt";
+  };
+
+  proxyCfg = evalOx {
+    agents.proxy = {
+      enable = true;
+      url = "https://proxy.example.test";
+      noProxy = [ "direct.example.test" ];
+    };
+  };
+
+  customPackageProxyCfg = evalOx {
+    agents.proxy = {
+      enable = true;
+      url = "https://proxy.example.test";
+    };
+
+    programs.oxide-code.package = customOx;
   };
 
   combinedCfg = evalOxWith [
@@ -150,6 +169,20 @@ let
     homeManagerModules.oxide-code
     {
       agents.acp.oxideCodeAdapter.enable = true;
+    }
+  ];
+
+  proxyStandaloneAcpCfg = evalAcpWith [
+    homeManagerModules.oxide-code
+    {
+      agents = {
+        acp.oxideCodeAdapter.enable = true;
+        proxy = {
+          enable = true;
+          url = "https://proxy.example.test";
+          noProxy = [ "direct.example.test" ];
+        };
+      };
     }
   ];
 
@@ -223,6 +256,32 @@ in
       }
 
       # --------------------------------------------------------------------------------------------
+      # Package and proxy wrapper
+      # --------------------------------------------------------------------------------------------
+      {
+        name = "bare ox default stays unwrapped without proxy and wraps with agents.proxy when enabled";
+        ok =
+          let
+            basePkg = minimalCfg.programs.oxide-code.package;
+            wrappedPkg = proxyCfg.programs.oxide-code.package;
+            postBuild = builtins.unsafeDiscardStringContext (wrappedPkg.postBuild or "");
+            baseExe = builtins.unsafeDiscardStringContext (lib.getExe' basePkg "ox");
+          in
+          basePkg.pname or null == "ox"
+          && basePkg != stubOx
+          && !(basePkg ? postBuild)
+          && wrappedPkg != basePkg
+          && (wrappedPkg.meta.mainProgram or null) == "ox"
+          && lib.hasInfix baseExe postBuild
+          && lib.hasInfix "https://proxy.example.test" postBuild
+          && lib.hasInfix "direct.example.test" postBuild;
+      }
+      {
+        name = "explicit programs.oxide-code.package overrides default proxy wrapping";
+        ok = customPackageProxyCfg.programs.oxide-code.package == customOx;
+      }
+
+      # --------------------------------------------------------------------------------------------
       # ACP integration
       # --------------------------------------------------------------------------------------------
       {
@@ -234,7 +293,8 @@ in
               "${acpEnabledCfg.home.profileDirectory}/bin/ox"
               "acp"
             ]
-          && lib.count (pkg: pkg == stubOx) acpEnabledCfg.home.packages == 1;
+          && findPackage "ox" acpEnabledCfg == acpEnabledCfg.programs.oxide-code.package
+          && lib.count (pkg: (pkg.meta.mainProgram or null) == "ox") acpEnabledCfg.home.packages == 1;
       }
       {
         name = "standalone oxideCodeAdapter installs fallback package when oxide-code is disabled";
@@ -275,6 +335,7 @@ in
       localMcpCommand = combinedCfg.agents.resolved.mcp.servers.local.command;
       multiCaConfigToml = multiCaCfg.xdg.configFile."ox/config.toml".source;
       oxSwitch = lib.getExe (findPackage "ox-switch" combinedCfg);
+      standaloneProxyWrapper = "${findPackage "ox" proxyStandaloneAcpCfg}/bin/ox";
       profileBundles = {
         openaiCodex = profileDir minimalCfg "openai-codex";
         workClaude = profileDir combinedCfg "work-claude";
