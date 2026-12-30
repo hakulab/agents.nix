@@ -3,13 +3,20 @@
 # ==================================================================================================
 
 {
+  config,
+  pkgs,
   lib,
   agentsLib,
-  providers,
-  profiles,
 }:
 
 let
+  cfg = config.agents.oxide-code;
+  resolved = config.agents.resolved;
+  inherit (config.agents) providers;
+  profiles = resolved.clientProfiles.oxide-code;
+  toml = pkgs.formats.toml { };
+  stateDir = "${config.xdg.stateHome}/oxide-code";
+
   wireForApi =
     api:
     if api == "anthropic-messages" then
@@ -38,32 +45,45 @@ let
       inherit (first) api;
       apis = lib.unique (map (entry: entry.api) entries);
       entryProviders = lib.unique (map (entry: entry.provider) entries);
-      provider = providers.${first.provider};
-      baseUrl = provider.apiUrls.${api} or provider.baseUrl;
-      apiKeyFile = agentsLib.profiles.apiKeyFileFor provider "oxide-code";
-      extraHeaders = provider.extraHeaders or { };
-      caCertFile = provider.caCertFile or null;
     in
     if builtins.length apis > 1 then
       throw "oxide-code: model source `${sourceName}` mixes APIs: ${lib.concatStringsSep ", " apis}"
     else if builtins.length entryProviders > 1 then
-      throw "oxide-code: model source `${sourceName}` mixes providers: ${lib.concatStringsSep ", " entryProviders}"
-    else if baseUrl == null then
-      throw "oxide-code: model source `${sourceName}` has no baseUrl or apiUrls.${api} on provider `${first.provider}`"
+      throw "oxide-code: model source `${sourceName}` mixes providers: ${
+        lib.concatStringsSep ", " (map (p: if p == null then "native" else p) entryProviders)
+      }"
+    else if first.provider == null then
+      if first.family == "gpt" then
+        {
+          wire = "openai";
+          auth_plugin = "auth-openai";
+        }
+      else
+        throw "oxide-code: unsupported native profile family `${toString first.family}` for `${sourceName}`"
     else
-      {
-        wire = wireForApi api;
-        base_url = baseUrl;
-      }
-      // lib.optionalAttrs (apiKeyFile != null) {
-        api_key_file = apiKeyFile;
-      }
-      // lib.optionalAttrs (extraHeaders != { }) {
-        extra_headers = extraHeaders;
-      }
-      // lib.optionalAttrs (caCertFile != null) {
-        extra_ca_certs = [ caCertFile ];
-      };
+      let
+        provider = providers.${first.provider};
+        baseUrl = provider.apiUrls.${api} or provider.baseUrl;
+        apiKeyFile = agentsLib.profiles.apiKeyFileFor provider "oxide-code";
+        extraHeaders = provider.extraHeaders or { };
+        caCertFile = provider.caCertFile or null;
+      in
+      if baseUrl == null then
+        throw "oxide-code: model source `${sourceName}` has no baseUrl or apiUrls.${api} on provider `${first.provider}`"
+      else
+        {
+          wire = wireForApi api;
+          base_url = baseUrl;
+        }
+        // lib.optionalAttrs (apiKeyFile != null) {
+          api_key_file = apiKeyFile;
+        }
+        // lib.optionalAttrs (extraHeaders != { }) {
+          extra_headers = extraHeaders;
+        }
+        // lib.optionalAttrs (caCertFile != null) {
+          extra_ca_certs = [ caCertFile ];
+        };
 
   providersConfig = lib.mapAttrs mkProvider sourceWorkloads;
 
@@ -237,13 +257,86 @@ let
   ) builtinOverlaysById;
 
   modelEntries = customModelEntries ++ builtinOverlayEntries;
+
+  # ------------------------------------------------------------------------------------------------
+  # Profile bundles and switcher
+  # ------------------------------------------------------------------------------------------------
+  mkAgentsDir =
+    profileName: profile:
+    let
+      agents = import ./agents.nix {
+        inherit
+          lib
+          resolved
+          profileName
+          profile
+          validEfforts
+          ;
+      };
+    in
+    pkgs.linkFarm "ox-agents-${profileName}" (
+      lib.mapAttrs' (
+        name: text:
+        lib.nameValuePair "${name}.md" (pkgs.writeText "ox-agent-${profileName}-${name}.md" text)
+      ) agents.files
+    );
+
+  mkProfileBundle =
+    name: profile:
+    let
+      autoClassifierModel = if profile.workloads ? mini then "${name}/mini" else name;
+
+      configToml = toml.generate "ox-profile-${name}.toml" {
+        default_model = name;
+        guard.auto_classifier.model = autoClassifierModel;
+      };
+    in
+    pkgs.linkFarm "ox-profile-${name}" {
+      "config.toml" = configToml;
+      profiles = mkAgentsDir name profile;
+    };
+
+  profileBundles = lib.mapAttrs mkProfileBundle profiles;
+
+  switch = resolved.mkProfileSwitch {
+    name = "ox-switch";
+    assistant = "Oxide Code";
+    inherit stateDir;
+    extension = "d";
+    profiles = profileBundles;
+    inherit (cfg.auth) defaultProfile;
+  };
 in
 {
+  # ------------------------------------------------------------------------------------------------
+  # Module config
+  # ------------------------------------------------------------------------------------------------
+  config = {
+    assertions = [ switch.assertion ];
+
+    home = {
+      packages = [ switch.package ];
+      file = switch.files;
+
+      activation.oxideCodeProfile = lib.hm.dag.entryAfter [ "linkGeneration" ] ''
+        run ${lib.getExe switch.package} --initialize
+      '';
+    };
+
+    xdg.configFile = {
+      "ox/config.d/90-active-profile.toml".source =
+        config.lib.file.mkOutOfStoreSymlink "${stateDir}/active-profile/config.toml";
+      "ox/profiles".source = config.lib.file.mkOutOfStoreSymlink "${stateDir}/active-profile/profiles";
+    };
+  };
+
+  # ------------------------------------------------------------------------------------------------
+  # Exports
+  # ------------------------------------------------------------------------------------------------
   inherit
     providersConfig
     modelsConfig
     profilesConfig
     modelEntries
-    validEfforts
     ;
 }
