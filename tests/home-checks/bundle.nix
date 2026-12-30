@@ -81,6 +81,7 @@ check "home-default" [
     ok =
       let
         agyPkg = combinedCfg.programs.antigravity-cli.package;
+        oxPkg = combinedCfg.programs.oxide-code.finalPackage;
         statuslineModels = combinedCfg.programs.statusline.settings.models;
         stubOx = stubs.flake-catalog.oxide-code;
       in
@@ -92,7 +93,8 @@ check "home-default" [
       && combinedCfg.programs.codex.enable
       && combinedCfg.programs.antigravity-cli.enable
       && findPackage "omp" combinedCfg != null
-      && findPackage "ox" combinedCfg == stubOx
+      && combinedCfg.programs.oxide-code.package == stubOx
+      && findPackage "ox" combinedCfg == oxPkg
       && combinedCfg.xdg.configFile ? "ox/config.toml"
       && combinedCfg.programs.activity-report.enable
       && combinedCfg.programs.agent-project-move.enable
@@ -103,7 +105,7 @@ check "home-default" [
       && combinedCfg.agents.acp.agyAdapter.enable
       && combinedCfg.agents.acp.oxideCodeAdapter.enable
       && lib.count (pkg: pkg == agyPkg) combinedCfg.home.packages == 1
-      && lib.count (pkg: pkg == stubOx) combinedCfg.home.packages == 1
+      && lib.count (pkg: pkg == oxPkg || pkg == stubOx) combinedCfg.home.packages == 1
       &&
         combinedCfg.programs.activity-report.settings.excluded_dirs == [
           "/[^/]+__worktrees/workmux-"
