@@ -5,21 +5,6 @@
 use std/assert
 
 # --------------------------------------------------------------------------------------------------
-# Helpers
-# --------------------------------------------------------------------------------------------------
-
-def parse-profile [path: string]: nothing -> record {
-  let raw = (open --raw $path)
-  let matched = ($raw | parse --regex '(?s)^---\n(?<frontmatter>.*?)\n---\n\n(?<body>.*)$')
-  assert equal ($matched | length) 1 $"invalid frontmatter in ($path)"
-  let parts = ($matched | first)
-  {
-    frontmatter: ($parts.frontmatter | from yaml)
-    body: ($parts.body | str trim)
-  }
-}
-
-# --------------------------------------------------------------------------------------------------
 # config.toml
 # --------------------------------------------------------------------------------------------------
 
@@ -84,6 +69,17 @@ def check-config [
 # Profile bundles and subagent profiles
 # --------------------------------------------------------------------------------------------------
 
+def parse-profile [path: string]: nothing -> record {
+  let raw = (open --raw $path)
+  let matched = ($raw | parse --regex '(?s)^---\n(?<frontmatter>.*?)\n---\n\n(?<body>.*)$')
+  assert equal ($matched | length) 1 $"invalid frontmatter in ($path)"
+  let parts = ($matched | first)
+  {
+    frontmatter: ($parts.frontmatter | from yaml)
+    body: ($parts.body | str trim)
+  }
+}
+
 def check-profile-bundles [bundles: record] {
   for case in [
     {
@@ -138,7 +134,7 @@ def check-profile-bundles [bundles: record] {
     assert ($profile.body | is-not-empty) $"body for ($expected.name)"
   }
 
-  let codex_impl = (parse-profile ($bundles.openaiCodex | path join "profiles" "implementer.md"))
+  let codex_impl = (parse-profile ($bundles.openaiCodex | path join "profiles/implementer.md"))
   assert ($codex_impl.frontmatter.model | str starts-with "openai-codex")
 }
 

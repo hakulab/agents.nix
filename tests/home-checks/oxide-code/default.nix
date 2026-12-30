@@ -34,15 +34,7 @@ let
     agents.oxide-code.enable = true;
   };
 
-  evalOx =
-    cfg:
-    mkEval {
-      modules = [
-        homeManagerModules.oxide-code
-        cfg
-      ];
-      baseConfig = oxideCodeBase;
-    };
+  evalOx = cfg: evalOxWith [ cfg ];
 
   evalOxWith =
     modules:
@@ -207,7 +199,7 @@ in
         name = "enabling agents.proxy wires programs.oxide-code.extraWrapperArgs";
         ok =
           minimalCfg.programs.oxide-code.extraWrapperArgs == [ ]
-          && proxyEnabledCfg.programs.oxide-code.extraWrapperArgs != [ ];
+          && lib.any (lib.hasInfix "https://proxy.example.test") proxyEnabledCfg.programs.oxide-code.extraWrapperArgs;
       }
 
       # --------------------------------------------------------------------------------------------
