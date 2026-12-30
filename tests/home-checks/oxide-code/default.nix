@@ -228,13 +228,18 @@ in
       {
         name = "enabling oxide-code with acp auto-enables oxideCodeAdapter and installs ox once";
         ok =
+          let
+            oxPkg = acpEnabledCfg.programs.oxide-code.finalPackage;
+          in
           acpEnabledCfg.agents.acp.oxideCodeAdapter.enable
+          && acpEnabledCfg.programs.oxide-code.package == stubOx
           &&
             acpEnabledCfg.home.file.".acpx/config.json".source.value.agents.ox.argv == [
               "${acpEnabledCfg.home.profileDirectory}/bin/ox"
               "acp"
             ]
-          && lib.count (pkg: pkg == stubOx) acpEnabledCfg.home.packages == 1;
+          && findPackage "ox" acpEnabledCfg == oxPkg
+          && lib.count (pkg: pkg == oxPkg || pkg == stubOx) acpEnabledCfg.home.packages == 1;
       }
       {
         name = "standalone oxideCodeAdapter installs fallback package when oxide-code is disabled";
