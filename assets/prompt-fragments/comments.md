@@ -9,7 +9,7 @@
 Avoid:
 
 - **Comments that restate what the code does or describe its shape, order, or layout** (`// increment counter`, `# Required fields first`). They add no information and create a second place to maintain. Sorting or grouping alone never warrants a comment.
-- **Numbered step or case comments** (`// 1. ...`, `// 2. ...`, `// Step 1`, `// Case 1`). Sequence numbers in comments churn diffs and silently drift out of order or leave gaps when a block is added, removed, or reordered in later edits. Drop the comment when the code's flow is clear, split independent scenarios into separate or table-driven tests, and keep any genuinely non-obvious constraint or scenario label unnumbered.
+- **Numbered step or case comments** (`// 1. ...`, `// Step 1`, `// Case 1`). Sequence numbers in comments churn diffs and silently drift out of order or leave gaps when a block is added, removed, or reordered. Drop the comment when the code's flow is clear, split independent scenarios into separate or table-driven tests, and keep any genuinely non-obvious constraint unnumbered.
 - **Comments that narrate a change or reference the task** (`// Updated to use X`, `// Fix for #123`, `# Switched to a record because the user asked`). Readers need the code's current shape, while version control records its history. Resolving an issue or meeting a requirement alone never warrants a comment.
 - **Comments explaining a reason a competent reader could infer.** Add the reason only when it cannot be deduced from the code.
 - **A durable project rule stated at a single call site.** Put it in the instruction file or documentation that owns it.
