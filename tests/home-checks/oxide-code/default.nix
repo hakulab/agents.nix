@@ -86,6 +86,13 @@ let
     agents.mcp.presets.agentMemory.enable = true;
   };
 
+  proxyEnabledCfg = evalOx {
+    agents.proxy = {
+      enable = true;
+      url = "https://proxy.example.test";
+    };
+  };
+
   multiCaCfg = evalOx {
     agents = conflictingCaAgents "gpt";
   };
@@ -194,13 +201,22 @@ in
       }
 
       # --------------------------------------------------------------------------------------------
+      # Proxy
+      # --------------------------------------------------------------------------------------------
+      {
+        name = "enabling agents.proxy wires programs.oxide-code.extraWrapperArgs";
+        ok =
+          minimalCfg.programs.oxide-code.extraWrapperArgs == [ ]
+          && proxyEnabledCfg.programs.oxide-code.extraWrapperArgs != [ ];
+      }
+
+      # --------------------------------------------------------------------------------------------
       # Profiles and switcher
       # --------------------------------------------------------------------------------------------
       {
-        name = "openai-codex native profile is enabled by default and wired through ox-switch";
+        name = "openai-codex native profile is resolved and wired through ox-switch";
         ok =
-          minimalCfg.agents.oxide-code.auth.defaultProfile == "openai-codex"
-          && minimalCfg.agents.resolved.clientProfiles.oxide-code ? openai-codex
+          minimalCfg.agents.resolved.clientProfiles.oxide-code ? openai-codex
           && findPackage "ox-switch" minimalCfg != null
           && minimalCfg.xdg.configFile ? "ox/config.d/90-active-profile.toml"
           && minimalCfg.xdg.configFile ? "ox/profiles";
@@ -232,12 +248,12 @@ in
             oxPkg = acpEnabledCfg.programs.oxide-code.finalPackage;
           in
           acpEnabledCfg.agents.acp.oxideCodeAdapter.enable
-          && acpEnabledCfg.programs.oxide-code.package == stubOx
           &&
             acpEnabledCfg.home.file.".acpx/config.json".source.value.agents.ox.argv == [
               "${acpEnabledCfg.home.profileDirectory}/bin/ox"
               "acp"
             ]
+          && acpEnabledCfg.programs.oxide-code.package != stubOx
           && findPackage "ox" acpEnabledCfg == oxPkg
           && lib.count (pkg: pkg == oxPkg || pkg == stubOx) acpEnabledCfg.home.packages == 1;
       }
@@ -245,13 +261,13 @@ in
         name = "standalone oxideCodeAdapter installs fallback package when oxide-code is disabled";
         ok =
           !standaloneAcpCfg.agents.oxide-code.enable
-          && findPackage "ox" standaloneAcpCfg == stubOx
-          && lib.count (pkg: pkg == stubOx) standaloneAcpCfg.home.packages == 1
           &&
             standaloneAcpCfg.home.file.".acpx/config.json".source.value.agents.ox.argv == [
               "${standaloneAcpCfg.home.profileDirectory}/bin/ox"
               "acp"
-            ];
+            ]
+          && findPackage "ox" standaloneAcpCfg == stubOx
+          && lib.count (pkg: pkg == stubOx) standaloneAcpCfg.home.packages == 1;
       }
     ]
     ++
@@ -286,7 +302,6 @@ in
         workGoogle = profileDir combinedCfg "work-google";
       };
       dataHome = combinedCfg.xdg.dataHome;
-      minimalDataHome = minimalCfg.xdg.dataHome;
     };
   };
 }

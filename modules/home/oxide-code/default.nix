@@ -98,9 +98,6 @@ in
       // lib.optionalAttrs agentMemoryEnabled {
         sandbox.writable_paths = [ "$XDG_DATA_HOME/agent-memory" ];
       }
-      // lib.optionalAttrs workmuxEnabled {
-        statusline.git.show_worktree = true;
-      }
       // lib.optionalAttrs (profiles.providersConfig != { }) {
         providers = profiles.providersConfig;
       }
@@ -126,7 +123,7 @@ in
         # ------------------------------------------------------------------------------------------
         programs.oxide-code = {
           enable = true;
-          package = flake-catalog.packages.${pkgs.stdenv.hostPlatform.system}.oxide-code;
+          extraWrapperArgs = agentsLib.proxy.mkProxyWrapArgs config.agents.proxy;
           settings = oxConfig;
         };
 
