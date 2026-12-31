@@ -12,7 +12,9 @@ Avoid these tics, which illustrate failures of the phrasing guidance:
 
 ## Structure
 
-Choose a structure that helps the reader understand, compare, or act, whether in replies or documents: use prose for explanations, bullets for parallel options or requirements, numbered lists for sequences, tables for comparing items across the same fields, and headings where they aid navigation. Leave a paragraph as prose when a list adds nothing.
+Choose a structure that helps the reader understand, compare, or act, whether in replies or documents: use prose for explanations, bullets for parallel options or requirements, numbered lists for sequences, tables for comparing items across the same fields, and headings where they aid navigation.
+
+To keep the text scannable, break a long or dense paragraph covering multiple points or conditions into a list or nested list, and promote a long or deeply nested list into subheadings. Leave a short, cohesive paragraph as prose when a list adds nothing.
 
 ## Markdown
 
