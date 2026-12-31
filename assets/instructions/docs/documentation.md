@@ -1,6 +1,6 @@
 # Documentation
 
-Rules for repository documentation, rule placement, and claim verification. Follow [Writing](writing.md) for prose, Markdown, and punctuation.
+Rules for repository documentation, rule placement, and claim verification. Follow [Writing](writing.md) for prose, structure, Markdown, and punctuation.
 
 ## Content
 
@@ -10,7 +10,7 @@ Before editing documentation, identify what specifically needs correction or rem
 - Focus on why and how to use the feature. Give readers what they need to decide or act, and omit incidental details, facts already clear from the code, and standard platform conventions that count as baseline knowledge.
 - For an agent-facing procedure, use prose for steps whose commands the reader can derive. Reserve code blocks for text the reader should copy verbatim, and omit guidance for rare one-off tasks.
 - Link to a readable source of truth when it already states exact defaults, hardcoded counts, thresholds, or drift-prone exhaustive enumerations, so figures and lists never drift from their canonical source. Keep reference documentation focused on concepts, contracts, layouts, and non-obvious invariants, and omit struct fields, enum variants, method inventories, and internal execution details that a reader can infer from the canonical source files it links to.
-- Replace dense prose describing visual layouts, state machines, or multi-step flows with the lightest visual aid that makes the structure immediate: a preview image or a Mermaid diagram.
+- Replace dense prose describing visual layouts, state machines, or multi-step flows with the lightest visual aid that makes the structure immediate: a Mermaid diagram, screenshot, animated preview, or video. Keep surrounding prose concise so the visual carries the explanation. In user-facing documentation, follow "show, don't tell" by demonstrating UI and behavior directly, and omit code-level implementation details so it stays focused on usage.
 
 ## Rule Placement
 
