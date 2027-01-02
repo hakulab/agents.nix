@@ -25,7 +25,10 @@ When subagents or teammates are available, the top-level interactive agent coord
 
 - **Shared-tree coordination**: Brief every write-capable delegate on file ownership and the destructive git commands (`git stash`, `git checkout --`, `git reset --hard`, `git clean -f`), coordinate writes, and limit each agent's staging and commits to its own changes. Give genuinely parallel writers their own Workmux worktrees, and reuse an existing checkout of the required revision for read-only builds and reviews when available.
 
-- **Repository sessions**: Every change in a repository other than the coordinator's, including one the Budget bullet lets the coordinator make directly, goes to an assistant started or reused from that repository's checkout in a named window under [Terminals and Workmux](terminals-and-workmux.md). WakaTime attributes time by the transcript's `cwd`, which subagents inherit. A linked worktree resolves to its main repository, so the assistant may still use that project's Workmux worktrees.
+- **Repository sessions**: Every change in a repository other than the coordinator's, including one the Budget bullet lets the coordinator make directly, goes to an assistant started or reused with its `cwd` at that repository's main checkout, where workspace trust is granted once.
+
+  - **Dispatch and worktrees**: Prefer `acpx` (`acp-delegate`) for bounded tasks or a long-lived named window at that checkout for ongoing work, and have that assistant create `--headless` Workmux worktrees for isolated branches as [Terminals and Workmux](terminals-and-workmux.md#workmux-and-interactive-panes) describes.
+  - **WakaTime attribution**: WakaTime attributes time by the transcript's `cwd`, which subagents inherit. A linked worktree resolves to its main repository, so work in that project's Workmux worktrees still attributes time to the target repository.
 
 ### Ownership and Approvals
 
