@@ -221,12 +221,18 @@ in
       # Shared configuration
       # --------------------------------------------------------------------------------------------
       agents = {
-        skills.sources = lib.mkIf cfg.modelCall.enable {
-          prose-polish = lib.mkDefault {
-            source = prosePolishSkill;
-            trustedScripts = prosePolishSkill.scripts;
-          };
-        };
+        skills.sources = lib.mkMerge [
+          {
+            agent-gc = lib.mkDefault (lib.path.append assetsDir "skills/agent-gc");
+          }
+
+          (lib.mkIf cfg.modelCall.enable {
+            prose-polish = lib.mkDefault {
+              source = prosePolishSkill;
+              trustedScripts = prosePolishSkill.scripts;
+            };
+          })
+        ];
 
         resolved = {
           inherit mkSkillScriptPaths projectedRules projectedSkillSources;

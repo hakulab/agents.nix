@@ -216,6 +216,10 @@ let
   # ------------------------------------------------------------------------------------------------
   # Projected skill rules
   # ------------------------------------------------------------------------------------------------
+  emptySkillsCfg = evalShared {
+    agents.skills.sources = lib.mkForce { };
+  };
+
   globSkill = ./fixtures/skills/nix-rules;
   alwaysSkill = ./fixtures/skills/always-rules;
   onDemandSkill = ./fixtures/skills/manual-skill;
@@ -268,14 +272,16 @@ let
         agents = {
           claude-code.enable = true;
           codex.enable = true;
-          skills.sources.runtime-skill = outOfStoreSkill;
+          skills.sources = lib.mkForce {
+            runtime-skill = outOfStoreSkill;
+          };
         };
       }
     ];
   };
 
   mixedOutOfStoreCfg = evalShared {
-    agents.skills.sources = {
+    agents.skills.sources = lib.mkForce {
       nix-rules = globSkill;
       runtime-skill = outOfStoreSkill;
     };
@@ -446,19 +452,38 @@ in
       }
 
       # --------------------------------------------------------------------------------------------
+      # Built-in skills
+      # --------------------------------------------------------------------------------------------
+      {
+        name = "built-in agent-gc skill is registered by default and installed into enabled harnesses";
+        ok =
+          let
+            dirs = projectedRulesBundleCfg.agents.resolved.configDirs;
+            files = projectedRulesBundleCfg.home.file;
+          in
+          defaultCfg.agents.skills.sources ? agent-gc
+          && disabledModelCallCfg.agents.skills.sources ? agent-gc
+          && files ? "${dirs.claude}/skills/agent-gc"
+          && files ? "${dirs.codex}/skills/agent-gc"
+          && files ? "${dirs.agy}/skills/agent-gc"
+          && files ? "${dirs.omp}/skills/agent-gc";
+      }
+
+      # --------------------------------------------------------------------------------------------
       # Projected skill rules
       # --------------------------------------------------------------------------------------------
       {
         name = "projectRules defaults to true and gates projectedRules and projectedSkillSources";
         ok =
           defaultCfg.agents.skills.projectRules
-          && defaultResolved.projectedRules == null
-          && defaultResolved.projectedSkillSources == [ ]
+          && emptySkillsCfg.agents.resolved.projectedRules == null
+          && emptySkillsCfg.agents.resolved.projectedSkillSources == [ ]
           && projectedRulesBundleCfg.agents.resolved.projectedRules != null
           &&
             lib.sort (a: b: a < b) projectedRulesBundleCfg.agents.resolved.projectedSkillSources
             == lib.sort (a: b: a < b) [
               "${alwaysSkill}"
+              "${defaultCfg.agents.skills.sources.agent-gc}"
               "${globSkill}"
               "${onDemandSkill}"
             ]
